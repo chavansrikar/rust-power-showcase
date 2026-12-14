@@ -179,6 +179,8 @@ static mut TEXT_BUF: [u8; 262144] = [0; 262144];
 static mut PAT_BUF: [u8; 8192] = [0; 8192];
 /// 1024x1024 RGBA image buffer shared with JS for the filter race.
 static mut IMG_BUF: [u8; 1024 * 1024 * 4] = [0; 1024 * 1024 * 4];
+/// RLE-encoded output buffer (worst case: 2 bytes per input byte).
+static mut RLE_BUF: [u8; 1024 * 1024 * 4] = [0; 1024 * 1024 * 4];
 
 #[allow(static_mut_refs)]
 fn publish(s: &str) {
@@ -444,6 +446,78 @@ pub extern "C" fn image_filter(
         .fold(0u32, |acc, &b| acc.wrapping_add(b as u32))
 }
 
+// ---------------------------------------------------------------------------
+// Toy RLE codec (teaching demo — NOT AV1): pairs of (count:u8, value:u8).
+// ---------------------------------------------------------------------------
+pub fn rle_encode_into(src: &[u8], dst: &mut [u8]) -> usize {
+    let mut read = 0usize;
+    let mut written = 0usize;
+    while read < src.len() {
+        let val = src[read];
+        let mut count = 1usize;
+        while read + count < src.len() && src[read + count] == val && count < 255 {
+            count += 1;
+        }
+        if written + 1 >= dst.len() {
+            break;
+        }
+        dst[written] = count as u8;
+        dst[written + 1] = val;
+        written += 2;
+        read += count;
+    }
+    written
+}
+
+pub fn rle_decode_into(src: &[u8], dst: &mut [u8]) -> usize {
+    let mut written = 0usize;
+    let mut i = 0usize;
+    while i + 1 < src.len() && written < dst.len() {
+        let count = src[i] as usize;
+        let val = src[i + 1];
+        let n = count.min(dst.len() - written);
+        for slot in &mut dst[written..written + n] {
+            *slot = val;
+        }
+        written += n;
+        i += 2;
+    }
+    written
+}
+
+#[no_mangle]
+pub extern "C" fn rle_buf_ptr() -> *mut u8 {
+    #[allow(static_mut_refs)]
+    unsafe {
+        RLE_BUF.as_mut_ptr()
+    }
+}
+
+/// Encodes IMG_BUF[ptr..ptr+len] into RLE_BUF; returns encoded length.
+#[no_mangle]
+pub extern "C" fn rle_encode(ptr: u32, len: u32) -> u32 {
+    let (src, dst) = unsafe {
+        (
+            std::slice::from_raw_parts(ptr as *const u8, len as usize),
+            std::slice::from_raw_parts_mut(RLE_BUF.as_mut_ptr(), RLE_BUF.len()),
+        )
+    };
+    rle_encode_into(src, dst) as u32
+}
+
+/// Decodes RLE_BUF[..enc_len] back into IMG_BUF; returns decoded length.
+#[no_mangle]
+pub extern "C" fn rle_decode(enc_len: u32) -> u32 {
+    #[allow(static_mut_refs)]
+    let (src, dst) = unsafe {
+        (
+            std::slice::from_raw_parts(RLE_BUF.as_ptr(), enc_len as usize),
+            std::slice::from_raw_parts_mut(IMG_BUF.as_mut_ptr(), IMG_BUF.len()),
+        )
+    };
+    rle_decode_into(src, dst) as u32
+}
+
 fn escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for ch in s.chars() {
@@ -490,6 +564,18 @@ mod tests {
         let mut buf = vec![10u8, 20, 30, 40];
         apply_filter(&mut buf, 1, 1, 2, 0);
         assert_eq!(&buf, &[245u8, 235, 225, 40]);
+    }
+
+    #[test]
+    fn rle_roundtrip_restores_bytes() {
+        let src: Vec<u8> = [vec![7u8; 300], vec![1, 2, 3], vec![9u8; 40]].concat();
+        let mut enc = vec![0u8; src.len() * 2];
+        let n = rle_encode_into(&src, &mut enc);
+        let mut dec = vec![0u8; src.len()];
+        let m = rle_decode_into(&enc[..n], &mut dec);
+        assert_eq!(m, src.len());
+        assert_eq!(dec, src);
+        assert!(n < src.len(), "runs should compress: {n} !< {}", src.len());
     }
 
     #[test]

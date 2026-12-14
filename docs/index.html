@@ -169,6 +169,45 @@
     .h-bottom { grid-template-columns:1fr; }
     .h-snake { border-left:0; border-top:1px solid var(--line); }
   }
+  /* tour path + editor edit mode + media dropzone */
+  .tourpath { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:16px 0 2px; }
+  .tourstep { background:#FFFFFF; border:1px solid var(--line); color:var(--txt); text-decoration:none; border-radius:999px; padding:8px 14px; font-size:13.5px; font-weight:600; }
+  .tourstep:hover { border-color:var(--brand); }
+  .tourarrow { color:var(--mut); }
+  #editorEdit { display:none; flex:1; border:0; outline:none; resize:none; background:transparent; font-family:"JetBrains Mono",monospace; font-size:13px; line-height:1.55; padding:12px 16px; color:#43403C; min-width:0; caret-color:#C2410C; }
+  .harness.editing #editorEdit { display:block; }
+  .harness.editing #editorCode { display:none; }
+  .dropzone { display:flex; flex-direction:column; align-items:center; gap:6px; border:2px dashed #E3B98A; background:#FFF6EA; border-radius:14px; padding:24px 16px; text-align:center; cursor:pointer; color:#7A4A21; font-weight:600; min-height:96px; justify-content:center; }
+  .dropzone:hover { border-color:var(--brand); }
+  #mediaVideo { width:100%; border-radius:12px; border:1px solid var(--line); background:#2B201A; }
+  @media (max-width:640px) {
+    nav.topnav { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding:8px 10px; }
+    nav.topnav::-webkit-scrollbar { display:none; }
+    nav.topnav a { white-space:nowrap; font-size:13px; padding:8px 11px; min-height:40px; display:inline-flex; align-items:center; }
+    main { padding:12px 12px 44px; }
+    .hide-sm { display:none !important; }
+    .h-title { display:none; }
+    .fileBtn { min-height:44px; }
+    .grid.imgpair { grid-template-columns:1fr !important; }
+    input[type=text], textarea, select, #termInput, #patInput { font-size:16px; }
+    #editorEdit { font-size:16px; }
+    .gutter { font-size:16px; }
+    .pipe { flex-direction:column; align-items:stretch; }
+    .pnode { width:100%; }
+    .pnode:not(:last-child)::after { content:' ↓'; color:var(--rust); font-weight:800; }
+    .ptrack { display:none; }
+    table { display:block; overflow-x:auto; white-space:nowrap; }
+    .labTab { min-height:44px; }
+    .dpad button { min-height:48px; min-width:52px; }
+    button { min-height:44px; }
+    .tourpath { flex-direction:column; align-items:stretch; }
+    .tourstep { text-align:center; min-height:44px; display:flex; align-items:center; justify-content:center; }
+    .tourarrow { transform:rotate(90deg); align-self:center; }
+    h2 { font-size:21px; }
+    .h-statusbar { font-size:11px; gap:4px 10px; }
+    .editorScroll { max-height:300px; }
+    .harness .h-titlebar { flex-wrap:wrap; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
@@ -185,6 +224,13 @@
 </nav>
 <main>
   <span class="livebadge"><span class="dot">●</span> LIVE — Rust compiled to WebAssembly runs in YOUR browser. No install, no local files, nothing uploaded.</span>
+  <div class="tourpath" aria-label="Guided tour">
+    <a class="tourstep" href="#harnessSec">💻 1 · Open the code</a><span class="tourarrow">→</span>
+    <a class="tourstep" href="#play">🐍 2 · Play the snake</a><span class="tourarrow">→</span>
+    <a class="tourstep" href="#systems">🏗️ 3 · How systems work</a><span class="tourarrow">→</span>
+    <a class="tourstep" href="#lab">🧪 4 · Race, upload &amp; encode</a><span class="tourarrow">→</span>
+    <a class="tourstep" href="#docs">📚 5 · Learn Rust</a>
+  </div>
 
   <!-- ============ CLOUD CODE HARNESS ============ -->
   <section id="harnessSec" aria-label="Cloud code harness demo">
@@ -214,10 +260,12 @@
             <span class="h-crumb" id="crumb">src › main.rs</span>
             <span style="flex:1"></span>
             <button class="secondary copyBtn" id="copyFileBtn" data-target="editorCodeRaw" style="padding:4px 12px;font-size:12.5px">⧉ Copy file</button>
+            <button class="secondary" id="editToggle" style="padding:4px 12px;font-size:12.5px">✏️ Edit</button>
           </div>
           <div class="editorScroll" id="editorScroll">
             <div class="gutter" id="gutter"></div>
             <pre id="editorCode" tabindex="0" aria-label="Code editor"></pre>
+            <textarea id="editorEdit" spellcheck="false" aria-label="Editable code"></textarea>
             <pre id="editorCodeRaw" style="display:none"></pre>
           </div>
           <div class="h-bottom">
@@ -358,6 +406,7 @@
       <button class="labTab active" data-labtab="sort" role="tab">🏁 Sort Race</button>
       <button class="labTab" data-labtab="image" role="tab">🖼️ Image Filters</button>
       <button class="labTab" data-labtab="text" role="tab">🔎 Text Lab</button>
+      <button class="labTab" data-labtab="media" role="tab">🎬 Upload &amp; Encode</button>
       <button class="labTab" data-labtab="assets" role="tab">🎁 Assets</button>
     </div>
 
@@ -389,7 +438,7 @@
         </div>
         <button id="imgRaceBtn">🏎️ Race filters!</button>
       </div>
-      <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="grid imgpair" style="grid-template-columns:1fr 1fr">
         <div><p class="muted" style="margin-top:0">Original (generated here)</p><canvas class="imgcv" id="imgSrc" width="640" height="360"></canvas></div>
         <div><p class="muted" style="margin-top:0">Result (Rust WebAssembly output)</p><canvas class="imgcv" id="imgOut" width="640" height="360"></canvas></div>
       </div>
@@ -410,6 +459,31 @@
         <button id="analyzeBtn">Analyze with Rust</button>
       </div>
       <div id="textOut"><p class="muted">Press “Analyze with Rust”…</p></div>
+    </div>
+
+    <div class="card labpanel" id="lab-media">
+      <h3>🎬 Upload → process → encode → decode — entirely on your device</h3>
+      <p>🔒 <b>Your file never leaves this device.</b> No upload, no tracking, no server — your browser decodes the image/video and Rust (WebAssembly) filters it. <span class="chip">Toy RLE codec demo — NOT AV1/rav1e encoding</span></p>
+      <label class="dropzone" for="mediaFile">
+        <span style="font-size:28px">📁</span>
+        <span>Drop an image or video here, or tap to choose</span>
+        <span class="muted" id="mediaInfo">Images are resized to 640px wide before processing. Videos: scrub, then “Grab frame”.</span>
+        <input type="file" id="mediaFile" accept="image/*,video/*" style="position:absolute;opacity:0;width:1px;height:1px" aria-label="Choose image or video file">
+      </label>
+      <p class="err" id="mediaErr" style="display:none"></p>
+      <video id="mediaVideo" controls playsinline style="display:none;margin-top:12px"></video>
+      <div class="row">
+        <button class="secondary" id="grabFrameBtn" disabled>🎞️ Grab video frame</button>
+        <button class="secondary" id="useMediaBtn" disabled>🖼️ Use as filter-race source</button>
+        <button id="codecBtn" disabled>📦 Encode → Decode (Rust RLE)</button>
+      </div>
+      <div class="grid imgpair" style="grid-template-columns:1fr 1fr;margin-top:14px">
+        <div><p class="muted" style="margin-top:0">Your frame (640×360)</p><canvas class="imgcv" id="mediaCanvas" width="640" height="360"></canvas></div>
+        <div><p class="muted" style="margin-top:0">Decoded back by Rust — should be identical</p><canvas class="imgcv" id="mediaOut" width="640" height="360"></canvas></div>
+      </div>
+      <div class="barwrap"><div class="barlabel"><span>Original bytes</span><b id="codecOrigSize">—</b></div><div class="bartrack"><div class="barfill rust" id="codecOrigBar" style="width:0%"></div></div></div>
+      <div class="barwrap"><div class="barlabel"><span>After Rust RLE encoding (toy codec)</span><b id="codecEncSize">—</b></div><div class="bartrack"><div class="barfill js" id="codecEncBar" style="width:0%"></div></div></div>
+      <p class="muted" id="codecVerdict">Upload something, then press “Encode → Decode”. Real AV1 (rav1e) uses prediction, transforms &amp; entropy coding for lossy delivery — this page only demonstrates the lossless encode→decode pipe, which shines on flat graphics and struggles on photos, exactly like real RLE.</p>
     </div>
 
     <div class="card labpanel" id="lab-assets">
@@ -711,7 +785,7 @@ async function loadWasm() {
 
 /* ---------- Snake (Rust logic, light canvas) ---------- */
 const sctx = $('snakeCv').getContext('2d');
-let snakeTimer = null, autopilot = false;
+let snakeTimer = null, autopilot = false, snakeUserDriven = false;
 const DIR_NAME = {1:'up', 2:'down', 3:'left', 4:'right'};
 const OPPOSITE = {up:'down', down:'up', left:'right', right:'left'};
 function drawSnake(st) {
@@ -731,7 +805,7 @@ function drawSnake(st) {
   });
   miniDraw(st);
   $('snakeScore').textContent = st.score;
-  $('snakeStatus').textContent = st.won ? '🏆 Board filled — YOU WIN!' : st.alive ? 'Playing…' : '💥 Game over — press New game';
+  $('snakeStatus').textContent = st.won ? '🏆 Board filled — YOU WIN!' : st.alive ? (autopilot ? '🤖 Autopilot is playing — press any arrow to take control' : 'Playing…') : '💥 Game over — press New game';
 }
 function snakeTick(dirCode) {
   const t0 = performance.now();
@@ -771,18 +845,18 @@ function autopilotStep() {
   const code = primary && DIR_NAME[primary] !== OPPOSITE[st.dir] ? primary : (secondary && DIR_NAME[secondary] !== OPPOSITE[st.dir] ? secondary : 0);
   snakeTick(code);
 }
-$('snakeNew').onclick = snakeNew;
+$('snakeNew').onclick = () => { snakeUserDriven = true; snakeNew(); };
 $('snakeAuto').onclick = async () => {
   await loadWasm();
   if (autopilot) { stopAutopilot(); return; }
   autopilot = true; $('snakeAuto').textContent = '⏹️ Stop autopilot';
   snakeTimer = setInterval(autopilotStep, reduced ? 400 : 150);
 };
-document.querySelectorAll('.dpad button').forEach(b => b.onclick = async () => { await loadWasm(); stopAutopilot(); snakeTick(parseInt(b.dataset.dir, 10)); });
+document.querySelectorAll('.dpad button').forEach(b => b.onclick = async () => { snakeUserDriven = true; await loadWasm(); stopAutopilot(); snakeTick(parseInt(b.dataset.dir, 10)); });
 document.addEventListener('keydown', async e => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
   const map = {ArrowUp:1, ArrowDown:2, ArrowLeft:3, ArrowRight:4, w:1, s:2, a:3, d:4, W:1, S:2, A:3, D:4};
-  if (map[e.key] !== undefined) { e.preventDefault(); await loadWasm(); stopAutopilot(); snakeTick(map[e.key]); }
+  if (map[e.key] !== undefined) { e.preventDefault(); snakeUserDriven = true; await loadWasm(); stopAutopilot(); snakeTick(map[e.key]); }
 });
 
 /* ---------- ASCII Motion Studio (responsive, rAF clock) ---------- */
@@ -1320,7 +1394,10 @@ function openFile(key, animate = true) {
   document.querySelectorAll('.fileBtn').forEach(b => b.classList.toggle('active', b.dataset.file === key));
   $('activeTab').textContent = f.tab;
   $('crumb').textContent = f.crumb;
-  $('statusFile').textContent = f.status;
+  const langLabel = {rust:'Rust', toml:'TOML', md:'Markdown', html:'HTML'}[f.lang] || f.lang;
+  $('statusFile').textContent = f.status + ' · ' + langLabel;
+  const ed0 = $('editorEdit');
+  if (ed0) { ed0.value = f.code; ed0.style.height = (f.code.split('\n').length * 21 + 24) + 'px'; }
   $('statusPos').textContent = 'Ln 1, Col 1';
   $('editorCodeRaw').textContent = f.code;
   const lines = f.code.split('\n');
@@ -1330,7 +1407,12 @@ function openFile(key, animate = true) {
     anime({ targets: '#editorCode', opacity: [0.25, 1], translateY: [6, 0], duration: 300, easing: 'easeOutQuad' });
   }
 }
-document.querySelectorAll('.fileBtn').forEach(b => b.onclick = () => openFile(b.dataset.file));
+document.querySelectorAll('.fileBtn').forEach(b => b.onclick = () => {
+  openFile(b.dataset.file);
+  const f = FILES[b.dataset.file];
+  const ll = {rust:'Rust', toml:'TOML', md:'Markdown', html:'HTML'}[f.lang] || f.lang;
+  termLine('switched → ' + f.status + ' [' + ll + ']', 'term-dim');
+});
 openFile('main', false);
 $('editorCode').addEventListener('click', e => {
   const el = $('editorCode'), r = el.getBoundingClientRect();
@@ -1340,8 +1422,138 @@ $('editorCode').addEventListener('click', e => {
   const col = Math.max(1, Math.floor((e.clientX - r.left) / (fs * 0.6)) + 1);
   $('statusPos').textContent = `Ln ${line}, Col ${col}`;
 });
-$('snakeNew2').onclick = () => snakeNew();
+function updateCaret() {
+  const ta = $('editorEdit');
+  const upto = ta.value.slice(0, ta.selectionStart);
+  const parts = upto.split('\n');
+  $('statusPos').textContent = `Ln ${parts.length}, Col ${parts[parts.length - 1].length + 1}`;
+}
+$('editToggle').onclick = () => {
+  const h = $('harness');
+  const editing = h.classList.toggle('editing');
+  $('editToggle').textContent = editing ? '👁 View' : '✏️ Edit';
+  if (editing) { $('editorEdit').focus(); updateCaret(); }
+  else { FILES[currentFile].code = $('editorEdit').value; openFile(currentFile, false); }
+};
+$('editorEdit').addEventListener('input', () => {
+  const ta = $('editorEdit');
+  const lines = ta.value.split('\n').length;
+  ta.style.height = (lines * 21 + 24) + 'px';
+  $('gutter').innerHTML = Array.from({length: lines}, (_, i) => i + 1).join('<br>');
+  updateCaret();
+});
+['keyup', 'click', 'select'].forEach(ev => $('editorEdit').addEventListener(ev, updateCaret));
+$('snakeNew2').onclick = () => { snakeUserDriven = true; snakeNew(); };
 $('snakeAuto2').onclick = () => $('snakeAuto').click();
+
+/* ---------- mini Rust interpreter (simulated, honestly labelled) ---------- */
+function evalExpr(expr, env) {
+  let pos = 0;
+  const skip = () => { while (pos < expr.length && /\s/.test(expr[pos])) pos++; };
+  function parseExpr() {
+    let v = parseTerm();
+    for (;;) { skip(); const op = expr[pos]; if (op !== '+' && op !== '-') break; pos++; const r = parseTerm(); v = op === '+' ? v + r : v - r; }
+    return v;
+  }
+  function parseTerm() {
+    let v = parseFactor();
+    for (;;) {
+      skip(); const op = expr[pos];
+      if (op !== '*' && op !== '/' && op !== '%') break;
+      pos++; const r = parseFactor();
+      if ((op === '/' || op === '%') && r === 0) throw { code: 'simulated-panic', msg: 'attempt to divide by zero' };
+      v = op === '*' ? v * r : op === '/' ? Math.trunc(v / r) : v % r;
+    }
+    return v;
+  }
+  function parseFactor() {
+    skip();
+    const ch = expr[pos];
+    if (ch === '(') { pos++; const v = parseExpr(); skip(); if (expr[pos] !== ')') throw { code: 'E0425', msg: 'expected closing parenthesis' }; pos++; return v; }
+    if (ch === '-') { pos++; return -parseFactor(); }
+    if (ch === '"') {
+      const m = /^"((?:\\.|[^"\\])*)"/.exec(expr.slice(pos));
+      if (!m) throw { code: 'E0425', msg: 'unterminated string' };
+      pos += m[0].length;
+      return m[1].replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+    }
+    const num = /^\d+/.exec(expr.slice(pos));
+    if (num) { pos += num[0].length; return parseInt(num[0], 10); }
+    const id = /^[A-Za-z_]\w*/.exec(expr.slice(pos));
+    if (id) {
+      pos += id[0].length;
+      if (!(id[0] in env)) throw { code: 'E0425', msg: 'cannot find value `' + id[0] + '` in this scope — add a let binding first' };
+      return env[id[0]];
+    }
+    throw { code: 'E0425', msg: 'unexpected token near “' + expr.slice(pos, pos + 12) + '”' };
+  }
+  const v = parseExpr(); skip();
+  if (pos < expr.length) throw { code: 'E0308', msg: 'unexpected trailing characters in expression' };
+  return v;
+}
+function splitArgs(s) {
+  const parts = []; let depth = 0, cur = '', inStr = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) { cur += c; if (c === '\\' && i + 1 < s.length) cur += s[++i]; else if (c === '"') inStr = false; continue; }
+    if (c === '"') { inStr = true; cur += c; continue; }
+    if (c === '(') depth++;
+    if (c === ')') depth--;
+    if (c === ',' && depth === 0) { parts.push(cur.trim()); cur = ''; continue; }
+    cur += c;
+  }
+  if (cur.trim()) parts.push(cur.trim());
+  return parts;
+}
+function runEditorCode(code) {
+  const env = {}, outs = [];
+  const lines = code.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const t = lines[i].trim();
+    if (!t || t.startsWith('//')) continue;
+    try {
+      const letM = /^let\s+(?:mut\s+)?([A-Za-z_]\w*)\s*(?::[^=]+)?=\s*(.+?);?\s*$/.exec(t);
+      if (letM) { env[letM[1]] = evalExpr(letM[2], env); continue; }
+      if (t.startsWith('println!')) {
+        const inner = t.slice(t.indexOf('(') + 1, t.lastIndexOf(')'));
+        const strM = /"((?:\\.|[^"\\])*)"/.exec(inner);
+        if (!strM) throw { code: 'E0425', msg: 'println! needs a string format, e.g. println!("Hello!");' };
+        const tpl = strM[1].replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+        const rest = inner.slice(strM.index + strM[0].length).replace(/^\s*,\s*/, '').replace(/,\s*$/, '');
+        const args = rest ? splitArgs(rest).map(a => evalExpr(a, env)) : [];
+        let ai = 0;
+        outs.push(tpl.replace(/\{\}/g, () => ai < args.length ? String(args[ai++]) : '{}'));
+        continue;
+      }
+      // declarations, calls, braces etc. are skipped by this mini interpreter
+    } catch (e) { e.line = i + 1; throw e; }
+  }
+  return outs;
+}
+async function runEditorCmd() {
+  const f = FILES[currentFile];
+  const langLabel = {rust:'Rust', toml:'TOML', md:'Markdown', html:'HTML'}[f.lang] || f.lang;
+  const editing = $('harness').classList.contains('editing');
+  const code = editing ? $('editorEdit').value : f.code;
+  termLine(`   Compiling (simulated) ${f.status} [${langLabel}]…`, 'term-dim');
+  await sleep(280);
+  try {
+    const outs = runEditorCode(code);
+    if (outs.length) await printLines(outs, 'term-ok');
+    else await printLines([
+      f.lang === 'rust' ? '(no println! output) — add a line like: println!("Hello, Rust!"); then ▶ Run again.' : `(${langLabel} in the mini interpreter = preview only — open a .rs file and press ▶ Run)`,
+      'Real rustc: https://play.rust-lang.org/'
+    ], 'term-dim');
+    await printLines(['— simulation finished (no binary produced)'], 'term-dim');
+  } catch (e) {
+    await printLines([
+      'warning: simulated compiler — not rustc output',
+      `error[${e.code || 'E0425'}]: ${e.msg}`,
+      ` --> ${f.status}:${e.line || 1}`,
+      '  = help: check that line in the editor, fix it, then ▶ Run again'
+    ], 'term-err');
+  }
+}
 
 /* ---------- simulated terminal ---------- */
 const termOut = $('termOut'), termInput = $('termInput');
@@ -1370,6 +1582,8 @@ async function execCmd(raw) {
         '  stats            codebase statistics',
         '  search <term>    search the harness files shown on the left',
         '  ls               list files        cat <file>   open a file',
+        '  run              run the code in the editor (mini interpreter)',
+        '  learn            your next 3 steps, in 30 seconds',
         '  snake / play     start the Rust snake game',
         '  theme            toggle a warm sunset shift',
         '  whoami · date · version · clear'
@@ -1407,7 +1621,16 @@ async function execCmd(raw) {
       await printLines(hits.length ? [`${hits.length} match(es) for "${arg}" in the harness files:`, ...hits.slice(0, 6)] : [`no matches for "${arg}" in the shown files (full search: rustrush search)`], hits.length ? 'term-ok' : 'term-err');
       break;
     }
-    case 'snake': case 'play': case 'run': case 'game':
+    case 'run': await runEditorCmd(); break;
+    case 'learn':
+      await printLines([
+        'Rust in one line: fast, safe code that cannot crash from bad memory use.',
+        'You just did the real loop: edit → Run. That is how Rust is learned.',
+        'Next 1: change a word in the editor (✏️ Edit) and press ▶ Run again.',
+        'Next 2: race Rust vs JS in the Lab, and upload a frame to encode.',
+        'Next 3: open Docs below — The Book, chapter 1, takes 5 minutes.'
+      ], 'term-ok'); break;
+    case 'snake': case 'play': case 'game':
       await printLines(['🦀 Rust engine ready — steer with arrow keys / WASD or the D-pad.', 'The preview pane (→) and the big board below are the same live game.'], 'term-ok');
       await snakeNew();
       if (window.anime && !reduced) anime({ targets: '#snakeMini', scale: [0.94, 1], duration: 450, easing: 'easeOutBack(1.6)' });
@@ -1454,9 +1677,93 @@ $('harnessRun').onclick = async () => {
   await printLines([
     '🦀 RustRush Cloud Harness — simulated shell v1.0',
     'Workspace: rust-power-showcase · 11 Rust files · engine: WebAssembly in your browser',
-    "Type 'help' and press Enter — try: bench · stats · search parallel_map · cat games"
+    "Type 'help' and press Enter — try: bench · stats · search parallel_map · cat games · run"
   ], 'term-dim');
 })();
+
+/* ---------- Media Lab: upload -> frame -> Rust RLE roundtrip ---------- */
+const mediaCanvas = $('mediaCanvas'), mediaCtx = mediaCanvas.getContext('2d');
+const mediaOutCtx = $('mediaOut').getContext('2d');
+let mediaReady = false;
+mediaCtx.drawImage(patternCanvas, 0, 0);
+mediaOutCtx.drawImage(patternCanvas, 0, 0);
+function drawCover(src, vw, vh) {
+  const cw = 640, ch = 360;
+  const scale = Math.max(cw / vw, ch / vh);
+  const dw = vw * scale, dh = vh * scale;
+  mediaCtx.fillStyle = '#2B201A'; mediaCtx.fillRect(0, 0, cw, ch);
+  mediaCtx.drawImage(src, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+  mediaReady = true;
+  $('useMediaBtn').disabled = false;
+  $('codecBtn').disabled = false;
+}
+function showMediaErr(msg) {
+  const e = $('mediaErr');
+  e.textContent = '⚠️ ' + msg;
+  e.style.display = '';
+}
+$('mediaFile').addEventListener('change', () => {
+  const file = $('mediaFile').files && $('mediaFile').files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  $('mediaInfo').textContent = `${file.name} · ${(file.size / 1024).toFixed(0)} KB — 🔒 stays on your device, processed at 640px in your browser`;
+  $('mediaErr').style.display = 'none';
+  if (file.type.startsWith('video/')) {
+    const v = $('mediaVideo');
+    v.src = url; v.style.display = '';
+    $('grabFrameBtn').disabled = false;
+    v.onloadeddata = () => drawCover(v, v.videoWidth || 640, v.videoHeight || 360);
+    v.onerror = () => showMediaErr('This video codec is not supported in your browser. Try a short MP4 (H.264) or WebM clip — or upload an image instead.');
+  } else if (file.type.startsWith('image/')) {
+    $('mediaVideo').style.display = 'none';
+    $('grabFrameBtn').disabled = true;
+    const img = new Image();
+    img.onload = () => drawCover(img, img.naturalWidth || 640, img.naturalHeight || 360);
+    img.onerror = () => showMediaErr('That image could not be decoded by your browser. Try a PNG, JPEG or WebP instead.');
+    img.src = url;
+  } else {
+    showMediaErr('Please choose an image or a video file.');
+  }
+});
+$('grabFrameBtn').onclick = () => {
+  const v = $('mediaVideo');
+  if (v.readyState >= 2) drawCover(v, v.videoWidth || 640, v.videoHeight || 360);
+};
+$('useMediaBtn').onclick = () => {
+  if (!mediaReady) return;
+  srcCtx0.drawImage(mediaCanvas, 0, 0);
+  document.querySelector('[data-labtab="image"]').click();
+  showToast('Race source updated ✓ — open the Image Filters tab');
+};
+$('codecBtn').onclick = async () => {
+  try {
+    await loadWasm();
+    if (!wasm.rle_encode) throw new Error('RLE exports missing — reload the page');
+    const btn = $('codecBtn'); btn.disabled = true; btn.textContent = 'Encoding…';
+    const orig = mediaCtx.getImageData(0, 0, 640, 360).data;
+    const ptr = wasm.img_buf_ptr();
+    new Uint8Array(wasm.memory.buffer, ptr, orig.length).set(orig);
+    const encLen = wasm.rle_encode(ptr, orig.length) >>> 0;
+    const encBytes = Uint8ClampedArray.from(new Uint8Array(wasm.memory.buffer, wasm.rle_buf_ptr(), encLen));
+    const decLen = wasm.rle_decode(encLen) >>> 0;
+    const decBytes = Uint8ClampedArray.from(new Uint8Array(wasm.memory.buffer, ptr, decLen));
+    let diffs = Math.abs(decLen - orig.length);
+    for (let i = 0; i < Math.min(decLen, orig.length); i++) if (decBytes[i] !== orig[i]) diffs++;
+    if (decLen === orig.length) mediaOutCtx.putImageData(new ImageData(decBytes, 640, 360), 0, 0);
+    const ratio = orig.length ? (encLen / orig.length * 100) : 0;
+    $('codecOrigSize').textContent = orig.length.toLocaleString() + ' bytes';
+    $('codecEncSize').textContent = encLen.toLocaleString() + ' bytes (' + ratio.toFixed(1) + '%)';
+    $('codecOrigBar').style.width = '100%';
+    $('codecEncBar').style.width = Math.max(2, Math.min(100, ratio)) + '%';
+    $('codecVerdict').innerHTML = diffs === 0
+      ? `🏆 <span class="winner">Lossless roundtrip ✓</span> — Rust encoded ${orig.length.toLocaleString()} → ${encLen.toLocaleString()} bytes (${ratio.toFixed(1)}%), decoded back with <b>0 differing bytes</b>. Toy RLE ≠ AV1: real rav1e uses prediction, transforms &amp; entropy coding for lossy delivery.`
+      : `<span class="err">⚠️ Decode mismatch: ${diffs.toLocaleString()} differing bytes. Real codecs verify exactly like this before anyone sees a glitch.</span>`;
+    btn.disabled = false; btn.textContent = '📦 Encode → Decode (Rust RLE)';
+  } catch (e) {
+    $('codecVerdict').innerHTML = '<span class="err">⚠️ ' + esc(e.message) + '</span>';
+    $('codecBtn').disabled = false; $('codecBtn').textContent = '📦 Encode → Decode (Rust RLE)';
+  }
+};
 
 /* ---------- Anime.js entrances (guarded) ---------- */
 if (window.anime && !reduced) {
@@ -1477,7 +1784,9 @@ if (window.anime && !reduced) {
 }
 
 /* ---------- boot ---------- */
-snakeNew();
+snakeNew().then(() => {
+  if (!reduced && !snakeUserDriven && !autopilot && wasm) $('snakeAuto').click();
+});
 </script>
 <script type="module">
 import * as THREE from 'three';
