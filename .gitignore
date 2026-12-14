@@ -1,3 +1,4 @@
 /target
 wasm-snake/target
 .vercel
+.env*
