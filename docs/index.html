@@ -516,7 +516,7 @@
     <p class="sub">Four hands-on tabs. Every number is computed <b>twice on identical data</b> — once by Rust (WebAssembly) and once by JavaScript — with a checksum proving both answers match. Nothing you type leaves this page.</p>
     <div class="labtabs" role="tablist" aria-label="Live lab demos">
       <button class="labTab" data-labtab="snake" role="tab">🐍 Snake</button>
-      <button class="labTab" data-labtab="sort" role="tab">🏁 Sort Race</button>
+      <button class="labTab active" data-labtab="sort" role="tab">🏁 Sort Race</button>
       <button class="labTab" data-labtab="image" role="tab">🖼️ Image Filters</button>
       <button class="labTab" data-labtab="text" role="tab">🔎 Text Lab</button>
       <button class="labTab" data-labtab="poly" role="tab">🌐 Polyglot Lab</button>
@@ -980,19 +980,24 @@ document.querySelectorAll('.sysBtn').forEach(b => b.onclick = () => {
 });
 
 /* ---------- WebAssembly loader ---------- */
-let wasm = null;
+let wasm = null, wasmPromise = null;
 const dec = new TextDecoder(), enc = new TextEncoder();
 function readState() {
   return JSON.parse(dec.decode(new Uint8Array(wasm.memory.buffer, wasm.state_ptr(), wasm.state_len())));
 }
 async function loadWasm() {
   if (wasm) return wasm;
-  const res = await fetch('rust-snake.wasm');
-  if (!res.ok) throw new Error('rust-snake.wasm HTTP ' + res.status);
-  const bytes = await res.arrayBuffer();
-  const { instance } = await WebAssembly.instantiate(bytes, {});
-  wasm = instance.exports;
-  return wasm;
+  if (!wasmPromise) {
+    wasmPromise = (async () => {
+      const res = await fetch('rust-snake.wasm');
+      if (!res.ok) throw new Error('rust-snake.wasm HTTP ' + res.status);
+      const bytes = await res.arrayBuffer();
+      const { instance } = await WebAssembly.instantiate(bytes, {});
+      wasm = instance.exports;
+      return wasm;
+    })();
+  }
+  return wasmPromise;
 }
 
 /* ---------- Snake (Rust logic, light canvas) ---------- */
