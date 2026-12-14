@@ -313,6 +313,17 @@
     .layerBtn { flex:0 0 auto; width:auto; margin:0; padding:10px 14px; white-space:nowrap; min-height:44px; }
     .layerBtn small { display:none; }
   }
+  @media (max-width:640px) {
+    button { padding:7px 12px; font-size:14px; min-height:38px; }
+    nav.topnav a { min-height:36px; padding:6px 10px; font-size:12.5px; }
+    .tourstep { min-height:34px; padding:6px 10px; font-size:12.5px; }
+    .sysmode button { flex:1 1 0; min-height:40px; padding:8px; font-size:13.5px; }
+    .layerBtn { min-height:38px; padding:7px 11px; font-size:13px; }
+    .labTab { min-height:38px; padding:7px 12px; font-size:13.5px; }
+    .sceneBtn, .filterChip, .polyChip { min-height:38px; padding:7px 12px; font-size:13.5px; }
+    #harnessRun, #raceBtn, #imgRaceBtn, #analyzeBtn { min-height:44px; }
+    .dpad button { min-height:52px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
