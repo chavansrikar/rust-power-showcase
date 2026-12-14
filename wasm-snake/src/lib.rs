@@ -1320,7 +1320,7 @@ fn maze_render_into(buf: &mut [u8]) {
         let checker = if (mapx + mapy) & 1 == 0 { 1.0 } else { 0.82 };
         let stripe = if (frac * 8.0) as i32 % 2 == 0 { 1.0 } else { 0.86 };
         let fog = 1.0 / (1.0 + perp * 0.07);
-        let side_f = if side == 1 { 0.62 } else { 1.0 };
+        let side_f = if side == 1 { 0.76 } else { 1.0 };
         let shade = (checker * stripe * fog * side_f).min(1.0);
         let (br, bg, bb) = if side == 0 { (216.0f32, 84.0f32, 20.0f32) } else { (146.0f32, 46.0f32, 10.0f32) };
         let (r, g, b) = ((br * shade) as u8, (bg * shade) as u8, (bb * shade) as u8);
