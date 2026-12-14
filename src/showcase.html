@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RustRush — Discover the Power of Rust 🦀</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b1020; --panel:#121a30; --line:#22305a; --txt:#e6e9f5; --mut:#9aa3c0; --rust:#f74c00; --ok:#22c55e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--txt); animation: bgfade 2.5s ease-in-out infinite alternate; }
+  @keyframes bgfade { from { background-color:#0b1020; } to { background-color:#0d1330; } }
+  nav.tabs { position:sticky; top:0; z-index:10; display:flex; flex-wrap:wrap; gap:6px; padding:12px 16px; background:rgba(11,16,32,.96); border-bottom:1px solid var(--line); }
+  .navbtn { background:#1b2440; color:var(--txt); border:1px solid var(--line); border-radius:999px; padding:8px 14px; font:inherit; font-size:14px; cursor:pointer; }
+  .navbtn:hover { background:#26335c; }
+  .navbtn.active { background:var(--rust); border-color:var(--rust); color:#fff; font-weight:700; }
+  .badge { display:inline-block; background:#1b2440; border:1px solid #2b3a63; color:#9db4ff; border-radius:999px; padding:2px 10px; font-size:12px; margin-left:8px; }
+  main { padding:20px 20px 48px; max-width:1120px; margin:0 auto; }
+  .tabpage { display:none; } .tabpage.active { display:block; animation: fadein .35s ease; }
+  @keyframes fadein { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  h1 { font-size:36px; margin:6px 0 8px; line-height:1.15; } h1 .rust, .rust { color:var(--rust); }
+  h2 { font-size:24px; margin:22px 0 8px; } h3 { margin:14px 0 6px; }
+  p.sub { color:var(--mut); font-size:17px; max-width:760px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin:14px 0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin:12px 0; }
+  .grid .card { margin:0; }
+  .card p { color:var(--mut); margin:6px 0 0; font-size:14px; line-height:1.5; }
+  .card h3 { margin-top:0; }
+  pre.ascii { background:#070b18; border:1px solid var(--line); border-radius:14px; padding:18px; overflow:auto; color:#ffb37a; font-size:15px; line-height:1.15; min-height:150px; }
+  pre.wave { color:#7dd3fc; min-height:0; font-size:13px; }
+  pre.code { background:#070b18; border:1px solid var(--line); border-radius:10px; padding:14px; overflow:auto; color:#a5f3fc; font-size:13px; }
+  pre.results { background:#070b18; border:1px solid var(--line); border-radius:10px; padding:12px; max-height:320px; overflow:auto; font-size:13px; white-space:pre-wrap; word-break:break-all; }
+  button { background:var(--rust); color:#fff; border:0; border-radius:8px; padding:9px 18px; font:inherit; font-weight:600; cursor:pointer; }
+  button:hover { background:#ff6a26; } button.secondary { background:#2b3a63; } button:disabled { opacity:.45; cursor:default; }
+  .cta { display:flex; gap:10px; flex-wrap:wrap; margin:16px 0; }
+  label { font-size:13px; color:var(--mut); display:block; margin-bottom:4px; }
+  input[type=text], input[type=number] { background:#070b18; border:1px solid #2b3a63; color:var(--txt); border-radius:8px; padding:8px 10px; width:100%; font:inherit; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:end; } .grow { flex:1 1 280px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:12px 0; }
+  .stat { background:#070b18; border:1px solid var(--line); border-radius:10px; padding:12px; }
+  .stat .v { font-size:22px; font-weight:700; } .stat .k { color:#8b94b3; font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+  table { border-collapse:collapse; width:100%; font-size:14px; margin-top:8px; }
+  th,td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:#8b94b3; } td p, .card li { color:var(--mut); } li { margin:5px 0; line-height:1.5; }
+  .err { color:#ff8f8f; } .muted { color:var(--mut); font-size:13px; } code { color:#ffd9a8; }
+  a { color:#9db4ff; } a:hover { color:#c3d2ff; }
+  .chip { display:inline-block; background:#1b2440; border:1px solid var(--line); border-radius:999px; padding:4px 12px; margin:3px 4px 3px 0; font-size:13px; }
+  .gear { display:inline-block; animation: spin 7s linear infinite; } @keyframes spin { to { transform:rotate(360deg); } }
+  #tagline { transition:opacity .4s; font-size:18px; color:#ffb37a; min-height:26px; }
+  canvas#snakeCv { background:#070b18; border:1px solid var(--line); border-radius:12px; max-width:100%; height:auto; display:block; }
+  .dpad { display:grid; grid-template-columns:repeat(3,52px); gap:6px; width:fit-content; margin-top:10px; }
+  .dpad button { padding:10px 0; background:#2b3a63; }
+  #reactionBox { border-radius:14px; padding:38px 18px; text-align:center; font-size:24px; font-weight:700; background:#1b2440; border:1px solid var(--line); user-select:none; }
+  #reactionBox.wait { background:#92400e; } #reactionBox.ready { background:#16a34a; cursor:pointer; animation:pulse .5s ease-in-out infinite alternate; }
+  @keyframes pulse { from { filter:brightness(1); } to { filter:brightness(1.35); } }
+  .scorebar { font-size:17px; margin:10px 0; }
+</style>
+</head>
+<body>
+<nav class="tabs" id="tabnav">
+  <button class="navbtn active" data-tab="home">🏠 What is Rust?</button>
+  <button class="navbtn" data-tab="why">⚡ Why Rust?</button>
+  <button class="navbtn" data-tab="build">🛠️ What Can You Build?</button>
+  <button class="navbtn" data-tab="games">🎮 Play Rust Games</button>
+  <button class="navbtn" data-tab="lab">🧪 Live Lab</button>
+  <button class="navbtn" data-tab="docs">📚 Official Docs &amp; Learning</button>
+  <span class="badge" id="health">connecting…</span>
+</nav>
+<main>
+
+<!-- ============ HOME ============ -->
+<section class="tabpage active" id="tab-home">
+  <h1>🦀 <span class="rust">Rust</span>: superfast software that doesn't crash.</h1>
+  <p id="tagline">…</p>
+  <p class="sub"><b>For everyone:</b> Rust is a programming language used to build the fast, reliable software inside apps, websites, games and devices. Think of a factory that physically prevents dangerous parts from fitting together: Rust catches major mistakes <i>before</i> the software runs — so fewer crashes, fewer security holes, no sudden freezes. You may never see Rust itself, but you already use things built with it every day.</p>
+  <p class="sub"><b>For programmers:</b> a statically-typed systems language — memory safety <i>without</i> a garbage collector, zero-cost abstractions, and fearless concurrency, at C++ speed. <span class="gear">⚙️</span></p>
+  <pre class="ascii" id="crabHero" aria-label="Animated ASCII crab (Ferris, the Rust mascot)"></pre>
+  <div class="cta">
+    <button data-goto="games">🎮 Play a Rust game →</button>
+    <button class="secondary" data-goto="lab">🧪 Try the live lab →</button>
+    <button class="secondary" data-goto="why">⚡ Why Rust wins →</button>
+  </div>
+  <h2>Three everyday analogies 🔑</h2>
+  <div class="grid">
+    <div class="card"><h3>📚 The library book</h3><p>One copy, one reader at a time. Many people may <i>read</i> it, but only one can <i>rewrite</i> it — and it is always returned before the next borrow. That's Rust's ownership: no one uses a book that someone else is editing.</p></div>
+    <div class="card"><h3>🔑 The apartment key</h3><p>One owner holds the key. You can <i>lend</i> it temporarily (that's "borrowing") — it always comes back, and copies can't silently appear all over town creating chaos.</p></div>
+    <div class="card"><h3>🍳 The recipe</h3><p>Twenty cooks can read the recipe, but only one edits it at a time — so nobody cooks from a half-edited version. Rust checks this before the kitchen opens, not during dinner service.</p></div>
+  </div>
+  <h2>Built with Rust, used by you daily</h2>
+  <p><span class="chip">🦊 Mozilla Firefox</span><span class="chip">💬 Discord backend</span><span class="chip">☁️ Cloudflare edge network</span><span class="chip">🪟 Microsoft Windows components</span><span class="chip">📦 AWS Firecracker</span><span class="chip">🤖 Android (new native code)</span><span class="chip">🐧 Linux kernel drivers</span><span class="chip">🦕 Deno runtime</span></p>
+  <p class="muted">Rust began at Mozilla (first released 2015) and is now stewarded by the Rust Foundation and a huge open-source community.</p>
+</section>
+
+<!-- ============ WHY ============ -->
+<section class="tabpage" id="tab-why">
+  <h2>⚡ The main powers &amp; advantages of Rust</h2>
+  <div class="grid">
+    <div class="card"><h3>🚀 C++ speed</h3><p>Native compiled code, zero-cost abstractions, no hidden runtime. Predictable performance — Rust is as fast as C/C++, without their memory bugs.</p></div>
+    <div class="card"><h3>🛡️ Safety without a garbage collector</h3><p>The borrow checker proves at compile time there are no use-after-free, double-free or null-pointer bugs. Memory is freed instantly when it goes out of scope — no GC pauses, ever.</p></div>
+    <div class="card"><h3>🧵 Fearless concurrency</h3><p>Threads cannot data-race by accident: the compiler rejects unsafe sharing before the program runs. Use every CPU core safely — this very server does.</p></div>
+    <div class="card"><h3>🐛 Fewer bugs, cheaper fixes</h3><p>Whole classes of crashes and security holes are impossible in safe Rust, and the compiler finds problems at build time when they're cheapest to fix.</p></div>
+    <div class="card"><h3>🌍 Cross-platform</h3><p>One codebase builds for Windows, macOS, Linux, ARM chips and the web (WebAssembly). The tool <code>cargo</code> builds, tests and publishes packages with one command.</p></div>
+    <div class="card"><h3>📦 Massive ecosystem</h3><p><code>crates.io</code> hosts 100k+ libraries: web frameworks (Axum, Actix), game engines (Bevy), parsers, databases, ML tooling — yet this showcase needs <b>zero</b> of them.</p></div>
+  </div>
+
+  <h2>Head-to-head ⚔️</h2>
+  <table>
+    <tr><th></th><th>🦀 Rust</th><th>🐍 Python / 🌐 JavaScript</th><th>💻 C++</th></tr>
+    <tr><td><b>Speed</b></td><td>Native, near-C++</td><td>10–100× slower (interpreted / JIT)</td><td>Native, fastest possible</td></tr>
+    <tr><td><b>Memory safety</b></td><td><b>Guaranteed at compile time</b></td><td>Safe at runtime</td><td>Manual — crashes &amp; leaks possible</td></tr>
+    <tr><td><b>Garbage collector</b></td><td><b>None</b> — freed instantly, no pauses</td><td>Yes — automatic, occasional pauses</td><td>None — manual <code>free</code>/<code>delete</code></td></tr>
+    <tr><td><b>Concurrency</b></td><td><b>Safe by default</b>, races rejected</td><td>GIL (Python) / async (JS)</td><td>Powerful but race-prone</td></tr>
+  </table>
+
+  <div class="card">
+    <h3>🏁 Measured on this machine (12 cores)</h3>
+    <p>400,000 lines searched by this Rust binary: <b>1 thread ≈ 19 ms → 12 threads ≈ 4 ms (≈5×)</b>, identical results. Same code — only threads differ. Reproduce it any time:</p>
+    <pre class="code">rustrush bench</pre>
+    <pre class="wave" id="wave" aria-label="Animated ASCII sine wave"></pre>
+    <p class="muted">↑ live ASCII wave — trivial for the browser, but the search above ran entirely in Rust threads.</p>
+  </div>
+</section>
+
+<!-- ============ BUILD ============ -->
+<section class="tabpage" id="tab-build">
+  <h2>🛠️ What can people build &amp; work on with Rust?</h2>
+  <p class="sub">If it's fast, critical, or must never crash — someone is building it in Rust. This showcase is itself proof: <b>one Rust binary is a CLI tool + web server + game server</b> (no framework, no dependencies).</p>
+  <div class="grid">
+    <div class="card"><h3>⌨️ CLI tools</h3><p>The developer's daily drivers: <code>ripgrep</code>, <code>fd</code>, <code>bat</code> — and RustRush (this app). Try them in the <a href="#" data-goto="lab">Live Lab</a>.</p></div>
+    <div class="card"><h3>🌐 Web backends &amp; APIs</h3><p>Blazing, low-memory servers with Axum/Actix/Rocket. Discord and Cloudflare run Rust at massive scale.</p></div>
+    <div class="card"><h3>🎮 Games &amp; engines</h3><p>Bevy engine, physics, multiplayer netcode — and the games on this page, whose logic runs in Rust. <a href="#" data-goto="games">Play now →</a></p></div>
+    <div class="card"><h3>🖥️ Desktop apps &amp; GUIs</h3><p>Native-feeling apps (many built with Tauri/Egui) without Electron's memory bloat.</p></div>
+    <div class="card"><h3>🔌 Embedded &amp; IoT</h3><p>Microcontrollers, robots, medical &amp; automotive systems where crashes are not an option.</p></div>
+    <div class="card"><h3>🌊 WebAssembly (Wasm)</h3><p>Rust compiled to Wasm runs near-native code safely inside browsers — games, editors, image processing.</p></div>
+    <div class="card"><h3>🗄️ Databases &amp; storage</h3><p>Search &amp; storage engines like Tantivy/sled — the speed of C, the safety of Rust.</p></div>
+    <div class="card"><h3>🧱 Operating systems</h3><p>Redox OS, plus official Rust support in the Linux kernel since 6.1 for drivers and modules.</p></div>
+  </div>
+  <div class="card">
+    <h3>🌍 How Rust is impacting the industry</h3>
+    <ul>
+      <li><b>Security:</b> memory-safety bugs cause most serious vulnerabilities in C/C++ — eliminating that whole class is why governments &amp; big tech recommend Rust for new critical code.</li>
+      <li><b>Platforms:</b> Google prefers Rust for new Android native code; Microsoft ships Rust in Windows; AWS runs Firecracker microVMs in Rust.</li>
+      <li><b>Careers:</b> consistently among the most-loved and highest-demand languages in developer surveys — teams hire Rust engineers for browsers, cloud, games and fintech.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ GAMES ============ -->
+<section class="tabpage" id="tab-games">
+  <h2>🎮 Games — logic runs in Rust, right here</h2>
+  <p class="sub">The browser only draws. Every move, collision, food spawn, secret number and reaction time below is computed by the Rust server — open the page source if you like, the truth is in <code>src/games.rs</code>.</p>
+
+  <div class="card">
+    <h3>🐍 Snake <span class="badge">Rust-authoritative</span></h3>
+    <p class="scorebar">Score: <b id="snakeScore">0</b> · <span id="snakeStatus">Press “New game”</span></p>
+    <canvas id="snakeCv" width="400" height="400"></canvas>
+    <div class="row" style="margin-top:12px">
+      <button id="snakeNew">🆕 New game</button>
+      <button class="secondary" id="snakePlay" disabled>▶️ Auto-play</button>
+    </div>
+    <div class="dpad">
+      <span></span><button data-dir="up">⬆️</button><span></span>
+      <button data-dir="left">⬅️</button><button data-dir="down">⬇️</button><button data-dir="right">➡️</button>
+    </div>
+    <p class="muted">Keyboard: arrow keys / WASD. Eating 🍎 = +10. Walls and your own tail end the game.</p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>🔢 Higher or Lower?</h3>
+      <p>Rust picks a secret number 1–100 and keeps it server-side. Can you find it in ≤7 guesses?</p>
+      <div class="row" style="margin-top:10px">
+        <div class="grow"><input type="number" id="guessVal" min="1" max="100" placeholder="1–100"></div>
+        <button id="guessBtn">Guess</button>
+        <button class="secondary" id="guessNew">New game</button>
+      </div>
+      <p id="guessOut" style="font-size:17px">Press “New game” to start.</p>
+      <p class="muted">Attempts: <b id="guessAttempts">0</b></p>
+    </div>
+    <div class="card">
+      <h3>⚡ Reaction Timer</h3>
+      <p>Wait for green, then click the box as fast as you can. Rust measures your time server-side.</p>
+      <div id="reactionBox">Press “Start” below</div>
+      <div class="row" style="margin-top:12px">
+        <button id="reactionStart">▶️ Start</button>
+        <span class="muted" id="reactionBest"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LAB ============ -->
+<section class="tabpage" id="tab-lab">
+  <h2>🧪 Live Lab — the original RustRush tools</h2>
+  <div class="card">
+    <h3>Target path</h3>
+    <p class="muted">Any file or folder on this machine the server can read.</p>
+    <input type="text" id="path" value="__DEFAULT_PATH__">
+  </div>
+  <div class="card">
+    <h3>📊 Codebase stats</h3>
+    <button id="statsBtn" style="margin:8px 0">Analyze</button>
+    <div id="statsOut"><p class="muted">Click Analyze…</p></div>
+  </div>
+  <div class="card">
+    <h3>🔎 Parallel search</h3>
+    <div class="row">
+      <div class="grow"><label>Search text</label><input type="text" id="q" value="parallel_map"></div>
+      <label style="margin-bottom:10px"><input type="checkbox" id="ic"> ignore case</label>
+      <button id="searchBtn">Search</button>
+    </div>
+    <div id="searchOut"></div>
+  </div>
+  <div class="card">
+    <h3>👯 Duplicate finder</h3>
+    <button id="dupesBtn" class="secondary" style="margin:8px 0">Find duplicates</button>
+    <div id="dupesOut"></div>
+  </div>
+  <p class="muted">JSON APIs: <code>GET /api/health</code> · <code>/api/stats</code> · <code>/api/search</code> · <code>/api/dupes</code> · <code>/api/game/snake/new</code> … — served by Rust std only.</p>
+</section>
+
+<!-- ============ DOCS ============ -->
+<section class="tabpage" id="tab-docs">
+  <h2>📚 Official documentation &amp; learning path</h2>
+  <div class="card">
+    <h3>🌐 Official Rust resources</h3>
+    <ul>
+      <li><a href="https://www.rust-lang.org/" target="_blank" rel="noopener">rust-lang.org</a> — the official homepage</li>
+      <li><a href="https://www.rust-lang.org/learn/get-started" target="_blank" rel="noopener">Get started</a> — install Rust in minutes</li>
+      <li><a href="https://doc.rust-lang.org/book/" target="_blank" rel="noopener">The Rust Programming Language</a> — “The Book”, the official free guide</li>
+      <li><a href="https://doc.rust-lang.org/std/" target="_blank" rel="noopener">Standard library docs</a> — every std API documented</li>
+      <li><a href="https://rust-by-example.org/" target="_blank" rel="noopener">Rust By Example</a> — learn by running tiny examples</li>
+      <li><a href="https://github.com/rust-lang/rustlings" target="_blank" rel="noopener">Rustlings</a> — small exercises that fix your compiler errors</li>
+      <li><a href="https://crates.io/" target="_blank" rel="noopener">crates.io</a> — the package registry (100k+ libraries)</li>
+      <li><a href="https://play.rust-lang.org/" target="_blank" rel="noopener">Rust Playground</a> — write &amp; run Rust in your browser, no install</li>
+    </ul>
+  </div>
+  <h2>🗺️ Beginner learning path</h2>
+  <div class="card">
+    <ol style="line-height:1.7; color:var(--mut)">
+      <li><b>Install &amp; say hello</b> — rustup + Cargo, run “Hello, World!”, learn variables/types/functions from The Book.</li>
+      <li><b>Master Rust's core ideas</b> — ownership, borrowing, lifetimes, structs, enums, pattern matching.</li>
+      <li><b>Build CLI tools</b> — files, args, error handling with <code>Result</code>, tests with <code>cargo test</code>. (This app started exactly here!)</li>
+      <li><b>Learn the ecosystem</b> — modules, iterators, traits, async basics, crates for your goal.</li>
+      <li><b>Ship a real project</b> — a web API, a game, or a Wasm app — then contribute to open source.</li>
+    </ol>
+    <p class="muted">Install Rust:</p>
+    <pre class="code">curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+cargo new hello_rust &amp;&amp; cd hello_rust &amp;&amp; cargo run</pre>
+    <p class="muted">A taste of Rust — iterators that compile away to fast loops:</p>
+    <pre class="code">fn main() {
+    let squares: Vec&lt;i32&gt; = (0..5).map(|x| x * x).collect();
+    println!("{:?}", squares); // [0, 1, 4, 9, 16]
+}</pre>
+  </div>
+  <div class="card">
+    <h3>🦀 This showcase is open source</h3>
+    <p>Everything on this page — CLI, web server, games, this UI — is one zero-dependency Rust project. Clone it, break it, build on it:</p>
+    <pre class="code">git clone https://github.com/chavansrikar/rust-power-showcase.git
+cd rust-power-showcase
+cargo build --release &amp;&amp; ./target/release/rustrush serve --port 8080
+cargo test   # 30 tests</pre>
+    <p><button data-goto="games">🎮 Back to the games</button></p>
+  </div>
+</section>
+
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function getJSON(url) {
+  const r = await fetch(url);
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+  return data;
+}
+
+/* ---------- tabs ---------- */
+function showTab(name) {
+  document.querySelectorAll('.tabpage').forEach(el => el.classList.toggle('active', el.id === 'tab-' + name));
+  document.querySelectorAll('.navbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  window.scrollTo({top: 0});
+}
+document.querySelectorAll('.navbtn').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-goto]');
+  if (t) { e.preventDefault(); showTab(t.dataset.goto); }
+});
+
+/* ---------- animated ASCII crab (Ferris) ---------- */
+const crabFrames = [
+`        __          __
+   _   /  \\_  _  _/  \\   _
+  | \\__\\   \\ (/)(/) /   /__|
+   \\___\\  \\  \\  __/  /  ___/
+        \\  \\/  \\/  \\/
+         |  |  |  |  |
+        _/  |  |  |  \\_
+       /    |  |  |    \\
+      ^ ^   ^ ^  ^ ^   ^ ^`,
+`         __          __
+   _   /  \\_  _  _/  \\   _
+  | \\__\\   \\ (/)(/) /   /__|
+   \\___\\  \\  \\  __/  /  ___/
+        \\  \\/  \\/  \\/
+         |  |  |  |  |
+        _/  |  |  |  \\_
+       /    |  |  |    \\
+       ^    ^ ^  ^ ^    ^`,
+`        __          __
+   _   /  \\_  _  _/  \\   _
+  | \\__\\   \\ (/)(/) /   /__|
+   \\___\\  \\  \\  __/  /  ___/
+        \\  \\/  \\/  \\/
+         |  |  |  |  |
+         \\ |  |  | /
+          \\|  |  |/
+           ^ ^  ^ ^`
+];
+let crabI = 0;
+const crabEl = $('crabHero');
+crabEl.textContent = crabFrames[0];
+setInterval(() => { crabI = (crabI + 1) % crabFrames.length; crabEl.textContent = crabFrames[crabI]; }, 450);
+
+/* ---------- rotating taglines ---------- */
+const taglines = [
+  '“No garbage collector. No data races. No segfaults.”',
+  '“C++ speed, with a compiler that proves your code is safe.”',
+  '“Used by Firefox, Discord, Cloudflare, Windows & the Linux kernel.”',
+  '“One language: CLI tools, web servers, games, robots, browsers.”'
+];
+let tagI = 0;
+$('tagline').textContent = taglines[0];
+setInterval(() => {
+  const el = $('tagline'); el.style.opacity = 0;
+  setTimeout(() => { tagI = (tagI + 1) % taglines.length; el.textContent = taglines[tagI]; el.style.opacity = 1; }, 400);
+}, 3600);
+
+/* ---------- ASCII sine wave ---------- */
+let waveT = 0;
+setInterval(() => {
+  const el = $('wave'); if (!el || !el.closest('.tabpage').classList.contains('active')) return;
+  waveT += 0.35;
+  const rows = 6, cols = 72, lines = [];
+  for (let r = 0; r < rows; r++) {
+    let line = '';
+    for (let c = 0; c < cols; c++) {
+      const y = Math.round(2.5 + 2.2 * Math.sin(c * 0.22 + waveT));
+      line += (r === y) ? '~' : ' ';
+    }
+    lines.push(line);
+  }
+  el.textContent = lines.join('\n');
+}, 130);
+
+/* ---------- Live Lab tools ---------- */
+const pathParam = () => encodeURIComponent($('path').value.trim());
+async function loadStats() {
+  $('statsOut').innerHTML = '<p class="muted">Working…</p>';
+  try {
+    const d = await getJSON('/api/stats?path=' + pathParam());
+    const cards = [['Files', d.files], ['Lines', d.lines.toLocaleString()], ['Words', d.words.toLocaleString()], ['Total size', esc(d.bytes_human)]]
+      .map(([k,v]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+    const rows = d.by_extension.map(e => `<tr><td>${esc(e.ext)}</td><td>${e.files}</td><td>${e.lines.toLocaleString()}</td><td>${esc(e.size_human)}</td></tr>`).join('');
+    const largest = d.largest.map(f => `<tr><td>${esc(f.path)}</td><td>${esc(f.size_human)}</td></tr>`).join('');
+    $('statsOut').innerHTML = `<div class="stats">${cards}</div>
+      <table><tr><th>Extension</th><th>Files</th><th>Lines</th><th>Size</th></tr>${rows}</table>
+      <h3 style="margin:16px 0 4px">Largest files</h3>
+      <table><tr><th>Path</th><th>Size</th></tr>${largest}</table>`;
+  } catch (e) { $('statsOut').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+async function doSearch() {
+  $('searchOut').innerHTML = '<p class="muted">Searching…</p>';
+  const url = '/api/search?q=' + encodeURIComponent($('q').value) + '&path=' + pathParam() + '&ignore_case=' + ($('ic').checked ? 'true' : 'false');
+  try {
+    const d = await getJSON(url);
+    const lines = d.matches.map(m => `${esc(m.path)}:${m.line}: ${esc(m.text)}`).join('\n');
+    $('searchOut').innerHTML = `<p class="muted">${d.count} match(es)${d.truncated ? ' (showing first 200)' : ''}</p><pre class="results">${lines || '(no matches)'}</pre>`;
+  } catch (e) { $('searchOut').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+async function loadDupes() {
+  $('dupesOut').innerHTML = '<p class="muted">Scanning…</p>';
+  try {
+    const d = await getJSON('/api/dupes?path=' + pathParam());
+    const groups = d.dupes.map(g => `<p><b>${g.copies} copies</b> · size ${esc(g.size_human)} · hash <code>${esc(g.hash)}</code></p><pre class="results">${g.paths.map(esc).join('\n')}</pre>`).join('');
+    $('dupesOut').innerHTML = groups
+      ? `<p class="muted">${d.groups} group(s) · ${esc(d.reclaimable_human)} reclaimable · ${d.scanned} files scanned</p>` + groups
+      : `<p class="muted">No duplicates among ${d.scanned} file(s).</p>`;
+  } catch (e) { $('dupesOut').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+$('statsBtn').onclick = loadStats;
+$('searchBtn').onclick = doSearch;
+$('dupesBtn').onclick = loadDupes;
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+/* ---------- Snake (logic in Rust, canvas here) ---------- */
+let snakeSid = null, snakeTimer = null, snakeIsPlaying = false;
+const sctx = $('snakeCv').getContext('2d');
+function drawSnake(st) {
+  const cell = 20;
+  sctx.fillStyle = '#070b18'; sctx.fillRect(0, 0, 400, 400);
+  sctx.strokeStyle = '#16204a';
+  for (let i = 0; i <= 20; i++) {
+    sctx.beginPath(); sctx.moveTo(i * cell, 0); sctx.lineTo(i * cell, 400); sctx.stroke();
+    sctx.beginPath(); sctx.moveTo(0, i * cell); sctx.lineTo(400, i * cell); sctx.stroke();
+  }
+  if (!st) return;
+  sctx.fillStyle = '#ef4444';
+  sctx.beginPath(); sctx.arc(st.food[0] * cell + 10, st.food[1] * cell + 10, 7, 0, Math.PI * 2); sctx.fill();
+  st.snake.forEach((seg, i) => {
+    sctx.fillStyle = i === 0 ? '#86efac' : '#22c55e';
+    sctx.fillRect(seg[0] * cell + 1, seg[1] * cell + 1, cell - 2, cell - 2);
+  });
+  $('snakeScore').textContent = st.score;
+  $('snakeStatus').textContent = st.won ? '🏆 You filled the board — YOU WIN!' : st.alive ? 'Playing… good luck!' : '💥 Game over — press New game';
+}
+async function snakeCall(url) {
+  const st = await getJSON(url);
+  drawSnake(st);
+  if (!st.alive || st.won) stopSnakeAutoplay();
+  return st;
+}
+function stopSnakeAutoplay() {
+  if (snakeTimer) { clearInterval(snakeTimer); snakeTimer = null; }
+  snakeIsPlaying = false;
+  $('snakePlay').textContent = '▶️ Auto-play';
+}
+async function snakeNew() {
+  stopSnakeAutoplay();
+  snakeSid = (await getJSON('/api/game/snake/new')).sid;
+  $('snakePlay').disabled = false;
+  await snakeCall('/api/game/snake/state?sid=' + snakeSid);
+}
+async function snakeMove(dir) { if (snakeSid) await snakeCall(`/api/game/snake/move?sid=${snakeSid}&dir=${dir}`); }
+$('snakeNew').onclick = snakeNew;
+$('snakePlay').onclick = () => {
+  if (snakeIsPlaying) { stopSnakeAutoplay(); return; }
+  snakeIsPlaying = true; $('snakePlay').textContent = '⏸️ Pause';
+  snakeTimer = setInterval(() => snakeMove('keep'), 160);
+};
+document.querySelectorAll('.dpad button').forEach(b => b.onclick = () => snakeMove(b.dataset.dir));
+document.addEventListener('keydown', e => {
+  if (!$('tab-games').classList.contains('active')) return;
+  if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  const map = {ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', w:'up', s:'down', a:'left', d:'right', W:'up', S:'down', A:'left', D:'right'};
+  if (map[e.key]) { e.preventDefault(); snakeMove(map[e.key]); }
+});
+drawSnake(null);
+
+/* ---------- Higher-or-Lower (secret in Rust) ---------- */
+let guessSid = null;
+async function guessNew() {
+  guessSid = (await getJSON('/api/game/guess/new')).sid;
+  $('guessOut').textContent = 'I picked a number 1–100. Your move!';
+  $('guessAttempts').textContent = '0';
+  $('guessVal').disabled = false; $('guessBtn').disabled = false;
+}
+async function doGuess() {
+  if (!guessSid) { await guessNew(); }
+  const v = parseInt($('guessVal').value, 10);
+  if (!Number.isInteger(v) || v < 1 || v > 100) { $('guessOut').textContent = 'Enter a whole number between 1 and 100.'; return; }
+  const d = await getJSON(`/api/game/guess?sid=${guessSid}&value=${v}`);
+  $('guessAttempts').textContent = d.attempts;
+  $('guessOut').textContent = d.result === 'correct'
+    ? `🎉 Correct! ${v} was the number — found in ${d.attempts} attempt(s).`
+    : d.result === 'too_low' ? `📉 ${v} is too low — go higher!` : `📈 ${v} is too high — go lower!`;
+  if (d.done) { $('guessVal').disabled = true; $('guessBtn').disabled = true; }
+}
+$('guessNew').onclick = guessNew;
+$('guessBtn').onclick = doGuess;
+$('guessVal').addEventListener('keydown', e => { if (e.key === 'Enter') doGuess(); });
+
+/* ---------- Reaction timer (timed in Rust) ---------- */
+let reactionSid = null, reactionPoll = null, reactionBest = null;
+const rbox = $('reactionBox');
+function reactionSet(cls, text) { rbox.className = cls; rbox.textContent = text; }
+async function reactionPollOnce() {
+  if (!reactionSid) return;
+  const d = await getJSON('/api/game/reaction/status?sid=' + reactionSid);
+  if (d.status === 'ready') {
+    reactionSet('ready', '🟢 CLICK NOW!');
+    if (reactionPoll) { clearInterval(reactionPoll); reactionPoll = null; }
+  }
+}
+async function reactionStart() {
+  if (reactionPoll) { clearInterval(reactionPoll); reactionPoll = null; }
+  reactionSet('wait', '⏳ Wait for green…');
+  reactionSid = (await getJSON('/api/game/reaction/new')).sid;
+  reactionPoll = setInterval(reactionPollOnce, 90);
+}
+rbox.onclick = async () => {
+  if (!reactionSid) return;
+  const d = await getJSON('/api/game/reaction/click?sid=' + reactionSid);
+  if (d.status === 'too_early') {
+    reactionSet('wait', '🐢 Too early! Wait for green…');
+  } else if (d.status === 'done') {
+    if (reactionPoll) { clearInterval(reactionPoll); reactionPoll = null; }
+    if (reactionBest === null || d.reaction_ms < reactionBest) reactionBest = d.reaction_ms;
+    reactionSet('', `⚡ ${d.reaction_ms} ms`);
+    $('reactionBest').textContent = `Best: ${reactionBest} ms · press Start to retry`;
+  }
+};
+$('reactionStart').onclick = reactionStart;
+
+/* ---------- boot ---------- */
+fetch('/api/health').then(r => r.json()).then(d => { $('health').textContent = d.status === 'ok' ? '● server ok' : '● ' + d.status; }).catch(() => { $('health').textContent = '● offline'; });
+loadStats();
+snakeNew().catch(() => {});
+guessNew().catch(() => {});
+</script>
+</body>
+</html>

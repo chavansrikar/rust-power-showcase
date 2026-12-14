@@ -1,0 +1,19 @@
+[package]
+name = "rustrush"
+version = "1.0.0"
+edition = "2021"
+description = "A blazing-fast parallel code search and codebase analyzer written in pure Rust (zero dependencies)."
+license = "MIT"
+
+[[bin]]
+name = "rustrush"
+path = "src/main.rs"
+
+# Zero external crates: the whole tool is std-only, so it builds anywhere,
+# offline, with no supply-chain risk. These release settings are where Rust
+# shows its C-like speed with memory safety — LTO + a single codegen unit
+# let the optimizer inline across the whole program.
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RustRush — Discover the Power of Rust 🦀 (GitHub Pages preview)</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b1020; --panel:#121a30; --line:#22305a; --txt:#e6e9f5; --mut:#9aa3c0; --rust:#f74c00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--txt); }
+  main { max-width:1060px; margin:0 auto; padding:28px 20px 56px; }
+  h1 { font-size:36px; line-height:1.15; } .rust { color:var(--rust); }
+  h2 { margin-top:34px; font-size:24px; }
+  p.sub { color:var(--mut); font-size:16px; line-height:1.6; max-width:800px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 20px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin:12px 0; }
+  .card p, .card li { color:var(--mut); line-height:1.55; font-size:14px; }
+  pre.ascii { background:#070b18; border:1px solid var(--line); border-radius:14px; padding:18px; overflow:auto; color:#ffb37a; font-size:15px; line-height:1.15; }
+  pre.code { background:#070b18; border:1px solid var(--line); border-radius:10px; padding:14px; overflow:auto; color:#a5f3fc; font-size:13px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th,td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:#8b94b3; } a { color:#9db4ff; } code { color:#ffd9a8; }
+  .badge { display:inline-block; background:#1b2440; border:1px solid #2b3a63; color:#9db4ff; border-radius:999px; padding:3px 12px; font-size:12px; }
+  .chip { display:inline-block; background:#1b2440; border:1px solid var(--line); border-radius:999px; padding:4px 12px; margin:3px 4px 3px 0; font-size:13px; }
+  .runbox { border:1px solid var(--rust); }
+</style>
+</head>
+<body>
+<main>
+  <span class="badge">📄 Static preview on GitHub Pages — the full interactive version (Rust server + games) runs locally, see “Run the real thing” below</span>
+  <h1>🦀 <span class="rust">Rust</span>: superfast software that doesn't crash.</h1>
+  <p class="sub"><b>For everyone:</b> Rust builds the fast, reliable software inside apps, websites, games and devices — catching major mistakes <i>before</i> software runs, like a factory that prevents dangerous parts from fitting together. Fewer crashes, fewer security holes, no freezes.</p>
+  <p class="sub"><b>For programmers:</b> memory safety <i>without</i> a garbage collector, zero-cost abstractions, fearless concurrency — at C++ speed.</p>
+  <pre class="ascii" id="crab" aria-label="Animated ASCII crab"></pre>
+  <p><span class="chip">🦊 Firefox</span><span class="chip">💬 Discord</span><span class="chip">☁️ Cloudflare</span><span class="chip">🪟 Windows</span><span class="chip">📦 AWS Firecracker</span><span class="chip">🤖 Android</span><span class="chip">🐧 Linux kernel</span><span class="chip">🦕 Deno</span></p>
+
+  <h2>⚡ Why Rust? Main advantages</h2>
+  <div class="grid">
+    <div class="card"><h3>🚀 C++ speed</h3><p>Native code, no hidden runtime, predictable performance.</p></div>
+    <div class="card"><h3>🛡️ Safety, no GC pauses</h3><p>The borrow checker proves memory safety at compile time; memory frees instantly — no garbage-collector pauses.</p></div>
+    <div class="card"><h3>🧵 Fearless concurrency</h3><p>The compiler rejects data races before the program runs. Use all cores safely.</p></div>
+    <div class="card"><h3>🐛 Fewer bugs</h3><p>Whole classes of crashes &amp; security holes are impossible in safe Rust.</p></div>
+    <div class="card"><h3>🌍 Cross-platform</h3><p>Windows, macOS, Linux, ARM, WebAssembly — one codebase. Cargo builds/tests/publishes.</p></div>
+    <div class="card"><h3>📦 Ecosystem</h3><p>100k+ crates on crates.io: Axum, Bevy, Tauri… (this showcase uses zero crates).</p></div>
+  </div>
+  <table>
+    <tr><th></th><th>🦀 Rust</th><th>🐍 Python / 🌐 JS</th><th>💻 C++</th></tr>
+    <tr><td><b>Speed</b></td><td>Native, near-C++</td><td>10–100× slower</td><td>Native</td></tr>
+    <tr><td><b>Safety</b></td><td>Guaranteed at compile time</td><td>Runtime-safe</td><td>Manual, crash-prone</td></tr>
+    <tr><td><b>GC</b></td><td>None — no pauses</td><td>Yes — pauses</td><td>None — manual</td></tr>
+    <tr><td><b>Concurrency</b></td><td>Safe by default</td><td>GIL / async</td><td>Race-prone</td></tr>
+  </table>
+
+  <h2>🛠️ What can you build with Rust?</h2>
+  <div class="grid">
+    <div class="card"><h3>⌨️ CLI tools</h3><p>ripgrep, fd, bat — and RustRush itself.</p></div>
+    <div class="card"><h3>🌐 Web backends</h3><p>Axum/Actix APIs at massive scale (Discord, Cloudflare).</p></div>
+    <div class="card"><h3>🎮 Games &amp; engines</h3><p>Bevy engine; plus Snake/guessing/reaction games whose logic is in Rust (play locally).</p></div>
+    <div class="card"><h3>🖥️ Desktop GUIs</h3><p>Native apps via Tauri/Egui, without Electron bloat.</p></div>
+    <div class="card"><h3>🔌 Embedded / IoT</h3><p>Robots, medical, automotive — where crashes aren't allowed.</p></div>
+    <div class="card"><h3>🌊 WebAssembly</h3><p>Near-native code safely in the browser.</p></div>
+    <div class="card"><h3>🗄️ Databases</h3><p>Tantivy, sled — C speed, Rust safety.</p></div>
+    <div class="card"><h3>🧱 Operating systems</h3><p>Linux kernel Rust support (6.1+), Redox OS.</p></div>
+  </div>
+
+  <h2>🎮 Games preview (animation only — real game runs in Rust locally)</h2>
+  <pre class="ascii" id="snakeAnim" aria-label="Animated ASCII snake preview"></pre>
+  <p class="sub">In the full local version, a Rust server owns the snake: movement, collisions, food spawning and scoring happen in <code>src/games.rs</code>; the browser only draws. Same pattern for the guessing game (secret never leaves Rust) and the reaction timer (timed in Rust).</p>
+
+  <h2>🏁 Measured benchmark</h2>
+  <div class="card">
+    <pre class="code">RustRush benchmark — corpus: 200 files x 2000 lines = 400000 lines (26.70 MiB)
+THREADS         MATCHES         TIME    SPEEDUP
+1                   600       18.7ms          —
+12                  600        3.6ms       5.2x</pre>
+    <p>Same code, same work — only threads differ (12-core machine). Reproduce: <code>rustrush bench</code>.</p>
+  </div>
+
+  <h2>📚 Official documentation &amp; learning</h2>
+  <div class="card"><ul>
+    <li><a href="https://www.rust-lang.org/" target="_blank" rel="noopener">rust-lang.org</a> — official homepage</li>
+    <li><a href="https://www.rust-lang.org/learn/get-started" target="_blank" rel="noopener">Get started</a></li>
+    <li><a href="https://doc.rust-lang.org/book/" target="_blank" rel="noopener">The Rust Programming Language</a> — the official free book</li>
+    <li><a href="https://doc.rust-lang.org/std/" target="_blank" rel="noopener">Standard library documentation</a></li>
+    <li><a href="https://rust-by-example.org/" target="_blank" rel="noopener">Rust By Example</a></li>
+    <li><a href="https://github.com/rust-lang/rustlings" target="_blank" rel="noopener">Rustlings</a> — exercises</li>
+    <li><a href="https://crates.io/" target="_blank" rel="noopener">crates.io</a> · <a href="https://play.rust-lang.org/" target="_blank" rel="noopener">Rust Playground</a></li>
+  </ul>
+  <p><b>Path:</b> install → ownership/borrowing → CLI tools → ecosystem → ship a game/API/Wasm app.</p></div>
+
+  <h2>▶️ Run the real thing (interactive Rust server + games)</h2>
+  <div class="card runbox">
+    <pre class="code">git clone https://github.com/chavansrikar/rust-power-showcase.git
+cd rust-power-showcase
+cargo build --release
+./target/release/rustrush serve --port 8080 --path .
+# then open http://127.0.0.1:8080
+cargo test   # 42 tests</pre>
+    <p>One zero-dependency Rust binary = CLI + web server + game server. <a href="https://github.com/chavansrikar/rust-power-showcase">View the source on GitHub ↗</a></p>
+  </div>
+</main>
+<script>
+const frames = [
+`        __          __
+   _   /  \\_  _  _/  \\   _
+  | \\__\\   \\ (/)(/) /   /__|
+   \\___\\  \\  \\  __/  /  ___/
+        \\  \\/  \\/  \\/
+         |  |  |  |  |
+        _/  |  |  |  \\_
+       /    |  |  |    \\
+      ^ ^   ^ ^  ^ ^   ^ ^`,
+`         __          __
+   _   /  \\_  _  _/  \\   _
+  | \\__\\   \\ (/)(/) /   /__|
+   \\___\\  \\  \\  __/  /  ___/
+        \\  \\/  \\/  \\/
+         |  |  |  |  |
+        _/  |  |  |  \\_
+       /    |  |  |    \\
+       ^    ^ ^  ^ ^    ^`];
+let i = 0; const crab = document.getElementById('crab');
+crab.textContent = frames[0];
+setInterval(() => { i = (i + 1) % frames.length; crab.textContent = frames[i]; }, 500);
+
+/* tiny ASCII snake preview animation */
+const W = 34, H = 11;
+let snake = [[10,5],[9,5],[8,5],[7,5],[6,5]], food = [20,3], t = 0;
+setInterval(() => {
+  t++;
+  const head = snake[0];
+  let nh = [head[0] + 1, head[1]];
+  if (t % 23 === 0) nh = [head[0], head[1] > 5 ? head[1] - 1 : head[1] + 1];
+  if (nh[0] >= W) nh = [0, nh[1]];
+  if (nh[1] < 0) nh[1] = 0; if (nh[1] >= H) nh[1] = H - 1;
+  snake.unshift(nh);
+  if (nh[0] === food[0] && nh[1] === food[1]) { food = [Math.floor(Math.random()*W), Math.floor(Math.random()*H)]; }
+  else snake.pop();
+  const grid = Array.from({length: H}, () => Array(W).fill(' '));
+  grid[food[1]][food[0]] = '*';
+  snake.forEach((s, k) => { grid[s[1]][s[0]] = k === 0 ? '@' : 'o'; });
+  document.getElementById('snakeAnim').textContent = grid.map(r => r.join('')).join('\n') + '\n@ = head, o = body, * = food (preview only)';
+}, 180);
+</script>
+</body>
+</html>
