@@ -514,7 +514,7 @@
         <span class="muted" id="waveCount"></span>
       </div>
       <pre class="ascii" id="asciiStage" style="font-size:16px" role="img" aria-label="Animated ASCII scene. Click to make Ferris jump."></pre>
-      <p class="muted">One smooth <code>requestAnimationFrame</code> clock renders every scene, sized to this stage — no overflow, ever. (The playable snake above is the real Rust game; this studio is page animation you control.)</p>
+      <p class="muted">One smooth <code>requestAnimationFrame</code> clock renders every scene, sized to this stage — no overflow, ever. (The playable snake lives in the Live Lab; this studio is page animation you control.)</p>
     </div>
   </section>
 
@@ -1223,75 +1223,55 @@ function stageCols() {
   const w = st.clientWidth || 900;
   return Math.max(24, Math.min(120, Math.floor((w - 24) / (fs * 0.6))));
 }
-function drawClaw(x, y, open, put) {
-  const rowsC = open
-    ? [' ██  ', '█   █', '█    ', ' ███ ']
-    : ['█████', '█   █', '█   █', ' ███ '];
-  rowsC.forEach((r, i) => put(x, y + i, r));
-}
+const CRAB_WALK_A = String.raw`            (o)  (o)
+             |    |
+            /######\
+          /##########\
+        /##############\
+  /\__ |################| __/\
+ <   >=|#####\____/#####|=<###>
+  \__/  \##############/  \__/
+         \____________/
+      / / ' /     ' \ \ ' \
+    _/    _/           \_
+        .--------------.`;
+const CRAB_WALK_B = String.raw`            (o)  (o)
+             |    |
+            /######\
+          /##########\
+        /##############\
+  /\__ |################| __/\
+ <###>=|#####\____/#####|=<   >
+  \__/  \##############/  \__/
+         \____________/
+     / ' / / '     \ ' \ \
+       _/           \_    \_
+        .--------------.`;
 function renderWalk() {
   const cols = stageCols();
-  const fs = parseFloat(getComputedStyle($('asciiStage')).fontSize) || 16;
-  const rows = Math.max(12, Math.min(18, Math.floor(250 / (fs * 1.15))));
-  const U = Math.max(0.55, Math.min(1, (rows - 2) / 15, cols / 34));
-  const R = n => Math.max(1, Math.round(n * U));
-  const grid = Array.from({length: rows}, () => Array(cols).fill(' '));
-  const put = (x, y, s) => { for (let i = 0; i < s.length; i++) { const xx = x + i; if (xx >= 0 && xx < cols && y >= 0 && y < rows) grid[y][xx] = s[i]; } };
-  const seg = (x0, y0, x1, y1, ch) => {
-    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
-    for (let i = 0; i <= steps; i++) {
-      const x = Math.round(x0 + (x1 - x0) * i / steps), y = Math.round(y0 + (y1 - y0) * i / steps);
-      if (x >= 0 && x < cols && y >= 0 && y < rows) grid[y][x] = ch;
-    }
-  };
-  const crabW = R(34);
-  const maxOff = Math.max(0, cols - crabW);
+  let frame = (studioTick % 2 === 0 ? CRAB_WALK_A : CRAB_WALK_B);
+  if (studioTick % 48 >= 45) frame = frame.split('(o)').join('(-)');
+  const lines = frame.split('\n');
+  const frameW = Math.max(...lines.map(l => l.length));
+  const maxOff = Math.max(0, cols - frameW);
   const span = Math.max(1, maxOff * 2);
   const pos = studioTick % span;
   const off = pos <= maxOff ? pos : span - pos;
-  const cx = off + Math.floor(crabW / 2);
-  const groundY = rows - 2;
-  const hopP = (jumpUntil && performance.now() < jumpUntil) ? 1 - (jumpUntil - performance.now()) / 700 : 0;
-  const hop = hopP > 0 ? Math.round(R(3) * Math.sin(Math.PI * Math.min(1, Math.max(0, hopP)))) : 0;
-  const bob = hop ? 0 : (U >= 0.8 ? Math.round(Math.sin(studioTick * 0.45)) : 0);
-  const baseY = groundY - R(7) - hop + bob;
-  const phase = Math.floor(studioTick / 3) % 4;
-  const footOffs = [0, 1, 0, -1];
-  // ground shadow (shrinks while hopping)
-  const shW = Math.max(6, R(18) - hop * 2);
-  put(cx - Math.floor(shW / 2), groundY, '.'.repeat(shW));
-  // legs: hip -> knee -> foot, alternating tripod phases
-  for (const side of [-1, 1]) {
-    for (let leg = 0; leg < 3; leg++) {
-      const tripod = (leg % 2 === 0) ? 0 : 2;
-      const fo = footOffs[(phase + tripod) % 4];
-      const hipX = cx + side * R(7 + leg * 2), hipY = baseY - 1 + leg;
-      const kneeX = cx + side * R(12 + leg * 2), kneeY = baseY + 1;
-      const tuck = hop > 0;
-      const footX = kneeX + side * (R(2) + fo) - (tuck ? side : 0);
-      const footY = tuck ? groundY - R(2) : groundY;
-      seg(hipX, hipY, kneeX, kneeY, side < 0 ? '/' : '\\');
-      seg(kneeX, kneeY, footX, footY, side < 0 ? '\\' : '/');
-      put(footX, footY, '_');
-    }
+  const bob = (studioTick % 2 === 0) ? 0 : 1;
+  const hopP = (jumpUntil && Date.now() < jumpUntil) ? 1 - (jumpUntil - Date.now()) / 700 : 0;
+  const hop = hopP > 0 ? Math.round(3 * Math.sin(Math.PI * Math.min(1, Math.max(0, hopP)))) : 0;
+  const body = hop > 0 ? lines.slice(0, -1) : lines;
+  const out = [];
+  for (let i = 0; i < hop; i++) out.push('');
+  for (let i = 0; i < bob; i++) out.push('');
+  body.forEach(l => out.push((' '.repeat(off) + l).slice(0, cols)));
+  if (hop > 0) {
+    const shW = Math.max(6, 16 - hop * 3);
+    out.push((' '.repeat(off + 8) + '.'.repeat(shW)).slice(0, cols));
   }
-  // claws alternate snap
-  const snap = Math.floor(studioTick / 6) % 2;
-  drawClaw(cx - R(18) - 2, baseY - R(4), snap === 0, put);
-  drawClaw(cx + R(13), baseY - R(4), snap === 1, put);
-  // filled shell dome
-  [5, 9, 12, 12, 10, 7].map(R).forEach((half, i) => {
-    put(cx - half, baseY - R(5) + i, (i === 0 ? '▓' : '█').repeat(half * 2));
-  });
-  // eye stalks + blink
-  const eyeY = baseY - R(7);
-  const eye = (studioTick % 48 >= 45) ? '-' : 'o';
-  put(cx - R(4), eyeY, eye); put(cx - R(4), eyeY + 1, '|');
-  put(cx + R(3), eyeY, eye); put(cx + R(3), eyeY + 1, '|');
-  // smile
-  put(cx - 1, baseY - 1, '‿');
-  return grid.map(r => r.join('')).join('\n');
+  return out.join('\n');
 }
+
 function renderBanner() {
   const under = Array.from({length: stageCols()}, (_, i) => ((i + studioTick) % 6 < 3 ? '~' : '·')).join('');
   const crab = (Math.floor(studioTick / 6) % 2 === 0 ? CRAB_A : CRAB_B).split('\n').slice(0, 5).join('\n');
