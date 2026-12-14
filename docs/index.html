@@ -3,87 +3,129 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RustRush 🦀 — Play, Race &amp; Explore the Power of Rust (Live WebAssembly)</title>
+<title>RustRush 🦀 — Discover Rust: Play, Explore Systems &amp; Race the Web</title>
 <style>
-  :root { color-scheme:dark; --bg:#0a0f1e; --panel:#111a2e; --line:#22305a; --txt:#e8ecf3; --mut:#94a3b8; --rust:#f74c00; --amber:#ffa25e; --safe:#2dd4bf; }
+  :root {
+    color-scheme: light;
+    --bg:#FFFBF5; --panel:#FFFFFF; --line:#EADBC8; --txt:#2B211A; --mut:#7A5C48;
+    --rust:#C2410C; --brand:#F74C00; --teal:#0F766E; --violet:#6D28D9; --sky:#0369A1; --green:#15803D;
+    --cream:#FFF3E6; --sand:#F7E8D2;
+  }
   * { box-sizing:border-box; }
   html { scroll-behavior:smooth; }
   body { margin:0; font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--txt);
-    background:radial-gradient(1100px 620px at 12% -6%, rgba(247,76,0,.16), transparent 60%),
-               radial-gradient(950px 540px at 92% 8%, rgba(56,189,248,.10), transparent 55%),
-               radial-gradient(800px 500px at 55% 110%, rgba(139,92,246,.08), transparent 60%), var(--bg); }
-  section[id], div[id="play"] { scroll-margin-top:76px; }
-  nav.topnav { position:sticky; top:0; z-index:20; display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 14px; background:rgba(10,15,30,.78); backdrop-filter:blur(14px) saturate(140%); -webkit-backdrop-filter:blur(14px) saturate(140%); border-bottom:1px solid var(--line); }
-  nav.topnav a { color:var(--txt); text-decoration:none; background:#1b2440; border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:14px; }
-  nav.topnav a:hover { border-color:var(--rust); }
+    background:radial-gradient(1100px 620px at 12% -6%, rgba(247,76,0,.13), transparent 60%),
+               radial-gradient(950px 540px at 92% 8%, rgba(15,118,110,.10), transparent 55%),
+               radial-gradient(800px 500px at 55% 110%, rgba(109,40,217,.07), transparent 60%),
+               linear-gradient(#FFFBF5,#FFF3E7); }
+  section[id], div[id="play"] { scroll-margin-top:80px; }
+  nav.topnav { position:sticky; top:0; z-index:20; display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 14px;
+    background:rgba(255,251,245,.86); backdrop-filter:blur(14px) saturate(150%); -webkit-backdrop-filter:blur(14px) saturate(150%); border-bottom:1px solid var(--line); }
+  nav.topnav a { color:var(--txt); text-decoration:none; background:#FFFFFF; border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:14px; }
+  nav.topnav a:hover { border-color:var(--brand); }
   main { max-width:1120px; margin:0 auto; padding:18px 20px 56px; }
-  a { color:#9db4ff; } code { color:#ffd9a8; }
-  .livebadge { display:inline-block; background:#052e22; border:1px solid #0f766e; color:#5eead4; border-radius:999px; padding:4px 14px; font-size:13px; font-weight:700; }
+  a { color:var(--sky); } code { color:#9A3412; }
+  .livebadge { display:inline-block; background:#E7F6F0; border:1px solid #A7E3C8; color:#065F46; border-radius:999px; padding:4px 14px; font-size:13px; font-weight:700; }
   .livebadge .dot { animation:blink 1.2s ease-in-out infinite; } @keyframes blink { 50% { opacity:.25; } }
   .hero { display:grid; grid-template-columns:1.05fr .95fr; gap:22px; align-items:start; margin-top:14px; }
   @media (max-width:860px) { .hero { grid-template-columns:1fr; } }
-  h1 { font-size:clamp(2.1rem,4.6vw,3.3rem); line-height:1.08; letter-spacing:-.02em; margin:10px 0 8px; }
+  h1 { font-size:clamp(2rem,4.6vw,3.3rem); line-height:1.08; letter-spacing:-.02em; margin:10px 0 8px; }
   h1 .rust, .rust { color:var(--rust); }
-  h2 { margin-top:38px; font-size:25px; border-left:4px solid var(--rust); padding-left:12px; }
-  p.sub { color:var(--mut); font-size:16px; line-height:1.6; }
-  .card { background:linear-gradient(160deg,#141e38,#0d1526); border:1px solid var(--line); border-radius:16px; padding:18px 20px; transition:border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
-  .card:hover { box-shadow:0 14px 36px rgba(0,0,0,.35), 0 0 22px rgba(247,76,0,.08); }
-  .card:hover { border-color:#31477f; }
+  h2 { margin-top:40px; font-size:25px; border-left:4px solid var(--brand); padding-left:12px; }
+  p.sub { color:var(--mut); font-size:16.5px; line-height:1.65; max-width:72ch; }
+  .card { background:linear-gradient(160deg,#FFFFFF,#FFF8EF); border:1px solid var(--line); border-radius:16px; padding:18px 20px;
+    box-shadow:0 2px 10px rgba(120,72,20,.05); transition:border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
+  .card:hover { box-shadow:0 14px 36px rgba(120,72,20,.12), 0 0 22px rgba(247,76,0,.07); }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin:12px 0; }
   .grid .card { margin:0; }
-  .card p, .card li { color:var(--mut); line-height:1.55; font-size:14px; }
+  .card p, .card li { color:var(--mut); line-height:1.6; font-size:15px; }
   .card h3 { margin-top:0; }
-  pre.ascii { background:#070b18; border:1px solid var(--line); border-radius:14px; padding:16px; overflow:auto; color:#ffb37a; line-height:1.15; font-family:ui-monospace,Menlo,Consolas,monospace; }
-  pre.code { background:#070b18; border:1px solid var(--line); border-radius:10px; padding:14px; overflow:auto; color:#a5f3fc; font-size:13px; }
-  button { background:var(--rust); color:#fff; border:0; border-radius:8px; padding:9px 18px; font:inherit; font-weight:600; cursor:pointer; transition:transform .15s ease, background .15s ease; }
-  button:hover { background:#ff6a26; transform:translateY(-1px); } button:active { transform:translateY(0); }
-  button.secondary { background:#2b3a63; }
+  pre.ascii { background:var(--cream); border:1px solid var(--line); border-radius:14px; padding:16px; overflow:auto; color:#9A3412; line-height:1.15; font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; }
+  pre.code { font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; background:var(--cream); border:1px solid var(--line); border-radius:10px; padding:14px; overflow:auto; color:#3B2314; font-size:13px; }
+  button { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; border:0; border-radius:8px; padding:9px 18px; font:inherit; font-weight:700; cursor:pointer; transition:transform .15s ease, filter .15s ease; }
+  button:hover { filter:brightness(1.07); transform:translateY(-1px); } button:active { transform:scale(.98); }
+  button.secondary { background:#FFFFFF; color:var(--txt); border:1px solid #E3CDB2; }
+  button.secondary:hover { border-color:var(--brand); }
   button:disabled { opacity:.45; cursor:default; transform:none; }
-  button:focus-visible, a:focus-visible, canvas:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid var(--rust); outline-offset:2px; }
+  button:focus-visible, a:focus-visible, canvas:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
   .row { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin-top:10px; }
   label { font-size:13px; color:var(--mut); display:block; margin-bottom:4px; }
-  select, input[type=text], textarea { background:#070b18; border:1px solid #2b3a63; color:var(--txt); border-radius:8px; padding:8px 10px; font:inherit; }
+  select, input[type=text], textarea { background:#FFFFFF; border:1px solid #E3CDB2; color:var(--txt); border-radius:8px; padding:8px 10px; font:inherit; }
   textarea { width:100%; min-height:150px; line-height:1.45; }
   input[type=text] { width:100%; }
-  input[type=range] { accent-color:var(--rust); width:190px; }
-  canvas#snakeCv { background:#070b18; border:1px solid var(--line); border-radius:12px; max-width:100%; height:auto; display:block; margin:0 auto; }
-  canvas.imgcv { width:100%; height:auto; border:1px solid var(--line); border-radius:10px; display:block; background:#070b18; }
+  input[type=range] { accent-color:var(--brand); width:190px; }
+  canvas#snakeCv { background:#FFEDD5; border:1px solid var(--line); border-radius:12px; max-width:100%; height:auto; display:block; margin:0 auto; }
+  canvas.imgcv { width:100%; height:auto; border:1px solid var(--line); border-radius:10px; display:block; background:#FFFBF5; }
   .dpad { display:grid; grid-template-columns:repeat(3,52px); gap:6px; width:fit-content; margin-top:10px; }
-  .dpad button { padding:10px 0; background:#2b3a63; }
-  .proof { font-family:ui-monospace,Menlo,monospace; font-size:12px; color:var(--safe); margin-top:8px; word-break:break-all; }
+  .dpad button { padding:10px 0; background:#E0F2FE; color:var(--txt); border:1px solid #BAE6FD; }
+  .proof { font-family:"JetBrains Mono",ui-monospace,monospace; font-size:12px; color:var(--teal); margin-top:8px; word-break:break-all; }
   .scorebar { font-size:17px; margin:6px 0; }
-  .adhead { font-size:24px; font-weight:800; line-height:1.3; }
+  .adhead { font-size:24px; font-weight:800; line-height:1.35; }
   .adhead .hl { color:var(--rust); }
-  /* ASCII studio */
-  #asciiStage { font-size:16px; min-height:230px; cursor:pointer; transition:transform .18s ease-out; overflow:hidden; white-space:pre; width:100%; }
-  .mono { font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; }
+  /* 3D orbit */
   .hero3d { position:relative; margin:18px 0 4px; padding:0; overflow:hidden; border-radius:16px; }
   .hero3d canvas { display:block; width:100%; height:210px; touch-action:none; cursor:grab; }
   .hero3d canvas:active { cursor:grabbing; }
-  .hero3d .cap { position:absolute; left:14px; bottom:12px; pointer-events:none; background:rgba(7,11,24,.72); border:1px solid var(--line); color:#ffd9a8; border-radius:999px; padding:4px 12px; font-size:12px; }
-  #asciiStage.hop { transform:translateY(-16px); }
-  .sceneBtn.active, .filterChip.active, .labTab.active { background:var(--rust); color:#fff; }
+  .hero3d .cap { position:absolute; left:14px; bottom:12px; pointer-events:none; background:rgba(255,243,230,.92); border:1px solid var(--line); color:#9A3412; border-radius:999px; padding:4px 12px; font-size:12px; }
+  .mono { font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; }
+  /* ASCII studio — the one warm "screen" inset on a light page */
+  #asciiStage { font-size:16px; min-height:230px; cursor:pointer; transition:transform .18s ease-out; overflow:hidden; white-space:pre; width:100%;
+    background:#2B201A; color:#FFB37A; border-color:#5B4632; }
+  #asciiStage.hop { transform:translateY(-14px); }
+  .sceneBtn.active, .filterChip.active, .labTab.active, .sysBtn.active { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; border-color:transparent; }
   .swatch { width:34px; height:34px; border-radius:50%; padding:0; border:3px solid transparent; }
-  .swatch.active { border-color:#fff; }
+  .swatch.active { border-color:#2B211A; }
   /* Lab tabs */
   .labtabs { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 0; }
-  .labTab { background:#1b2440; } .labTab:hover { background:#26335c; }
+  .labTab { background:#FFFFFF; color:var(--txt); border:1px solid #E3CDB2; }
   .labpanel { display:none; } .labpanel.active { display:block; animation:fadein .3s ease; }
   @keyframes fadein { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
   .barwrap { margin:10px 0; }
   .barlabel { display:flex; justify-content:space-between; font-size:14px; margin-bottom:4px; }
-  .bartrack { background:#070b18; border:1px solid var(--line); border-radius:8px; height:22px; overflow:hidden; }
+  .bartrack { background:var(--sand); border:1px solid var(--line); border-radius:8px; height:22px; overflow:hidden; }
   .barfill { height:100%; width:0%; transition:width .8s ease-out; }
-  .barfill.rust { background:linear-gradient(90deg,#f74c00,#ffa25e); }
-  .barfill.js { background:#38bdf8; }
-  .winner { color:var(--safe); font-weight:700; }
+  .barfill.rust { background:linear-gradient(90deg,#F74C00,#FFB020); }
+  .barfill.js { background:#38BDF8; }
+  .winner { color:var(--green); font-weight:700; }
   .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin:12px 0; }
-  .stat { background:#070b18; border:1px solid var(--line); border-radius:10px; padding:12px; }
-  .stat .v { font-size:21px; font-weight:700; } .stat .k { color:#8b94b3; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+  .stat { background:#FFFBF5; border:1px solid var(--line); border-radius:10px; padding:12px; }
+  .stat .v { font-size:21px; font-weight:700; } .stat .k { color:var(--mut); font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
   table { border-collapse:collapse; width:100%; font-size:14px; }
   th,td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { color:#8b94b3; } .chip { display:inline-block; background:#1b2440; border:1px solid var(--line); border-radius:999px; padding:4px 12px; margin:3px 4px 3px 0; font-size:13px; }
-  .err { color:#ff8f8f; } .muted { color:var(--mut); font-size:13px; }
+  th { color:var(--mut); }
+  .chip { display:inline-block; background:#FFF1E0; border:1px solid #F0D9BE; color:#9A3412; border-radius:999px; padding:4px 12px; margin:3px 4px 3px 0; font-size:13px; }
+  .err { color:#B91C1C; } .muted { color:var(--mut); font-size:13.5px; }
+  /* Systems explorer */
+  .sysmode { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .sysgrid { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+  @media (max-width:780px) { .sysgrid { grid-template-columns:1fr; } }
+  .layerBtn { display:block; width:100%; text-align:left; background:#FFFFFF; color:var(--txt); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin:0 0 10px; font-weight:600; }
+  .layerBtn small { display:block; font-weight:400; color:var(--mut); margin-top:2px; }
+  .layerBtn:hover { border-color:var(--brand); transform:translateX(4px); }
+  .layerBtn.active { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; border-color:transparent; }
+  .layerBtn.active small { color:#FFE8D6; }
+  .rustbadge { display:inline-block; background:#FFF1E0; border:1px solid #F0C9A0; color:#9A3412; border-radius:999px; padding:5px 12px; font-size:13px; font-weight:700; margin-top:10px; }
+  .steps { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .stepchip { background:#FFFFFF; border:1px solid var(--line); color:var(--mut); border-radius:999px; padding:6px 12px; font-size:13px; }
+  .stepchip.done { background:#E7F6F0; color:#065F46; border-color:#A7E3C8; }
+  .stepchip.now { background:var(--violet); color:#fff; border-color:transparent; font-weight:700; }
+  .tokchip { display:inline-block; background:#EFE9FF; border:1px solid #D6C9FF; color:#4C1D95; border-radius:8px; padding:5px 10px; margin:3px; font-family:"JetBrains Mono",monospace; font-size:14px; }
+  /* Compiler pipeline pulses */
+  .pipe { display:flex; align-items:center; flex-wrap:wrap; margin:14px 0 6px; }
+  .pnode { background:#FFFFFF; border:1px solid var(--line); border-radius:12px; padding:10px 14px; font-weight:700; font-size:14px; text-align:center; }
+  .pnode small { display:block; font-weight:400; color:var(--mut); font-size:12px; }
+  .ptrack { position:relative; flex:1 1 56px; min-width:44px; height:3px; background:#F0D9BE; margin:0 8px; border-radius:2px; }
+  .pdot { position:absolute; top:-4px; width:11px; height:11px; border-radius:50%; background:var(--brand); animation:travel 2.6s linear infinite; }
+  @keyframes travel { 0% { left:0; opacity:0; } 12% { opacity:1; } 88% { opacity:1; } 100% { left:calc(100% - 11px); opacity:0; } }
+  .story p { font-size:16.5px; line-height:1.75; color:#4A3A2E; }
+  /* Assets */
+  .assetgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; }
+  .copyrow { display:flex; justify-content:space-between; align-items:center; gap:10px; background:#FFFFFF; border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:7px 0; }
+  .copyrow code { font-family:"JetBrains Mono",monospace; font-size:13.5px; }
+  .pastelsw { display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:10px; }
+  .pastelsw button { height:64px; color:#fff; font-family:"JetBrains Mono",monospace; font-size:12px; border-radius:12px; padding:6px; }
+  #toast { position:fixed; left:50%; bottom:22px; transform:translate(-50%,80px); background:#2B211A; color:#FFE8D6; border-radius:999px; padding:11px 22px; font-weight:700; z-index:50; opacity:0; transition:transform .25s ease, opacity .25s ease; pointer-events:none; box-shadow:0 12px 32px rgba(60,30,0,.35); }
+  #toast.show { transform:translate(-50%,0); opacity:1; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
@@ -96,21 +138,21 @@
 </head>
 <body>
 <nav class="topnav" aria-label="Sections">
-  <a href="#play">▶️ Play</a><a href="#studio">🎬 ASCII Studio</a><a href="#lab">🧪 Live Lab</a><a href="#heavy">🚀 Heavy Jobs</a><a href="#why">⚡ Why Rust</a><a href="#docs">📚 Docs</a>
+  <a href="#play">▶️ Play</a><a href="#systems">🏗️ How Systems Work</a><a href="#studio">🎬 ASCII Studio</a><a href="#lab">🧪 Live Lab</a><a href="#heavy">🚀 Heavy Jobs</a><a href="#why">⚡ Why Rust</a><a href="#docs">📚 Docs</a>
 </nav>
 <main>
   <span class="livebadge"><span class="dot">●</span> LIVE — Rust compiled to WebAssembly runs in YOUR browser. No install, no local files, nothing uploaded.</span>
 
   <div class="hero">
     <div>
-      <h1>🦀 <span class="rust">Rust</span>: fast like C++, safe by design.</h1>
-      <p id="tagline" style="font-size:18px;color:#ffb37a;min-height:26px;margin:4px 0">…</p>
-      <p class="sub"><b>For everyone:</b> Rust catches major software mistakes <i>before</i> programs run — fewer crashes, fewer security holes, no mystery freezes. You already use Rust-built things daily: Firefox, Discord, Cloudflare, Windows, Android, the Linux kernel.</p>
-      <p class="sub"><b>For programmers:</b> memory safety <i>without</i> a garbage collector, fearless concurrency, zero-cost abstractions.</p>
+      <h1>🦀 <span class="rust">Rust</span>, in simple words.</h1>
+      <p id="tagline" style="font-size:18px;color:var(--rust);font-weight:600;min-height:26px;margin:4px 0">…</p>
+      <p class="sub"><b>Simply put:</b> Rust is a language for building the fast, reliable software that other software depends on — the engines inside browsers, games, servers and operating systems — and its special trick is that it proves your program's memory is safe <i>before</i> it ever runs, without needing a garbage collector to clean up afterwards, so programs stay both fast and unusually crash-resistant, which is exactly why the world's busiest systems keep choosing it for their most demanding parts.</p>
+      <p class="sub"><b>For programmers:</b> memory safety without a garbage collector, fearless concurrency, zero-cost abstractions, at C++ speed.</p>
       <pre class="ascii" id="heroBanner" style="font-size:11px" aria-label="RUST in ASCII letters"></pre>
       <div class="row">
         <button onclick="document.getElementById('play').scrollIntoView({behavior:'smooth'})">▶️ Play the Rust snake</button>
-        <button class="secondary" onclick="document.getElementById('lab').scrollIntoView({behavior:'smooth'})">🧪 Race Rust vs JavaScript</button>
+        <button class="secondary" onclick="document.getElementById('systems').scrollIntoView({behavior:'smooth'})">🏗️ See how big systems work</button>
       </div>
       <p><span class="chip">🦊 Firefox</span><span class="chip">💬 Discord</span><span class="chip">☁️ Cloudflare</span><span class="chip">🪟 Windows</span><span class="chip">🤖 Android</span><span class="chip">🐧 Linux kernel</span></p>
     </div>
@@ -137,61 +179,88 @@
     <span class="cap mono">🌀 Three.js orbit — drag to spin it · pauses when off-screen</span>
   </div>
 
-  <!-- ============ AD: REAL-LIFE HEAVY JOBS ============ -->
-  <section id="heavy">
-    <h2>🚀 Real life: the heavy jobs Rust crushes</h2>
-    <p class="adhead">Python crawls through it. Garbage collectors stall it. C++ makes it dangerously easy to get wrong. <span class="hl">Rust does the heavy work — fast, parallel, and safe.</span></p>
-    <div class="grid">
-      <div class="card"><h3>🎬 Video encoding — rav1e</h3><p><b>Heavy:</b> billions of pixel operations per second of video.<br><b>Others struggle:</b> interpreters are far too slow; C++ tile parallelism invites data races.<br><b>Rust proof:</b> rav1e, the Alliance for Open Media's production AV1 encoder — written in Rust. <i>Try the image-filter race in the Lab ↓</i></p></div>
-      <div class="card"><h3>💬 Chat at planet scale — Discord</h3><p><b>Heavy:</b> billions of messages, latency spikes = laggy apps.<br><b>Others struggle:</b> garbage-collector pauses made response times unpredictable.<br><b>Rust proof:</b> Discord rewrote its hot read path in Rust (2020) for GC-free, deterministic performance.</p></div>
-      <div class="card"><h3>🔍 Searching giant codebases — ripgrep</h3><p><b>Heavy:</b> scanning millions of files without melting the CPU.<br><b>Others struggle:</b> single-threaded regex engines can't keep up.<br><b>Rust proof:</b> ripgrep's parallel walker + SIMD search — the developer world's default. <i>The Lab's text tools are its cousins.</i></p></div>
-      <div class="card"><h3>🔐 Cryptography — ring &amp; Rustls</h3><p><b>Heavy:</b> one buffer-overflow bug = a catastrophic security hole.<br><b>Others struggle:</b> decades of memory-unsafe TLS parsers prove it.<br><b>Rust proof:</b> ring powers Rustls and ships in Firefox &amp; Cloudflare — auditable, memory-safe primitives.</p></div>
-      <div class="card"><h3>🤖 AI data pipelines — tokenizers</h3><p><b>Heavy:</b> chopping gigabytes of text into tokens for training.<br><b>Others struggle:</b> pure-Python loops choke on large corpora.<br><b>Rust proof:</b> Hugging Face's tokenizers crate (Rust core, parallel) with fast Python/Node/Wasm bindings.</p></div>
-      <div class="card"><h3>🎮 Game engines &amp; physics</h3><p><b>Heavy:</b> fixed 60 fps physics for thousands of objects, every frame.<br><b>Others struggle:</b> GC hitches freeze frames; manual memory invites crashes.<br><b>Rust proof:</b> the Bevy engine and production games — plus the Rust snake you just played.</p></div>
+  <!-- ============ HOW BIG SYSTEMS WORK ============ -->
+  <section id="systems">
+    <h2>🏗️ How advanced systems actually work</h2>
+    <p class="sub">When you tap a button in an app, your request takes a journey through several buildings — click each floor to see what happens inside, and where Rust earns its place. No marketing words: honest roles only. 🍽️ Think of a restaurant: you are the diner, the CDN is a stocked counter near your table, the load balancer is the host seating you at a free table, the app servers are the kitchen cooking your order, and the database is the pantry.</p>
+    <div class="sysmode">
+      <button class="sysBtn active" data-sysmode="cloud">☁️ Cloud journey (AWS / Azure style)</button>
+      <button class="sysBtn secondary" data-sysmode="llm">🤖 How an LLM works</button>
+    </div>
+
+    <div id="sys-cloud" class="card">
+      <div class="sysgrid">
+        <div id="cloudLayers">
+          <button class="layerBtn active" data-cloud="0">📱 1 · Your app / browser<small>you tap — a request is sent</small></button>
+          <button class="layerBtn" data-cloud="1">🌍 2 · Internet / CDN edge<small>copies stored close to you</small></button>
+          <button class="layerBtn" data-cloud="2">⚖️ 3 · Load balancer<small>traffic controller</small></button>
+          <button class="layerBtn" data-cloud="3">🖥️ 4 · App servers<small>your app's logic runs here</small></button>
+          <button class="layerBtn" data-cloud="4">🗄️ 5 · Database<small>accounts, orders, messages</small></button>
+        </div>
+        <div>
+          <h3 id="cloudTitle">📱 Your app / browser</h3>
+          <p id="cloudDesc"></p>
+          <span class="rustbadge" id="cloudRust"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="sys-llm" class="card" style="display:none">
+      <div class="steps" id="llmSteps"></div>
+      <h3 id="llmTitle"></h3>
+      <p id="llmText"></p>
+      <div id="llmTokens" style="margin:12px 0"></div>
+      <div class="row">
+        <button class="secondary" id="llmPrev">← Previous</button>
+        <button id="llmNext">Next step →</button>
+        <span class="muted" id="llmCounter"></span>
+      </div>
+      <p class="muted" style="margin-top:14px"><b>Where Rust fits:</b> the fast <i>tokenizers</i> (Hugging Face's Rust core), efficient <i>inference servers</i> (candle, mistral.rs), and huge training-data pipelines. Honest caveat: Rust doesn't train most frontier models or replace CUDA — GPUs do the massive parallel maths; Rust keeps everything feeding them fast and safe so the GPU never waits.</p>
     </div>
   </section>
 
   <!-- ============ ASCII MOTION STUDIO ============ -->
   <section id="studio">
     <h2>🎬 ASCII Motion Studio — you direct it</h2>
-    <p class="sub">Pure ASCII animation, fully controlled by you: pick a scene, crank the speed, resize it, recolor it — then <b>click the stage</b> to make Ferris jump and wave. 👆</p>
+    <p class="sub">Live ASCII animation on the warm-brown stage below — pick a scene, crank the speed, resize it, recolor it, then <b>click the stage</b> to make Ferris jump and wave. 👆</p>
     <div class="card">
       <div class="row" style="margin-top:0">
         <button class="secondary sceneBtn active" data-scene="walk">🦀 Crab walk</button>
         <button class="secondary sceneBtn" data-scene="banner">🔤 RUST banner</button>
-        <button class="secondary sceneBtn" data-scene="wave">🌊 Wave</button>
+        <button class="secondary sceneBtn" data-scene="wave">🌊 Ocean wave</button>
         <button class="secondary sceneBtn" data-scene="snake">🐍 ASCII snake</button>
       </div>
       <div class="row">
         <div><label>Speed: <b id="speedVal">5</b></label><input type="range" id="speedRange" min="1" max="10" value="5"></div>
         <div><label>Size: <b id="sizeVal">16</b>px</label><input type="range" id="sizeRange" min="10" max="26" value="16"></div>
         <div><label>Theme</label>
-          <button class="swatch active" data-color="#ffa25e" style="background:#f74c00" aria-label="Rust orange"></button>
-          <button class="swatch" data-color="#5eead4" style="background:#2dd4bf" aria-label="Teal"></button>
-          <button class="swatch" data-color="#c4b5fd" style="background:#8b5cf6" aria-label="Violet"></button>
-          <button class="swatch" data-color="#86efac" style="background:#22c55e" aria-label="Green"></button>
+          <button class="swatch active" data-color="#FFB37A" style="background:#F74C00" aria-label="Rust orange"></button>
+          <button class="swatch" data-color="#5EEAD4" style="background:#0F766E" aria-label="Teal"></button>
+          <button class="swatch" data-color="#C4B5FD" style="background:#6D28D9" aria-label="Violet"></button>
+          <button class="swatch" data-color="#86EFAC" style="background:#15803D" aria-label="Green"></button>
         </div>
         <button id="studioPlay" class="secondary">⏸️ Pause</button>
         <span class="muted" id="waveCount"></span>
       </div>
       <pre class="ascii" id="asciiStage" style="font-size:16px" role="img" aria-label="Animated ASCII scene. Click to make Ferris jump."></pre>
-      <p class="muted">One tiny JS clock renders every scene. (The playable snake above is the real Rust game; this studio is page animation you control.)</p>
+      <p class="muted">One smooth <code>requestAnimationFrame</code> clock renders every scene, sized to this stage — no overflow, ever. (The playable snake above is the real Rust game; this studio is page animation you control.)</p>
     </div>
   </section>
 
   <!-- ============ LIVE LAB (TABBED) ============ -->
   <section id="lab">
     <h2>🧪 Live Lab — test Rust yourself, right here</h2>
-    <p class="sub">Three hands-on demos. Every number below is computed <b>twice on identical data</b> — once by Rust (WebAssembly) and once by JavaScript — with a checksum proving both answers match. Nothing you type leaves this page.</p>
+    <p class="sub">Four hands-on tabs. Every number is computed <b>twice on identical data</b> — once by Rust (WebAssembly) and once by JavaScript — with a checksum proving both answers match. Nothing you type leaves this page.</p>
     <div class="labtabs" role="tablist" aria-label="Live lab demos">
       <button class="labTab active" data-labtab="sort" role="tab">🏁 Sort Race</button>
       <button class="labTab" data-labtab="image" role="tab">🖼️ Image Filters</button>
       <button class="labTab" data-labtab="text" role="tab">🔎 Text Lab</button>
+      <button class="labTab" data-labtab="assets" role="tab">🎁 Assets</button>
     </div>
 
     <div class="card labpanel active" id="lab-sort">
       <h3>🏁 Sorting race — Rust vs JavaScript (best of 3)</h3>
-      <p>Same seeded random numbers, sorted three times by each side (median time wins). The position-weighted checksum must be identical — the results are byte-for-byte the same sorted array.</p>
+      <p>Same seeded random numbers, sorted three times by each side (median wins). The position-weighted checksum must be identical — byte-for-byte the same sorted array.</p>
       <div class="row">
         <div><label>Numbers</label>
           <select id="raceSize"><option value="10000">10,000</option><option value="100000" selected>100,000</option><option value="250000">250,000</option></select>
@@ -239,18 +308,115 @@
       </div>
       <div id="textOut"><p class="muted">Press “Analyze with Rust”…</p></div>
     </div>
+
+    <div class="card labpanel" id="lab-assets">
+      <h3>🎁 Assets — copy them, use them, build with them</h3>
+      <p>Starter snippets, the official palette, and the five commands you'll use every day. Click any <b>Copy</b> — it lands on your clipboard.</p>
+      <div class="assetgrid">
+        <div>
+          <h4 style="margin:4px 0">👋 Hello, Rust <button class="secondary copyBtn" data-target="assetHello" style="float:right;padding:4px 12px">Copy</button></h4>
+          <pre class="code" id="assetHello">fn main() {
+    println!("Hello, Rust! 🦀");
+}</pre>
+        </div>
+        <div>
+          <h4 style="margin:4px 0">⚙️ Zero-dependency release profile <button class="secondary copyBtn" data-target="assetCargo" style="float:right;padding:4px 12px">Copy</button></h4>
+          <pre class="code" id="assetCargo">[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"</pre>
+        </div>
+        <div>
+          <h4 style="margin:4px 0">🦀 Ferris, the mascot <button class="secondary copyBtn" data-target="assetFerris" style="float:right;padding:4px 12px">Copy</button></h4>
+          <pre class="code" id="assetFerris">       o
+       ||
+    .--||--.
+   /   __   \ _ _
+  |  .'  '.  |/   \
+  | / (o)    \/___/
+   \\ '__.-'
+    \_______/
+   /\/\ /\ /\
+  /  \/  \/  /</pre>
+        </div>
+        <div>
+          <h4 style="margin:4px 0">⌨️ Cargo cheat sheet — click to copy</h4>
+          <div class="copyrow"><code>cargo new my_app</code><button class="secondary copyCmd" data-text="cargo new my_app" style="padding:4px 12px">Copy</button></div>
+          <div class="copyrow"><code>cargo run</code><button class="secondary copyCmd" data-text="cargo run" style="padding:4px 12px">Copy</button></div>
+          <div class="copyrow"><code>cargo build --release</code><button class="secondary copyCmd" data-text="cargo build --release" style="padding:4px 12px">Copy</button></div>
+          <div class="copyrow"><code>cargo test</code><button class="secondary copyCmd" data-text="cargo test" style="padding:4px 12px">Copy</button></div>
+          <div class="copyrow"><code>cargo clippy</code><button class="secondary copyCmd" data-text="cargo clippy" style="padding:4px 12px">Copy</button></div>
+          <div class="copyrow"><code>cargo fmt</code><button class="secondary copyCmd" data-text="cargo fmt" style="padding:4px 12px">Copy</button></div>
+        </div>
+        <div>
+          <h4 style="margin:4px 0">🎨 This page's palette — click a swatch to copy</h4>
+          <div class="pastelsw">
+            <button class="swCopy" data-hex="#FFFBF5" style="background:#FFFBF5;color:#2B211A;border:1px solid #EADBC8">#FFFBF5<br>Paper</button>
+            <button class="swCopy" data-hex="#2B211A" style="background:#2B211A">#2B211A<br>Espresso ink</button>
+            <button class="swCopy" data-hex="#C2410C" style="background:#C2410C">#C2410C<br>Rust text</button>
+            <button class="swCopy" data-hex="#F74C00" style="background:#F74C00">#F74C00<br>Rust brand</button>
+            <button class="swCopy" data-hex="#0F766E" style="background:#0F766E">#0F766E<br>Teal</button>
+            <button class="swCopy" data-hex="#6D28D9" style="background:#6D28D9">#6D28D9<br>Violet</button>
+            <button class="swCopy" data-hex="#0369A1" style="background:#0369A1">#0369A1<br>Sky</button>
+            <button class="swCopy" data-hex="#15803D" style="background:#15803D">#15803D<br>Green</button>
+          </div>
+        </div>
+        <div>
+          <h4 style="margin:4px 0">🔗 Official links — open ↗ or copy</h4>
+          <div class="copyrow"><code>rust-lang.org</code><span><a href="https://www.rust-lang.org/" target="_blank" rel="noopener">Open ↗</a> <button class="secondary copyCmd" data-text="https://www.rust-lang.org/" style="padding:4px 12px">Copy</button></span></div>
+          <div class="copyrow"><code>The Book (official)</code><span><a href="https://doc.rust-lang.org/book/" target="_blank" rel="noopener">Open ↗</a> <button class="secondary copyCmd" data-text="https://doc.rust-lang.org/book/" style="padding:4px 12px">Copy</button></span></div>
+          <div class="copyrow"><code>crates.io</code><span><a href="https://crates.io/" target="_blank" rel="noopener">Open ↗</a> <button class="secondary copyCmd" data-text="https://crates.io/" style="padding:4px 12px">Copy</button></span></div>
+          <div class="copyrow"><code>Rust Playground</code><span><a href="https://play.rust-lang.org/" target="_blank" rel="noopener">Open ↗</a> <button class="secondary copyCmd" data-text="https://play.rust-lang.org/" style="padding:4px 12px">Copy</button></span></div>
+        </div>
+      </div>
+    </div>
   </section>
 
-  <!-- ============ WHY ============ -->
-  <section id="why">
-    <h2>⚡ Why Rust? Main advantages</h2>
+  <!-- ============ AD: REAL-LIFE HEAVY JOBS ============ -->
+  <section id="heavy">
+    <h2>🚀 Real life: the heavy jobs Rust crushes</h2>
+    <p class="adhead">Python crawls through it. Garbage collectors stall it. C++ makes it dangerously easy to get wrong. <span class="hl">Rust does the heavy work — fast, parallel, and safe.</span></p>
     <div class="grid">
-      <div class="card"><h3>🚀 C++ speed</h3><p>Native code, zero-cost abstractions, predictable performance — no hidden runtime.</p></div>
-      <div class="card"><h3>🛡️ Safety without GC pauses</h3><p>The borrow checker proves memory safety at compile time; memory frees instantly — no garbage-collector pauses.</p></div>
-      <div class="card"><h3>🧵 Fearless concurrency</h3><p>Data races are compile errors. Use every core safely — try the native bench below.</p></div>
-      <div class="card"><h3>🐛 Fewer bugs &amp; holes</h3><p>Use-after-free, double-free, null-pointer bugs — whole security-hole classes — are impossible in safe Rust.</p></div>
-      <div class="card"><h3>🌍 Cross-platform + Cargo</h3><p>Windows/macOS/Linux/ARM/Wasm from one codebase; Cargo builds, tests &amp; publishes.</p></div>
-      <div class="card"><h3>📦 Ecosystem</h3><p>100k+ crates — yet this page's Rust uses zero of them, only the standard library.</p></div>
+      <div class="card"><h3>🎬 Video encoding — rav1e</h3><p><b>Heavy:</b> billions of pixel operations per second of video.<br><b>Others struggle:</b> interpreters are far too slow; C++ tile parallelism invites data races.<br><b>Rust proof:</b> rav1e, the Alliance for Open Media's production AV1 encoder — written in Rust. <i>Try the image-filter race in the Lab ↑</i></p></div>
+      <div class="card"><h3>💬 Chat at planet scale — Discord</h3><p><b>Heavy:</b> billions of messages, latency spikes = laggy apps.<br><b>Others struggle:</b> garbage-collector pauses made response times unpredictable.<br><b>Rust proof:</b> Discord rewrote its hot read path in Rust (2020) for GC-free, deterministic performance.</p></div>
+      <div class="card"><h3>🔍 Searching giant codebases — ripgrep</h3><p><b>Heavy:</b> scanning millions of files without melting the CPU.<br><b>Others struggle:</b> single-threaded regex engines can't keep up.<br><b>Rust proof:</b> ripgrep's parallel walker + SIMD search — the developer world's default.</p></div>
+      <div class="card"><h3>🔐 Cryptography — ring &amp; Rustls</h3><p><b>Heavy:</b> one buffer-overflow bug = a catastrophic security hole.<br><b>Others struggle:</b> decades of memory-unsafe TLS parsers prove it.<br><b>Rust proof:</b> ring powers Rustls and ships in Firefox &amp; Cloudflare — auditable, memory-safe primitives.</p></div>
+      <div class="card"><h3>🤖 AI data pipelines — tokenizers</h3><p><b>Heavy:</b> chopping gigabytes of text into tokens for training.<br><b>Others struggle:</b> pure-Python loops choke on large corpora.<br><b>Rust proof:</b> Hugging Face's tokenizers crate (Rust core, parallel) with fast Python/Node/Wasm bindings. <i>See the LLM explorer ↑</i></p></div>
+      <div class="card"><h3>🎮 Game engines &amp; physics</h3><p><b>Heavy:</b> fixed 60 fps physics for thousands of objects, every frame.<br><b>Others struggle:</b> GC hitches freeze frames; manual memory invites crashes.<br><b>Rust proof:</b> the Bevy engine and production games — plus the Rust snake you just played.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ WHY RUST IS FASTER ============ -->
+  <section id="why">
+    <h2>⚡ Why is Rust faster? In simple words, slowly</h2>
+
+    <div class="card">
+      <h3>⚙️ Watch a program being built — the compiler pipeline</h3>
+      <div class="pipe" aria-hidden="true">
+        <div class="pnode">source.rs<small>your code</small></div>
+        <div class="ptrack"><span class="pdot"></span></div>
+        <div class="pnode">rustc checks<small>borrow checker</small></div>
+        <div class="ptrack"><span class="pdot" style="animation-delay:.85s;background:var(--teal)"></span></div>
+        <div class="pnode">LLVM<small>optimizer</small></div>
+        <div class="ptrack"><span class="pdot" style="animation-delay:1.7s;background:var(--violet)"></span></div>
+        <div class="pnode">machine code<small>runs on your CPU</small></div>
+      </div>
+      <p class="muted">Glowing pulses travel the pipeline non-stop: write → safety checks → optimization → native instructions. No interpreter in between, ever.</p>
+    </div>
+
+    <div class="grid story">
+      <div class="card"><h3>1️⃣ Rust speaks the computer's own language</h3><p>When you build a Rust program, the compiler translates it directly into the very instructions your processor already understands, so at run time there is no interpreter standing between your code and the hardware, asking it to translate again on every single step, and that is why Rust programs run at the same full speed as carefully written C or C++ — loop for loop, function for function, with nothing left in the way.</p></div>
+      <div class="card"><h3>2️⃣ You only pay for what you actually use</h3><p>Rust is built around a simple promise that its nicest features — the iterators, the closures, the elegant ways of describing work — cost absolutely nothing extra when you don't use them, because the compiler quietly removes any overhead it can prove is unnecessary, so well-written Rust feels as fast as hand-tuned machine code while still reading like clear, high-level code that a human can understand and maintain.</p></div>
+      <div class="card"><h3>3️⃣ No garbage collector, so no surprise pauses</h3><p>Many languages hire a garbage collector that periodically stops the program to hunt down unused memory, and those pauses — however brief — are exactly what make games stutter and chat servers feel laggy under load, whereas Rust instead tracks, for every piece of memory, exactly which part of your program owns it, and the instant that owner finishes its work the memory is returned immediately and deterministically, so there is never a cleaning pause, never a mystery freeze, and the speed you measured in testing is the speed your users feel at the busiest hour.</p></div>
+      <div class="card"><h3>4️⃣ The compiler is a strict, early teacher</h3><p>Think of the Rust compiler as a strict teacher who checks every student's homework before the class is allowed to begin, because its ownership and borrowing rules guarantee — before a single line runs — that two threads can never secretly corrupt each other's data and that a piece of memory can never be used after it has been freed, which means whole families of crashes and security holes are simply impossible to ship, and the mistakes that slip through in other languages as midnight production failures are caught calmly, privately, and cheaply while you are still typing.</p></div>
+    </div>
+
+    <div class="grid">
+      <div class="card"><h3>🛡️ Safety without GC pauses</h3><p>Ownership proves memory safety at compile time — freed instantly, never collected later.</p></div>
+      <div class="card"><h3>🧵 Fearless concurrency</h3><p>Safe parallelism by design: the compiler rejects data races before the program runs.</p></div>
+      <div class="card"><h3>🐛 Fewer bugs &amp; holes shipped</h3><p>Use-after-free, double-free and null-pointer bugs cannot occur in safe Rust.</p></div>
+      <div class="card"><h3>🌍 Cross-platform</h3><p>Windows, macOS, Linux, ARM, and WebAssembly (this page!) from one codebase.</p></div>
     </div>
     <table>
       <tr><th></th><th>🦀 Rust</th><th>🐍 Python / 🌐 JS</th><th>💻 C++</th></tr>
@@ -297,13 +463,13 @@ THREADS         MATCHES         TIME    SPEEDUP
     <h2>📚 Official documentation &amp; learning path</h2>
     <div class="card">
       <ul>
-        <li><a href="https://www.rust-lang.org/" target="_blank" rel="noopener">rust-lang.org</a> — official homepage</li>
-        <li><a href="https://www.rust-lang.org/learn/get-started" target="_blank" rel="noopener">Get started</a> — install Rust in minutes</li>
-        <li><a href="https://doc.rust-lang.org/book/" target="_blank" rel="noopener">The Rust Programming Language</a> — the official free book</li>
-        <li><a href="https://doc.rust-lang.org/std/" target="_blank" rel="noopener">Standard library documentation</a></li>
-        <li><a href="https://rust-by-example.org/" target="_blank" rel="noopener">Rust By Example</a></li>
-        <li><a href="https://github.com/rust-lang/rustlings" target="_blank" rel="noopener">Rustlings</a> — exercises that fix your compiler errors</li>
-        <li><a href="https://crates.io/" target="_blank" rel="noopener">crates.io</a> · <a href="https://play.rust-lang.org/" target="_blank" rel="noopener">Rust Playground</a></li>
+        <li><a href="https://www.rust-lang.org/" target="_blank" rel="noopener">rust-lang.org</a> <span class="chip">official</span> — the homepage</li>
+        <li><a href="https://www.rust-lang.org/learn/get-started" target="_blank" rel="noopener">Get started</a> <span class="chip">official</span> — install Rust in minutes</li>
+        <li><a href="https://doc.rust-lang.org/book/" target="_blank" rel="noopener">The Rust Programming Language</a> <span class="chip">official</span> — the free book everyone learns from</li>
+        <li><a href="https://doc.rust-lang.org/std/" target="_blank" rel="noopener">Standard library documentation</a> <span class="chip">official</span></li>
+        <li><a href="https://rust-by-example.org/" target="_blank" rel="noopener">Rust By Example</a> — learn by running tiny examples</li>
+        <li><a href="https://github.com/rust-lang/rustlings" target="_blank" rel="noopener">Rustlings</a> — small exercises that fix your compiler errors</li>
+        <li><a href="https://crates.io/" target="_blank" rel="noopener">crates.io</a> · <a href="https://play.rust-lang.org/" target="_blank" rel="noopener">Rust Playground</a> (run Rust in your browser)</li>
       </ul>
       <p><b>Beginner path:</b> install &amp; “Hello, World!” → ownership/borrowing/lifetimes → build CLI tools → ecosystem &amp; async → ship a game/API/Wasm app, then contribute to open source.</p>
       <pre class="code">curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
@@ -321,11 +487,40 @@ cargo test                                               # 42 tests + 5 WASM-cra
     </div>
   </section>
 </main>
+<div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- toast + copy (Assets) ---------- */
+let toastTimer = null;
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1700);
+}
+async function copyText(txt, label) {
+  try {
+    await navigator.clipboard.writeText(txt);
+  } catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+  }
+  showToast('Copied ✓ ' + label);
+}
+document.querySelectorAll('.copyBtn').forEach(b => b.onclick = () => {
+  const el = $(b.dataset.target);
+  if (el) copyText(el.textContent.trim(), b.dataset.target.replace('asset', '') + ' snippet');
+});
+document.querySelectorAll('.copyCmd').forEach(b => b.onclick = () => copyText(b.dataset.text, b.dataset.text));
+document.querySelectorAll('.swCopy').forEach(b => b.onclick = () => copyText(b.dataset.hex, b.dataset.hex));
 
 /* ---------- taglines ---------- */
 const taglines = [
@@ -336,6 +531,64 @@ const taglines = [
 ];
 let tagI = 0; $('tagline').textContent = taglines[0];
 if (!reduced) setInterval(() => { tagI = (tagI + 1) % taglines.length; $('tagline').textContent = taglines[tagI]; }, 3600);
+
+/* ---------- Systems explorer: Cloud ---------- */
+const CLOUD = [
+  { icon:'📱', title:'Your app / browser', desc:'You tap or type, and your device sends a request for a page, an action, or some data — this is the only part you ever see, but it is the start of a journey through several buildings full of computers.', rust:'🦀 Rust fits here as WebAssembly in the browser — like the snake on this page — or in fast native apps.' },
+  { icon:'🌍', title:'Internet / CDN edge', desc:'A nearby edge server quickly delivers cached copies of images, video and pages, closer to you than the main data centre, so popular things load in a blink instead of travelling across the world.', rust:'🦀 Honest note: CDNs themselves are usually not Rust — but Rust-powered edge functions and WebAssembly run there, close to users.' },
+  { icon:'⚖️', title:'Load balancer', desc:'This traffic controller checks which app servers are healthy and free, then sends your request to one that can handle it — like a restaurant host seating you at a free table so no single kitchen station melts down.', rust:'🦀 Honest note: load balancers are mature non-Rust systems today; Rust proxies exist, but this is not yet Rust\'s home turf.' },
+  { icon:'🖥️', title:'App servers', desc:'These servers run your app\'s actual logic — checking passwords, calculating prices, personalising pages, calling other services. This layer does the heavy thinking for every tap, and busy layers like this are where small delays and crashes multiply into millions of unhappy users.', rust:'🦀 Prime Rust territory: frameworks like Axum handle huge numbers of requests on few cores, with no GC pauses and tiny memory — so pages stay consistently fast and cloud bills stay low.' },
+  { icon:'🗄️', title:'Database', desc:'The database stores and retrieves your account, orders, messages and everything that must still be there tomorrow — it is the pantry every other layer keeps reaching into.', rust:'🦀 A natural fit for custom databases and storage engines (sled, Tantivy), where speed, memory and reliability matter most.' }
+];
+function renderCloud(i) {
+  document.querySelectorAll('.layerBtn').forEach((b, j) => b.classList.toggle('active', j === i));
+  $('cloudTitle').textContent = CLOUD[i].icon + ' ' + CLOUD[i].title;
+  $('cloudDesc').textContent = CLOUD[i].desc;
+  $('cloudRust').textContent = CLOUD[i].rust;
+}
+document.querySelectorAll('.layerBtn').forEach(b => b.onclick = () => renderCloud(parseInt(b.dataset.cloud, 10)));
+renderCloud(0);
+
+/* ---------- Systems explorer: LLM ---------- */
+const LLM_STAGES = [
+  { t:'1 · You type text', x:'You enter a prompt — a question, a sentence, an instruction. To the model, this is just text that must be turned into numbers before any thinking can happen.' },
+  { t:'2 · Tokenizer splits it into tokens', x:'A tokenizer chops your text into tokens — common subwords, word pieces, or even single bytes for rare characters. Tokens are not words; they are a useful compromise between letters and whole words. Watch: “Rust is fast and safe” becomes five tokens, and the spaces stick to the following word.' },
+  { t:'3 · Tokens become numbers', x:'Each token is looked up as an embedding: a list of numbers representing its meaning in context. Similar tokens get similar numbers, and position information is added so the model knows the word order.' },
+  { t:'4 · The transformer reads the context', x:'A large neural network compares all the tokens to each other. This is attention: each token looks at the others and weighs which ones matter most — for example, figuring out what a pronoun refers to.' },
+  { t:'5 · It predicts the most likely next token', x:'The network scores every possible next token and picks the most probable one. It is guessing what fits best next — not looking up a fact in a database.' },
+  { t:'6 · Repeat, token by token ↺', x:'That token is appended, and steps 4–5 run again for the token after it: prompt → predict → append → predict … This loop is why answers appear one piece at a time, and why long answers take long: every word is a fresh prediction.' }
+];
+const LLM_TOKENS = ['Rust', '␣is', '␣fast', '␣and', '␣safe'];
+let llmStep = 0;
+function renderLlm(popTokens) {
+  $('llmSteps').innerHTML = LLM_STAGES.map((s, i) =>
+    `<span class="stepchip ${i === llmStep ? 'now' : i < llmStep ? 'done' : ''}">${s.t.split('·')[0].trim()}</span>`).join('');
+  $('llmTitle').textContent = LLM_STAGES[llmStep].t;
+  $('llmText').textContent = LLM_STAGES[llmStep].x;
+  $('llmCounter').textContent = `Step ${llmStep + 1} of ${LLM_STAGES.length}`;
+  $('llmPrev').disabled = llmStep === 0;
+  $('llmNext').disabled = llmStep === LLM_STAGES.length - 1;
+  $('llmTokens').innerHTML = llmStep >= 1
+    ? '<span class="muted">“Rust is fast and safe” → </span>' + LLM_TOKENS.map(t => `<span class="tokchip">${t}</span>`).join('')
+    : '';
+  if (popTokens && window.anime && !reduced && llmStep >= 1) {
+    anime({ targets: '.tokchip', scale: [0.4, 1], opacity: [0, 1], rotate: [-6, 0], duration: 420, delay: anime.stagger(110), easing: 'easeOutBack' });
+  }
+}
+$('llmPrev').onclick = () => { if (llmStep > 0) { llmStep--; renderLlm(false); } };
+$('llmNext').onclick = () => { if (llmStep < LLM_STAGES.length - 1) { llmStep++; renderLlm(true); } };
+renderLlm(false);
+
+document.querySelectorAll('.sysBtn').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.sysBtn').forEach(x => {
+    const on = x === b;
+    x.classList.toggle('active', on);
+    x.classList.toggle('secondary', !on);
+  });
+  const cloud = b.dataset.sysmode === 'cloud';
+  $('sys-cloud').style.display = cloud ? '' : 'none';
+  $('sys-llm').style.display = cloud ? 'none' : '';
+});
 
 /* ---------- WebAssembly loader ---------- */
 let wasm = null;
@@ -353,24 +606,24 @@ async function loadWasm() {
   return wasm;
 }
 
-/* ---------- Snake (Rust logic) ---------- */
+/* ---------- Snake (Rust logic, light canvas) ---------- */
 const sctx = $('snakeCv').getContext('2d');
 let snakeTimer = null, autopilot = false;
 const DIR_NAME = {1:'up', 2:'down', 3:'left', 4:'right'};
 const OPPOSITE = {up:'down', down:'up', left:'right', right:'left'};
 function drawSnake(st) {
   const cell = 20;
-  sctx.fillStyle = '#070b18'; sctx.fillRect(0, 0, 400, 400);
-  sctx.strokeStyle = '#16204a';
+  sctx.fillStyle = '#FFEDD5'; sctx.fillRect(0, 0, 400, 400);
+  sctx.strokeStyle = '#F3D9BE';
   for (let i = 0; i <= 20; i++) {
     sctx.beginPath(); sctx.moveTo(i * cell, 0); sctx.lineTo(i * cell, 400); sctx.stroke();
     sctx.beginPath(); sctx.moveTo(0, i * cell); sctx.lineTo(400, i * cell); sctx.stroke();
   }
   if (!st || !st.snake) return;
-  sctx.fillStyle = '#ef4444';
+  sctx.fillStyle = '#DC2626';
   sctx.beginPath(); sctx.arc(st.food[0] * cell + 10, st.food[1] * cell + 10, 7, 0, Math.PI * 2); sctx.fill();
   st.snake.forEach((seg, i) => {
-    sctx.fillStyle = i === 0 ? '#86efac' : '#22c55e';
+    sctx.fillStyle = i === 0 ? '#22C55E' : '#15803D';
     sctx.fillRect(seg[0] * cell + 1, seg[1] * cell + 1, cell - 2, cell - 2);
   });
   $('snakeScore').textContent = st.score;
@@ -428,7 +681,7 @@ document.addEventListener('keydown', async e => {
   if (map[e.key] !== undefined) { e.preventDefault(); await loadWasm(); stopAutopilot(); snakeTick(map[e.key]); }
 });
 
-/* ---------- ASCII Motion Studio ---------- */
+/* ---------- ASCII Motion Studio (responsive, rAF clock) ---------- */
 const BANNER = String.raw` ____   _   _ ____ _____
 |  _ \ | | | / ___|_   _|
 | |_) || | | \___ \ | |
@@ -456,7 +709,7 @@ const CRAB_B = String.raw`        o
      \/  \/  /`;
 $('heroBanner').textContent = BANNER;
 
-let studioScene = 'walk', studioPlaying = !reduced, studioTick = 0, studioTimer = null, waveClicks = 0;
+let studioScene = 'walk', studioPlaying = !reduced, studioTick = 0, waveClicks = 0;
 let demoSnake = null, demoFood = [28, 4], demoDir = 0;
 const DEMO_DIRS = [[1,0],[0,1],[-1,0],[0,-1]];
 function stageCols() {
@@ -522,8 +775,7 @@ function renderDemoSnake() {
   return grid.map(r => r.join('')).join('\n');
 }
 function renderStudio() {
-  const stage = $('asciiStage');
-  stage.textContent =
+  $('asciiStage').textContent =
     studioScene === 'walk' ? renderWalk() :
     studioScene === 'banner' ? renderBanner() :
     studioScene === 'wave' ? renderWave() : renderDemoSnake();
@@ -548,8 +800,8 @@ document.querySelectorAll('.sceneBtn').forEach(b => b.onclick = () => {
   document.querySelectorAll('.sceneBtn').forEach(x => x.classList.toggle('active', x === b));
   studioScene = b.dataset.scene; studioTick = 0; renderStudio();
 });
-$('speedRange').oninput = e => { $('speedVal').textContent = e.target.value; studioInterval(); };
-$('sizeRange').oninput = e => { $('sizeVal').textContent = e.target.value; $('asciiStage').style.fontSize = e.target.value + 'px'; };
+$('speedRange').oninput = e => { $('speedVal').textContent = e.target.value; };
+$('sizeRange').oninput = e => { $('sizeVal').textContent = e.target.value; $('asciiStage').style.fontSize = e.target.value + 'px'; renderStudio(); };
 document.querySelectorAll('.swatch').forEach(b => b.onclick = () => {
   document.querySelectorAll('.swatch').forEach(x => x.classList.toggle('active', x === b));
   $('asciiStage').style.color = b.dataset.color;
@@ -655,8 +907,8 @@ function makePattern() {
   return c;
 }
 const patternCanvas = makePattern();
-$('imgSrc').getContext('2d').drawImage(patternCanvas, 0, 0);
 const srcCtx0 = $('imgSrc').getContext('2d');
+srcCtx0.drawImage(patternCanvas, 0, 0);
 const outCtx = $('imgOut').getContext('2d');
 outCtx.drawImage(patternCanvas, 0, 0);
 
@@ -695,7 +947,6 @@ $('imgRaceBtn').onclick = async () => {
     const btn = $('imgRaceBtn'); btn.disabled = true; btn.textContent = 'Filtering…';
     const W = 640, H = 360, radius = parseInt($('blurRadius').value, 10);
     const orig = srcCtx0.getImageData(0, 0, W, H).data;
-    // Rust path
     const ptr = wasm.img_buf_ptr();
     new Uint8Array(wasm.memory.buffer, ptr, orig.length).set(orig);
     let t0 = performance.now();
@@ -703,7 +954,6 @@ $('imgRaceBtn').onclick = async () => {
     const rustMs = performance.now() - t0;
     const rustBytes = Uint8ClampedArray.from(new Uint8Array(wasm.memory.buffer, ptr, orig.length));
     outCtx.putImageData(new ImageData(rustBytes, W, H), 0, 0);
-    // JS path on an identical copy
     const jsBytes = Uint8ClampedArray.from(orig);
     t0 = performance.now();
     const jsSum = jsApplyFilter(jsBytes, W, H, imgMode, radius);
@@ -787,7 +1037,7 @@ $('analyzeBtn').onclick = async () => {
   }
 };
 
-/* ---------- Anime.js entrances (guarded: page works without CDN) ---------- */
+/* ---------- Anime.js entrances (guarded) ---------- */
 if (window.anime && !reduced) {
   anime({
     targets: '.hero h1, .hero p.sub, .hero .card',
@@ -822,11 +1072,11 @@ if (canvas) {
   scene.add(group);
   group.add(new THREE.Mesh(
     new THREE.IcosahedronGeometry(1.35, 1),
-    new THREE.MeshBasicMaterial({ color: 0xf97316, wireframe: true, transparent: true, opacity: 0.75 })
+    new THREE.MeshBasicMaterial({ color: 0xE4571D, wireframe: true, transparent: true, opacity: 0.85 })
   ));
   const ring = new THREE.Mesh(
     new THREE.TorusGeometry(2.05, 0.014, 8, 90),
-    new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.85 })
+    new THREE.MeshBasicMaterial({ color: 0x0F766E, transparent: true, opacity: 0.9 })
   );
   ring.rotation.x = Math.PI / 2.4;
   group.add(ring);
@@ -841,7 +1091,7 @@ if (canvas) {
   }
   const pg = new THREE.BufferGeometry();
   pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  group.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: 0x14b8a6, size: 0.045, transparent: true, opacity: 0.85, depthWrite: false })));
+  group.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: 0x0F766E, size: 0.05, transparent: true, opacity: 0.9, depthWrite: false })));
   let drag = false, px = 0, py = 0, vx = 0, vy = 0, visible = true, raf = null;
   canvas.addEventListener('pointerdown', e => { drag = true; px = e.clientX; py = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
   canvas.addEventListener('pointermove', e => {

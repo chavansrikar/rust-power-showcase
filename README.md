@@ -1,6 +1,6 @@
 # RustRush 🦀
 
-> **🌐 Live demos:** [Vercel — interactive Rust→WebAssembly game + lab](https://rust-power-showcase.vercel.app) · [GitHub Pages](https://chavansrikar.github.io/rust-power-showcase/) · The browser runs real Rust code (`wasm-snake/`, 87 KB WASM): playable Snake, Rust-vs-JS sorting & image-filter races with checksum proofs, a text lab, real-life heavy-job showcases (rav1e, Discord, ripgrep…), and a customizable ASCII Motion Studio — no install, no local files, no server.
+> **🌐 Live demos:** [Vercel — interactive Rust→WebAssembly game + lab](https://rust-power-showcase.vercel.app) · [GitHub Pages](https://chavansrikar.github.io/rust-power-showcase/) · The browser runs real Rust code (`wasm-snake/`, 87 KB WASM): playable Snake, Rust-vs-JS sorting & image-filter races with checksum proofs, a text lab, real-life heavy-job showcases (rav1e, Discord, ripgrep…), an interactive cloud/LLM systems explorer, a copyable assets tab, and a customizable ASCII Motion Studio — all on a warm light theme — no install, no local files, no server.
 
 A blazing-fast parallel code search & codebase analyzer — **written in pure Rust,
 standard library only. Zero external crates.** One 674K binary, no dependencies,
