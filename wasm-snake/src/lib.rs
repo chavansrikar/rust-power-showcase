@@ -1207,6 +1207,289 @@ pub extern "C" fn csv_tool(ptr: u32, len: u32) -> u32 {
     }
 }
 
+// ---------------------------------------------------------------------------
+// 3D raycaster maze — per-column DDA over a 16x16 grid, RGBA frame in IMG_BUF.
+// Keys bits: 1 fwd, 2 back, 4 turn-left, 8 turn-right. Mouse dx accumulates.
+// ---------------------------------------------------------------------------
+const MAP_STR: [&str; 16] = [
+    "################",
+    "#......#.......#",
+    "#.####.#.#####.#",
+    "#.#..#...#...#.#",
+    "#.##.#####.#.#.#",
+    "#....#.....#.#.#",
+    "#.####.###.#.#.#",
+    "#.S....#.#.#...#",
+    "#.#.####.#.#####",
+    "#.#....#.#.....#",
+    "#.#######.####.#",
+    "#........#....#E",
+    "#.########.###.#",
+    "#.#......#.#...#",
+    "#.#.####.#.###.#",
+    "################",
+];
+const MW: usize = 480;
+const MH: usize = 320;
+static mut PLAYER: (f32, f32, f32) = (2.5, 7.5, 0.0); // x, y, angle
+
+fn maze_blocked(x: f32, y: f32) -> bool {
+    let r = 0.2f32;
+    for (cx, cy) in [(x - r, y - r), (x + r, y - r), (x - r, y + r), (x + r, y + r)] {
+        if cx < 0.0 || cy < 0.0 || cx >= 16.0 || cy >= 16.0 {
+            return true;
+        }
+        if MAP_STR[cy as usize].as_bytes()[cx as usize] == b'#' {
+            return true;
+        }
+    }
+    false
+}
+
+fn maze_publish_state() {
+    let (px, py, a) = unsafe { PLAYER };
+    publish(&format!("{{\"px\":{px:.2},\"py\":{py:.2},\"a\":{a:.3}}}"));
+}
+
+fn maze_render_into(buf: &mut [u8]) {
+    // ceiling / floor gradients
+    for y in 0..MH {
+        let (r, g, b) = if y < MH / 2 {
+            let t = y as f32 / (MH / 2) as f32;
+            (
+                (255.0 - 30.0 * t) as u8,
+                (232.0 - 40.0 * t) as u8,
+                (208.0 - 30.0 * t) as u8,
+            )
+        } else {
+            let t = (y - MH / 2) as f32 / (MH / 2) as f32;
+            (
+                (214.0 - 92.0 * t) as u8,
+                (164.0 - 80.0 * t) as u8,
+                (110.0 - 66.0 * t) as u8,
+            )
+        };
+        for x in 0..MW {
+            let i = (y * MW + x) * 4;
+            buf[i] = r;
+            buf[i + 1] = g;
+            buf[i + 2] = b;
+            buf[i + 3] = 255;
+        }
+    }
+    let (px, py, ang) = unsafe { PLAYER };
+    let dirx = ang.cos();
+    let diry = ang.sin();
+    let planex = -diry * 0.66;
+    let planey = dirx * 0.66;
+    for x in 0..MW {
+        let cam = 2.0 * x as f32 / MW as f32 - 1.0;
+        let rdx = dirx + planex * cam;
+        let rdy = diry + planey * cam;
+        let mut mapx = px as i32;
+        let mut mapy = py as i32;
+        let ddx = if rdx.abs() < 1e-6 { 1e30 } else { (1.0 / rdx).abs() };
+        let ddy = if rdy.abs() < 1e-6 { 1e30 } else { (1.0 / rdy).abs() };
+        let (stepx, sdx) = if rdx < 0.0 { (-1i32, (px - mapx as f32) * ddx) } else { (1i32, (mapx as f32 + 1.0 - px) * ddx) };
+        let (stepy, sdy) = if rdy < 0.0 { (-1i32, (py - mapy as f32) * ddy) } else { (1i32, (mapy as f32 + 1.0 - py) * ddy) };
+        let (mut sdx, mut sdy) = (sdx, sdy);
+        let mut side = 0i32;
+        for _ in 0..64 {
+            if sdx < sdy {
+                sdx += ddx;
+                mapx += stepx;
+                side = 0;
+            } else {
+                sdy += ddy;
+                mapy += stepy;
+                side = 1;
+            }
+            if mapx < 0 || mapy < 0 || mapx >= 16 || mapy >= 16 { break; }
+            if MAP_STR[mapy as usize].as_bytes()[mapx as usize] == b'#' { break; }
+        }
+        let perp = if side == 0 {
+            (sdx - ddx).max(0.0001)
+        } else {
+            (sdy - ddy).max(0.0001)
+        };
+        let wallx = if side == 0 { py + perp * rdy } else { px + perp * rdx };
+        let frac = wallx - wallx.floor();
+        let line = (MH as f32 / perp).min(MH as f32 * 2.0);
+        let top = (((MH as f32 - line) / 2.0).max(0.0)) as i32;
+        let bottom = (((MH as f32 + line) / 2.0).min(MH as f32)) as i32;
+        let checker = if (mapx + mapy) & 1 == 0 { 1.0 } else { 0.82 };
+        let stripe = if (frac * 8.0) as i32 % 2 == 0 { 1.0 } else { 0.86 };
+        let fog = 1.0 / (1.0 + perp * 0.07);
+        let side_f = if side == 1 { 0.62 } else { 1.0 };
+        let shade = (checker * stripe * fog * side_f).min(1.0);
+        let (br, bg, bb) = if side == 0 { (216.0f32, 84.0f32, 20.0f32) } else { (146.0f32, 46.0f32, 10.0f32) };
+        let (r, g, b) = ((br * shade) as u8, (bg * shade) as u8, (bb * shade) as u8);
+        for y in top..bottom {
+            let i = (y as usize * MW + x) * 4;
+            buf[i] = r;
+            buf[i + 1] = g;
+            buf[i + 2] = b;
+            buf[i + 3] = 255;
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn maze_new() -> u32 {
+    for (row, line) in MAP_STR.iter().enumerate() {
+        if let Some(col) = line.find('S') {
+            unsafe { PLAYER = (col as f32 + 0.5, row as f32 + 0.5, 0.0); }
+            break;
+        }
+    }
+    maze_publish_state();
+    let map_joined = MAP_STR.join("/");
+    publish(&format!("{{\"map\":\"{}\",\"px\":{:.2},\"py\":{:.2},\"a\":0.0}}", map_joined, unsafe { PLAYER }.0, unsafe { PLAYER }.1));
+    0
+}
+
+#[no_mangle]
+pub extern "C" fn maze_step(dt_ms: f32, keys: u32, mouse_dx: f32) -> u32 {
+    let dt = (dt_ms / 1000.0).clamp(0.0, 0.033);
+    unsafe {
+        let (mut px, mut py, mut ang) = PLAYER;
+        if keys & 4 != 0 { ang -= 2.5 * dt; }
+        if keys & 8 != 0 { ang += 2.5 * dt; }
+        ang += mouse_dx * 0.0028;
+        let speed = 3.2 * dt;
+        let (dx, dy) = (ang.cos(), ang.sin());
+        let mut mx = 0.0f32;
+        let mut my = 0.0f32;
+        if keys & 1 != 0 { mx += dx * speed; my += dy * speed; }
+        if keys & 2 != 0 { mx -= dx * speed; my -= dy * speed; }
+        if !maze_blocked(px + mx, py) { px += mx; }
+        if !maze_blocked(px, py + my) { py += my; }
+        PLAYER = (px, py, ang);
+    }
+    // render into IMG_BUF
+    #[allow(static_mut_refs)]
+    let checksum = unsafe {
+        let buf = std::slice::from_raw_parts_mut(IMG_BUF.as_mut_ptr(), MW * MH * 4);
+        maze_render_into(buf);
+        buf.iter().fold(0u32, |acc, &b| acc.wrapping_add(b as u32))
+    };
+    maze_publish_state();
+    checksum
+}
+
+// ---------------------------------------------------------------------------
+// Mandelbrot explorer — escape-time loop into IMG_BUF, on demand only.
+// ---------------------------------------------------------------------------
+static mut VIEW_CX: f64 = -0.6;
+static mut VIEW_CY: f64 = 0.0;
+static mut VIEW_SPAN: f64 = 3.2;
+
+pub fn mandel_escape(cx0: f64, cy0: f64, max: u32) -> (u32, f64) {
+    let (mut x, mut y) = (0.0f64, 0.0f64);
+    for n in 0..max {
+        let x2 = x * x;
+        let y2 = y * y;
+        let m = x2 + y2;
+        if m > 4.0 {
+            let nu = n as f64 + 1.0 - (0.5 * m.ln()).ln() / std::f64::consts::LN_2;
+            return (n, nu.clamp(0.0, max as f64));
+        }
+        y = 2.0 * x * y + cy0;
+        x = x2 - y2 + cx0;
+    }
+    (max, f64::INFINITY)
+}
+
+fn mandel_palette(t: f64) -> (u8, u8, u8) {
+    let stops: [(f64, (u8, u8, u8)); 4] = [
+        (0.0, (18, 122, 110)),
+        (0.4, (243, 229, 195)),
+        (0.75, (230, 126, 34)),
+        (1.0, (179, 58, 31)),
+    ];
+    let t = t.clamp(0.0, 1.0);
+    for w in stops.windows(2) {
+        let (t0, c0) = w[0];
+        let (t1, c1) = w[1];
+        if t <= t1 {
+            let f = if t1 > t0 { (t - t0) / (t1 - t0) } else { 0.0 };
+            let mix = |a: u8, b: u8| (a as f64 + (b as f64 - a as f64) * f).round() as u8;
+            return (mix(c0.0, c1.0), mix(c0.1, c1.1), mix(c0.2, c1.2));
+        }
+    }
+    (179, 58, 31)
+}
+
+#[no_mangle]
+pub extern "C" fn mandel_new() -> u32 {
+    #[allow(static_mut_refs)]
+    unsafe {
+        VIEW_CX = -0.6;
+        VIEW_CY = 0.0;
+        VIEW_SPAN = 3.2;
+    }
+    0
+}
+
+#[no_mangle]
+pub extern "C" fn mandel_reset() -> u32 {
+    mandel_new()
+}
+
+#[no_mangle]
+pub extern "C" fn mandel_span() -> f64 {
+    #[allow(static_mut_refs)]
+    unsafe { VIEW_SPAN }
+}
+
+#[no_mangle]
+pub extern "C" fn mandel_render(w: u32, h: u32, iters: u32) -> u32 {
+    let max = iters.clamp(16, 2000);
+    #[allow(static_mut_refs)]
+    let (cx, cy, span) = unsafe { (VIEW_CX, VIEW_CY, VIEW_SPAN) };
+    let wf = w as f64;
+    let hf = h as f64;
+    #[allow(static_mut_refs)]
+    let buf = unsafe { std::slice::from_raw_parts_mut(IMG_BUF.as_mut_ptr(), (w * h * 4) as usize) };
+    for py in 0..h {
+        for px in 0..w {
+            let ccx = cx + (px as f64 + 0.5 - wf / 2.0) * span / wf;
+            let ccy = cy - (py as f64 + 0.5 - hf / 2.0) * span / wf;
+            let (n, nu) = mandel_escape(ccx, ccy, max);
+            let i = ((py * w + px) * 4) as usize;
+            if n >= max {
+                buf[i] = 11;
+                buf[i + 1] = 14;
+                buf[i + 2] = 24;
+            } else {
+                let t = (nu / max as f64).sqrt();
+                let (r, g, b) = mandel_palette(t);
+                buf[i] = r;
+                buf[i + 1] = g;
+                buf[i + 2] = b;
+            }
+            buf[i + 3] = 255;
+        }
+    }
+    buf.iter().fold(0u32, |acc, &b| acc.wrapping_add(b as u32))
+}
+
+#[no_mangle]
+pub extern "C" fn mandel_zoom_at(px: f64, py: f64, w: f64, h: f64, factor: f64) -> u32 {
+    #[allow(static_mut_refs)]
+    unsafe {
+        let s = VIEW_SPAN / w;
+        let ax = VIEW_CX + (px + 0.5 - w / 2.0) * s;
+        let ay = VIEW_CY - (py + 0.5 - h / 2.0) * s;
+        let ns = (VIEW_SPAN * factor).clamp(1e-12, 4.0);
+        let f = ns / VIEW_SPAN;
+        VIEW_CX = ax - (ax - VIEW_CX) * f;
+        VIEW_CY = ay - (ay - VIEW_CY) * f;
+        VIEW_SPAN = ns;
+    }
+    0
+}
+
 fn escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for ch in s.chars() {
@@ -1307,6 +1590,38 @@ mod tests {
         assert!(csv_to_json("a,b\n1\n").is_err());
         assert!(csv_to_json("a,a\n1,2\n").is_err());
         assert!(csv_to_json("a,b\n\"open\n").is_err());
+    }
+
+    #[test]
+    fn maze_moves_collides_and_renders() {
+        maze_new();
+        let (x0, _y0, _a0) = unsafe { PLAYER };
+        maze_step(100.0, 1, 0.0); // forward
+        let (x1, _y1, _a1) = unsafe { PLAYER };
+        assert!(x1 > x0, "forward should move +x: {x0} -> {x1}");
+        // turn right, then step: heading changes
+        maze_step(16.0, 8, 0.0);
+        let (_x2, _y2, a2) = unsafe { PLAYER };
+        assert!(a2 > 0.03, "turn right should increase angle: {a2}");
+        // render checksum deterministic for same pose
+        let c1 = maze_step(0.0, 0, 0.0);
+        let c2 = maze_step(0.0, 0, 0.0);
+        assert_eq!(c1, c2);
+        assert_ne!(c1, 0);
+    }
+
+    #[test]
+    fn mandel_known_escapes() {
+        assert_eq!(mandel_escape(0.0, 0.0, 120).0, 120);
+        assert_eq!(mandel_escape(-2.0, 0.0, 120).0, 120);
+        assert_eq!(mandel_escape(1.0, 0.0, 120).0, 3); // 0 -> 1 -> 2 -> 5 escapes
+        assert!(mandel_escape(1.0, 0.0, 120).1.is_finite());
+        mandel_new();
+        let s0 = mandel_span();
+        mandel_zoom_at(256.0, 192.0, 512.0, 384.0, 0.5);
+        assert!((mandel_span() - s0 * 0.5).abs() < 1e-9);
+        let sum = mandel_render(64, 48, 120);
+        assert_ne!(sum, 0);
     }
 
     #[test]
