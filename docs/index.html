@@ -297,6 +297,14 @@
   header { position:sticky; top:0; z-index:100; background:rgba(255,251,245,.88); backdrop-filter:blur(14px) saturate(150%); -webkit-backdrop-filter:blur(14px) saturate(150%); }
   nav.topnav { position:static; }
   .term-dim { color:#D8B98F; }
+  @media (max-width:860px) {
+    .hero > div:first-child { display:contents; }
+    .hero > div:first-child > * { order:4; }
+    .hero h1 { order:1 !important; }
+    .hero #tagline { order:2 !important; }
+    .hero > #play { order:3; }
+    .hero #heroBanner { display:none; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
@@ -316,7 +324,7 @@
 </nav>
 </header>
 <main id="main" tabindex="-1">
-  <span class="livebadge"><span class="dot">●</span> LIVE — Rust compiled to WebAssembly runs in YOUR browser. No install, no local files, nothing uploaded.</span>
+  <span class="livebadge"><span class="dot">●</span> LIVE — Real Rust runs in your browser. Nothing is uploaded.</span>
   <div class="tourpath" aria-label="Guided tour">
     <a class="tourstep" href="#lab" data-tour="play">🐍 1 · Play the snake</a><span class="tourarrow">→</span>
     <a class="tourstep" href="#harnessSec" data-tour="switch">💻 2 · Open the code</a><span class="tourarrow">→</span>
@@ -332,8 +340,8 @@
     <div>
       <h1>🦀 <span class="rust">Rust</span>, in simple words.</h1>
       <p id="tagline" style="font-size:18px;color:var(--rust);font-weight:600;min-height:26px;margin:4px 0">…</p>
-      <p class="sub"><b>Simply put:</b> Rust is a language for building the fast, reliable software that other software depends on — the engines inside browsers, games, servers and operating systems — and its special trick is that it proves your program's memory is safe <i>before</i> it ever runs, without needing a garbage collector to clean up afterwards, so programs stay both fast and unusually crash-resistant.</p>
-      <p class="sub"><b>For programmers:</b> memory safety without a garbage collector, fearless concurrency, zero-cost abstractions, at C++ speed.</p>
+      <p class="sub"><b>Simply put:</b> Rust builds fast, reliable software. Browsers, games, servers and operating systems use it for their hardest parts. Its trick: it proves your program's memory is safe <i>before</i> it runs. There is no garbage collector. So programs stay fast. And they rarely crash.</p>
+      <p class="sub"><b>For programmers:</b> memory safety without a garbage collector. Safe concurrency. Speed close to C++.</p>
       <pre class="ascii" id="heroBanner" style="font-size:11px" aria-label="RUST in ASCII letters"></pre>
       <div class="row">
         <button onclick="document.getElementById('play').scrollIntoView({behavior:'smooth'})">🐟 Watch the Rust flock</button>
@@ -442,7 +450,7 @@
 <!-- ============ HOW BIG SYSTEMS WORK ============ -->
   <section id="systems">
     <h2>🏗️ How advanced systems actually work</h2>
-    <p class="sub">When you tap a button in an app, your request takes a journey through several buildings — click each floor to see what happens inside, and where Rust earns its place. No marketing words: honest roles only. 🍽️ Think of a restaurant: you are the diner, the CDN is a stocked counter near your table, the load balancer is the host seating you at a free table, the app servers are the kitchen cooking your order, and the database is the pantry.</p>
+    <p class="sub">Tap a button in an app. Your request travels through several computers. Click each floor to see what it does. Each floor says where Rust fits — and where it does not. 🍽️ Think of a restaurant: you are the diner. The CDN is the counter. The load balancer is the host. The servers are the kitchen. The database is the pantry.</p>
     <div class="sysmode">
       <button class="sysBtn active" data-sysmode="cloud">☁️ Cloud journey (AWS / Azure style)</button>
       <button class="sysBtn secondary" data-sysmode="llm">🤖 How an LLM works</button>
@@ -485,7 +493,7 @@
 <!-- ============ ASCII MOTION STUDIO ============ -->
   <section id="studio">
     <h2>🎬 ASCII Motion Studio — you direct it</h2>
-    <p class="sub">Live ASCII animation on the warm-brown stage below — pick a scene, crank the speed, resize it, recolor it, then <b>click the stage</b> to make Ferris jump and wave. 👆</p>
+    <p class="sub">Live ASCII animation you control. Pick a scene. Change the speed and size. Pick a color. Then <b>click the stage</b> — Ferris jumps and waves. 👆</p>
     <div class="card">
       <div class="row" style="margin-top:0">
         <button class="secondary sceneBtn active" data-scene="walk">🦀 Crab walk</button>
@@ -516,7 +524,7 @@
 <!-- ============ LIVE LAB (TABBED) ============ -->
   <section id="lab">
     <h2>🧪 Live Lab — test Rust yourself, right here</h2>
-    <p class="sub">Eight hands-on tabs — every one runs real Rust (WebAssembly) in your browser. Every number is computed <b>twice on identical data</b> — once by Rust (WebAssembly) and once by JavaScript — with a checksum proving both answers match. Nothing you type leaves this page.</p>
+    <p class="sub">Eight hands-on tabs. Each one runs real Rust in your browser. Numbers are computed <b>twice on identical data</b> — once by Rust, once by JavaScript. The checksums must match. Nothing you type leaves this page.</p>
     <div class="labtabs" role="tablist" aria-label="Live lab demos">
       <button class="labTab" data-labtab="snake" role="tab">🐍 Snake</button>
       <button class="labTab active" data-labtab="sort" role="tab">🏁 Sort Race</button>
@@ -548,7 +556,7 @@
 
 <div class="card labpanel active" id="lab-sort">
       <h3>🏁 Sorting race — Rust vs JavaScript (best of 3)</h3>
-      <p>Same seeded random numbers, sorted three times by each side (median wins). The position-weighted checksum must be identical — byte-for-byte the same sorted array.</p>
+      <p>Same random numbers for both sides. Each side sorts three times. The middle time wins. The checksum proves both results are identical.</p>
       <div class="row">
         <div><label>Numbers</label>
           <select id="raceSize"><option value="10000">10,000</option><option value="100000" selected>100,000</option><option value="250000">250,000</option></select>
@@ -564,7 +572,7 @@
 
     <div class="card labpanel" id="lab-image">
       <h3>🖼️ Image filters — a real heavy job, visual edition</h3>
-      <p>Pick a filter and race Rust (WebAssembly) against JavaScript on the same 640×360 picture, pixel by pixel. Identical algorithms → checksum + byte-diff must prove <b>zero</b> difference. This is the same class of work as video encoding pipelines.</p>
+      <p>Pick a filter. Race Rust against JavaScript on the same picture. Both must produce identical pixels. The checksum proves it.</p>
       <div class="row" style="margin-top:0">
         <button class="secondary filterChip active" data-mode="1">⬛ Grayscale</button>
         <button class="secondary filterChip" data-mode="2">🔄 Invert</button>
@@ -758,10 +766,10 @@ panic = "abort"</pre>
     <h2>🚀 Real life: the heavy jobs Rust crushes</h2>
     <p class="adhead">Python crawls through it. Garbage collectors stall it. C++ makes it dangerously easy to get wrong. <span class="hl">Rust does the heavy work — fast, parallel, and safe.</span></p>
     <div class="grid">
-      <div class="card"><h3>🎬 Video encoding — rav1e</h3><p><b>Heavy:</b> billions of pixel operations per second of video.<br><b>Others struggle:</b> interpreters are far too slow; C++ tile parallelism invites data races.<br><b>Rust proof:</b> rav1e, the Alliance for Open Media's production AV1 encoder — written in Rust. <i>Try the image-filter race in the Lab ↑</i></p></div>
-      <div class="card"><h3>💬 Chat at planet scale — Discord</h3><p><b>Heavy:</b> billions of messages, latency spikes = laggy apps.<br><b>Others struggle:</b> garbage-collector pauses made response times unpredictable.<br><b>Rust proof:</b> Discord rewrote its hot read path in Rust (2020) for GC-free, deterministic performance.</p></div>
-      <div class="card"><h3>🔍 Searching giant codebases — ripgrep</h3><p><b>Heavy:</b> scanning millions of files without melting the CPU.<br><b>Others struggle:</b> single-threaded regex engines can't keep up.<br><b>Rust proof:</b> ripgrep's parallel walker + SIMD search — the developer world's default.</p></div>
-      <div class="card"><h3>🔐 Cryptography — ring &amp; Rustls</h3><p><b>Heavy:</b> one buffer-overflow bug = a catastrophic security hole.<br><b>Others struggle:</b> decades of memory-unsafe TLS parsers prove it.<br><b>Rust proof:</b> ring powers Rustls and ships in Firefox &amp; Cloudflare — auditable, memory-safe primitives.</p></div>
+      <div class="card"><h3>🎬 Video encoding — rav1e</h3><p><b>Heavy:</b> billions of pixel calculations per second of video.<br><b>Others struggle:</b> interpreters are too slow. Parallel C++ is easy to get wrong.<br><b>Rust proof:</b> rav1e, the AV1 encoder from the Alliance for Open Media, is written in Rust. <i>Try the image-filter race in the Lab ↑</i></p></div>
+      <div class="card"><h3>💬 Chat at planet scale — Discord</h3><p><b>Heavy:</b> billions of messages. One pause and the app feels laggy.<br><b>Others struggle:</b> garbage-collector pauses made timing unpredictable.<br><b>Rust proof:</b> Discord rewrote its busiest path in Rust in 2020. The pauses disappeared.</p></div>
+      <div class="card"><h3>🔍 Searching giant codebases — ripgrep</h3><p><b>Heavy:</b> searching millions of files, fast.<br><b>Others struggle:</b> single-threaded tools are too slow.<br><b>Rust proof:</b> ripgrep searches in parallel. Developers use it every day.</p></div>
+      <div class="card"><h3>🔐 Cryptography — ring &amp; Rustls</h3><p><b>Heavy:</b> one memory bug can become a security disaster.<br><b>Others struggle:</b> old TLS code is full of buffer overflows.<br><b>Rust proof:</b> ring powers Rustls. Firefox and Cloudflare ship it.</p></div>
       <div class="card"><h3>🤖 AI data pipelines — tokenizers</h3><p>Chopping gigabytes of text into tokens, in parallel — the Rust core of Hugging Face's tokenizers. <a href="#systems">See how LLMs use tokens ↑</a></p></div>
       <div class="card"><h3>🎮 Game engines &amp; physics</h3><p>Fixed 60 fps physics for thousands of objects — the Bevy engine runs on Rust. <a href="#lab">Play the Rust snake in the Lab ↑</a></p></div>
     </div>
@@ -789,10 +797,10 @@ panic = "abort"</pre>
     </div>
 
     <div class="grid story">
-      <div class="card"><h3>1️⃣ Rust speaks the computer's own language</h3><p>When you build a Rust program, the compiler translates it directly into the very instructions your processor already understands, so at run time there is no interpreter standing between your code and the hardware, asking it to translate again on every single step, and that is why Rust programs run at the same full speed as carefully written C or C++ — loop for loop, function for function, with nothing left in the way.</p></div>
-      <div class="card"><h3>2️⃣ You only pay for what you actually use</h3><p>Rust is built around a simple promise that its nicest features — the iterators, the closures, the elegant ways of describing work — cost absolutely nothing extra when you don't use them, because the compiler quietly removes any overhead it can prove is unnecessary, so well-written Rust feels as fast as hand-tuned machine code while still reading like clear, high-level code that a human can understand and maintain.</p></div>
-      <div class="card"><h3>3️⃣ No garbage collector, so no surprise pauses</h3><p>Many languages hire a garbage collector that periodically stops the program to hunt down unused memory, and those pauses — however brief — are exactly what make games stutter and chat servers feel laggy under load, whereas Rust instead tracks, for every piece of memory, exactly which part of your program owns it, and the instant that owner finishes its work the memory is returned immediately and deterministically, so there is never a cleaning pause, never a mystery freeze, and the speed you measured in testing is the speed your users feel at the busiest hour.</p></div>
-      <div class="card"><h3>4️⃣ The compiler is a strict, early teacher</h3><p>Think of the Rust compiler as a strict teacher who checks every student's homework before the class is allowed to begin, because its ownership and borrowing rules guarantee — before a single line runs — that two threads can never secretly corrupt each other's data and that a piece of memory can never be used after it has been freed, which means whole families of crashes and security holes are simply impossible to ship, and the mistakes that slip through in other languages as midnight production failures are caught calmly, privately, and cheaply while you are still typing.</p></div>
+      <div class="card"><h3>1️⃣ Rust speaks the computer's own language</h3><p>You build a Rust program once. The compiler turns it into machine code — the instructions your processor already understands. Nothing translates your code again while it runs. That is why Rust is as fast as C or C++: loop for loop, function for function.</p></div>
+      <div class="card"><h3>2️⃣ You only pay for what you actually use</h3><p>Rust makes a simple promise. Features you do not use cost nothing extra. The compiler removes overhead it can prove is unnecessary. So your code stays clear — and still runs at full speed.</p></div>
+      <div class="card"><h3>3️⃣ No garbage collector, so no surprise pauses</h3><p>Many languages pause your program to clean up memory. That cleaning is called garbage collection. The pauses make games stutter and apps feel laggy. Rust does it differently. Every piece of memory has one owner. When the owner finishes, the memory frees instantly. No pause. No freeze.</p></div>
+      <div class="card"><h3>4️⃣ The compiler is a strict, early teacher</h3><p>Treat the compiler like a strict teacher. It checks your homework before class starts. Two threads can never secretly corrupt each other's data. Memory can never be used after it is freed. So whole classes of bugs cannot ship. Mistakes are caught while you type — not at midnight, in production.</p></div>
     </div>
 
     <!-- advantage cards removed in dedup pass: the story cards above and the table below each carry these points exactly once -->
@@ -832,9 +840,9 @@ THREADS         MATCHES         TIME    SPEEDUP
     <div class="card">
       <h3>🌍 Industry impact</h3>
       <ul>
-        <li><b>Security:</b> memory-unsafety causes most serious C/C++ vulnerabilities — eliminating that class is why governments &amp; big tech push Rust for critical code.</li>
+        <li><b>Security:</b> most serious C and C++ bugs come from unsafe memory. Rust removes that whole class. Governments and big tech recommend it for critical code.</li>
         <li><b>Platforms:</b> browsers, chat, cloud edge and kernels already run Rust in their hottest paths — the receipts are in Heavy Jobs above.</li>
-        <li><b>Careers:</b> consistently among the most-loved, fastest-growing languages — browsers, cloud, games, fintech all hire Rust engineers.</li>
+        <li><b>Careers:</b> Rust is consistently among the most-loved languages. Browsers, cloud, games and finance companies hire Rust engineers.</li>
       </ul>
     </div>
   </section>
@@ -864,7 +872,7 @@ cargo build --release
 ./target/release/rustrush serve --port 8080 --path .   # full UI + server games at http://127.0.0.1:8080
 ./target/release/rustrush bench                          # all-core parallel benchmark
 cargo test                                               # 42 tests + 5 WASM-crate tests</pre>
-      <p>One zero-dependency Rust binary = CLI + web server + game server. The games on this page are the same Rust logic compiled to WebAssembly (<code>wasm-snake/</code>). <a href="https://github.com/chavansrikar/rust-power-showcase" target="_blank" rel="noopener">Source on GitHub ↗</a></p>
+      <p>One Rust binary does everything: the CLI, the web server, and the game server. The games on this page are the same Rust code, compiled for your browser (<code>wasm-snake/</code>). <a href="https://github.com/chavansrikar/rust-power-showcase" target="_blank" rel="noopener">Source on GitHub ↗</a></p>
     </div>
   </section>
     </div>
@@ -917,20 +925,20 @@ document.querySelectorAll('.swCopy').forEach(b => b.onclick = () => copyText(b.d
 
 /* ---------- taglines ---------- */
 const taglines = [
-  '“No garbage collector. No data races. No segfaults.”',
-  '“C++ speed, with a compiler that proves your code is safe.”',
-  '“The flock beside this text is Rust — 260 simulated boids, compiled to WebAssembly.”'
+  '“Fast like C++. Safe by design. No garbage collector.”',
+  '“The compiler catches mistakes before your program runs.”',
+  '“The flock beside this text is Rust, running in your browser.”'
 ];
 let tagI = 0; $('tagline').textContent = taglines[0];
 if (!reduced) setInterval(() => { tagI = (tagI + 1) % taglines.length; $('tagline').textContent = taglines[tagI]; }, 3600);
 
 /* ---------- Systems explorer: Cloud ---------- */
 const CLOUD = [
-  { icon:'📱', title:'Your app / browser', desc:'You tap or type, and your device sends a request for a page, an action, or some data — this is the only part you ever see, but it is the start of a journey through several buildings full of computers.', rust:'🦀 Rust fits here as WebAssembly in the browser — like the snake on this page — or in fast native apps.' },
-  { icon:'🌍', title:'Internet / CDN edge', desc:'A nearby edge server quickly delivers cached copies of images, video and pages, closer to you than the main data centre, so popular things load in a blink instead of travelling across the world.', rust:'🦀 Honest note: CDNs themselves are usually not Rust — but Rust-powered edge functions and WebAssembly run there, close to users.' },
-  { icon:'⚖️', title:'Load balancer', desc:'This traffic controller checks which app servers are healthy and free, then sends your request to one that can handle it — like a restaurant host seating you at a free table so no single kitchen station melts down.', rust:'🦀 Honest note: load balancers are mature non-Rust systems today; Rust proxies exist, but this is not yet Rust\'s home turf.' },
-  { icon:'🖥️', title:'App servers', desc:'These servers run your app\'s actual logic — checking passwords, calculating prices, personalising pages, calling other services. This layer does the heavy thinking for every tap, and busy layers like this are where small delays and crashes multiply into millions of unhappy users.', rust:'🦀 Prime Rust territory: frameworks like Axum handle huge numbers of requests on few cores, with no GC pauses and tiny memory — so pages stay consistently fast and cloud bills stay low.' },
-  { icon:'🗄️', title:'Database', desc:'The database stores and retrieves your account, orders, messages and everything that must still be there tomorrow — it is the pantry every other layer keeps reaching into.', rust:'🦀 A natural fit for custom databases and storage engines (sled, Tantivy), where speed, memory and reliability matter most.' }
+  { icon:'📱', title:'Your app / browser', desc:'You tap or type. Your device sends a request. It asks for a page, an action, or some data. This is the only part you see.', rust:'🦀 Rust fits here as WebAssembly in the browser — like the snake on this page — or in fast native apps.' },
+  { icon:'🌍', title:'Internet / CDN edge', desc:'A nearby edge server sends cached copies. Images, video and pages load faster from close by.', rust:'🦀 Honest note: CDNs themselves are usually not Rust — but Rust-powered edge functions and WebAssembly run there, close to users.' },
+  { icon:'⚖️', title:'Load balancer', desc:'This traffic controller picks a healthy server for you. No single server gets overloaded.', rust:'🦀 Honest note: load balancers are mature non-Rust systems today; Rust proxies exist, but this is not yet Rust\'s home turf.' },
+  { icon:'🖥️', title:'App servers', desc:'These servers run your app\'s actual logic — checking passwords, working out prices, and building your pages. This layer thinks for every tap. Small delays here multiply into millions of unhappy users.', rust:'🦀 Prime Rust territory: frameworks like Axum handle huge numbers of requests on few cores, with no GC pauses and tiny memory — so pages stay consistently fast and cloud bills stay low.' },
+  { icon:'🗄️', title:'Database', desc:'The database stores your account, orders and messages. Everything here must still exist tomorrow.', rust:'🦀 A natural fit for custom databases and storage engines (sled, Tantivy), where speed, memory and reliability matter most.' }
 ];
 function renderCloud(i) {
   document.querySelectorAll('.layerBtn').forEach((b, j) => b.classList.toggle('active', j === i));
@@ -943,12 +951,12 @@ renderCloud(0);
 
 /* ---------- Systems explorer: LLM ---------- */
 const LLM_STAGES = [
-  { t:'1 · You type text', x:'You enter a prompt — a question, a sentence, an instruction. To the model, this is just text that must be turned into numbers before any thinking can happen.' },
-  { t:'2 · Tokenizer splits it into tokens', x:'A tokenizer chops your text into tokens — common subwords, word pieces, or even single bytes for rare characters. Tokens are not words; they are a useful compromise between letters and whole words. Watch: “Rust is fast and safe” becomes five tokens, and the spaces stick to the following word.' },
-  { t:'3 · Tokens become numbers', x:'Each token is looked up as an embedding: a list of numbers representing its meaning in context. Similar tokens get similar numbers, and position information is added so the model knows the word order.' },
-  { t:'4 · The transformer reads the context', x:'A large neural network compares all the tokens to each other. This is attention: each token looks at the others and weighs which ones matter most — for example, figuring out what a pronoun refers to.' },
-  { t:'5 · It predicts the most likely next token', x:'The network scores every possible next token and picks the most probable one. It is guessing what fits best next — not looking up a fact in a database.' },
-  { t:'6 · Repeat, token by token ↺', x:'That token is appended, and steps 4–5 run again for the token after it: prompt → predict → append → predict … This loop is why answers appear one piece at a time, and why long answers take long: every word is a fresh prediction.' }
+  { t:'1 · You type text', x:'You type a question or an instruction. To the model, this is just text. First, it must become numbers.' },
+  { t:'2 · Tokenizer splits it into tokens', x:'A tokenizer chops text into tokens. Tokens are common subwords, not whole words. Spaces stick to the next word. Watch: “Rust is fast and safe” becomes five tokens.' },
+  { t:'3 · Tokens become numbers', x:'Each token becomes a list of numbers. Similar meanings get similar numbers. Position numbers are added, so word order is kept.' },
+  { t:'4 · The transformer reads the context', x:'A neural network compares all the tokens. This step is called attention. Each token looks at the others and weighs what matters.' },
+  { t:'5 · It predicts the most likely next token', x:'The network scores every possible next token. It picks the most likely one. It is guessing — not looking up a fact.' },
+  { t:'6 · Repeat, token by token ↺', x:'That token is added. Then the network predicts again. This loop is why answers appear one piece at a time. Long answers take long: every word is a fresh prediction.' }
 ];
 const LLM_TOKENS = ['Rust', '␣is', '␣fast', '␣and', '␣safe'];
 let llmStep = 0;
