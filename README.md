@@ -1,5 +1,7 @@
 # RustRush 🦀
 
+> **🌐 Live demos:** [Vercel — interactive Rust→WebAssembly game + lab](https://rust-power-showcase.vercel.app) · [GitHub Pages](https://chavansrikar.github.io/rust-power-showcase/) · The browser runs real Rust code (`wasm-snake/`, 87 KB WASM): playable Snake, a Rust-vs-JS sorting race with checksum proof, and a text-analysis lab — no install, no local files, no server.
+
 A blazing-fast parallel code search & codebase analyzer — **written in pure Rust,
 standard library only. Zero external crates.** One 674K binary, no dependencies,
 builds offline anywhere. It exists to show the power of the Rust language:
