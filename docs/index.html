@@ -126,6 +126,49 @@
   .pastelsw button { height:64px; color:#fff; font-family:"JetBrains Mono",monospace; font-size:12px; border-radius:12px; padding:6px; }
   #toast { position:fixed; left:50%; bottom:22px; transform:translate(-50%,80px); background:#2B211A; color:#FFE8D6; border-radius:999px; padding:11px 22px; font-weight:700; z-index:50; opacity:0; transition:transform .25s ease, opacity .25s ease; pointer-events:none; box-shadow:0 12px 32px rgba(60,30,0,.35); }
   #toast.show { transform:translate(-50%,0); opacity:1; }
+  /* ===== Cloud Code Harness ===== */
+  .harness { padding:0; overflow:hidden; margin-top:18px; box-shadow:0 24px 60px rgba(194,65,12,.14), 0 1px 0 #EADBCB; }
+  .h-titlebar { display:flex; align-items:center; gap:10px; background:#FFF1E2; border-bottom:1px solid var(--line); padding:10px 14px; }
+  .h-dot { width:12px; height:12px; border-radius:50%; display:inline-block; }
+  .h-title { font-family:"JetBrains Mono",monospace; font-size:13px; color:var(--mut); flex:1; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .h-body { display:grid; grid-template-columns:224px 1fr; min-height:520px; }
+  .h-side { background:#FFF6EA; border-right:1px solid var(--line); padding:12px 10px; }
+  .h-side h4 { margin:2px 6px 10px; font-size:11px; letter-spacing:.14em; color:var(--mut); text-transform:uppercase; }
+  .fileBtn { display:flex; width:100%; align-items:center; gap:8px; background:transparent; color:var(--txt); border:0; border-left:3px solid transparent; border-radius:8px; padding:8px 10px; font:inherit; font-size:14px; font-weight:500; text-align:left; cursor:pointer; }
+  .fileBtn:hover { background:#FFEEDD; transform:none; }
+  .fileBtn.active { background:#FFE3C2; border-left-color:var(--brand); font-weight:700; }
+  .h-main { display:flex; flex-direction:column; min-width:0; }
+  .h-tabs { display:flex; align-items:center; gap:8px; background:#FFF6EA; border-bottom:1px solid var(--line); padding:6px 10px 0; overflow-x:auto; }
+  .h-tab { background:#FFFFFF; border:1px solid var(--line); border-bottom-color:#fff; border-radius:8px 8px 0 0; padding:7px 14px; font-size:13.5px; font-weight:700; white-space:nowrap; }
+  .h-crumb { color:var(--mut); font-size:12.5px; font-family:"JetBrains Mono",monospace; white-space:nowrap; }
+  .editorScroll { display:flex; overflow:auto; background:#FFFEFB; max-height:330px; min-height:230px; flex:1; }
+  .gutter { flex:0 0 auto; text-align:right; padding:12px 10px 12px 14px; background:#FFF6EA; border-right:1px solid var(--line); color:#B08D6A; font-family:"JetBrains Mono",monospace; font-size:13px; line-height:1.55; user-select:none; }
+  #editorCode { flex:1; margin:0; padding:12px 16px; font-family:"JetBrains Mono",monospace; font-size:13px; line-height:1.55; color:#43403C; white-space:pre; }
+  .tk-k { color:#B42318; font-weight:700; } .tk-s { color:#16794C; } .tk-c { color:#9A8B73; font-style:italic; }
+  .tk-n { color:#C77400; } .tk-t { color:#6D28D9; } .tk-f { color:#0369A1; }
+  .cursorBlink { display:inline-block; width:8px; height:15px; background:var(--brand); vertical-align:-2px; animation:blink 1.06s step-end infinite; }
+  .h-bottom { display:grid; grid-template-columns:1.45fr .8fr; border-top:1px solid var(--line); }
+  .h-term { background:#2E1B10; color:#FDEBD7; display:flex; flex-direction:column; min-height:212px; }
+  .h-term-head { display:flex; justify-content:space-between; align-items:center; padding:7px 12px; border-bottom:1px solid #4A3220; font-size:11px; letter-spacing:.12em; color:#E8B98A; }
+  #termOut { flex:1; overflow:auto; padding:10px 14px; font-family:"JetBrains Mono",monospace; font-size:13px; line-height:1.55; }
+  .term-line { animation:fadein .18s ease; white-space:pre-wrap; word-break:break-word; }
+  .term-ok { color:#A8C686; } .term-dim { color:#B99B7E; } .term-err { color:#FCA5A5; } .term-prompt { color:#FB923C; font-weight:700; }
+  .term-inputrow { display:flex; align-items:center; gap:8px; padding:8px 12px; border-top:1px solid #4A3220; font-family:"JetBrains Mono",monospace; font-size:13px; }
+  #termInput { flex:1; background:transparent; border:0; color:#FFF3E2; font-family:inherit; font-size:13px; outline:none; padding:2px; }
+  .h-snake { background:#FFFBF5; border-left:1px solid var(--line); padding:10px 12px; text-align:center; }
+  .h-snake h4 { margin:2px 0 8px; font-size:11px; letter-spacing:.12em; color:var(--mut); text-transform:uppercase; }
+  #snakeMini { background:#FFEDD5; border:1px solid var(--line); border-radius:10px; width:100%; max-width:260px; height:auto; display:block; margin:0 auto; }
+  .h-statusbar { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; background:#FFF1E2; border-top:1px solid var(--line); padding:6px 14px; font-size:12.5px; color:#7A4A21; font-family:"JetBrains Mono",monospace; }
+  body.alt-theme { filter:hue-rotate(14deg) saturate(1.18); }
+  @media (max-width:900px) {
+    .h-body { grid-template-columns:1fr; }
+    .h-side { display:flex; gap:6px; overflow-x:auto; border-right:0; border-bottom:1px solid var(--line); padding:8px; }
+    .h-side h4 { display:none; }
+    .fileBtn { width:auto; white-space:nowrap; border-left:0; border-bottom:3px solid transparent; }
+    .fileBtn.active { border-bottom-color:var(--brand); }
+    .h-bottom { grid-template-columns:1fr; }
+    .h-snake { border-left:0; border-top:1px solid var(--line); }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
@@ -142,6 +185,66 @@
 </nav>
 <main>
   <span class="livebadge"><span class="dot">●</span> LIVE — Rust compiled to WebAssembly runs in YOUR browser. No install, no local files, nothing uploaded.</span>
+
+  <!-- ============ CLOUD CODE HARNESS ============ -->
+  <section id="harnessSec" aria-label="Cloud code harness demo">
+    <div class="card harness" id="harness">
+      <div class="h-titlebar">
+        <span class="h-dot" style="background:#C2410C"></span><span class="h-dot" style="background:#D97706"></span><span class="h-dot" style="background:#65A30D"></span>
+        <span class="h-title mono">🦀 rustrush — rust-power-showcase · Cloud Code Harness</span>
+        <span class="chip mono" style="margin:0">🌿 main</span>
+        <button id="harnessRun" style="padding:6px 16px">▶ Run</button>
+      </div>
+      <div class="h-body">
+        <aside class="h-side" aria-label="Files">
+          <h4>Explorer</h4>
+          <button class="fileBtn active" data-file="main">🦀 main.rs</button>
+          <button class="fileBtn" data-file="serve">🌐 serve.rs</button>
+          <button class="fileBtn" data-file="games">🐍 games.rs</button>
+          <button class="fileBtn" data-file="util">🧵 util.rs</button>
+          <button class="fileBtn" data-file="wasm">🌊 lib.rs · WASM</button>
+          <button class="fileBtn" data-file="cargo">📦 Cargo.toml</button>
+          <button class="fileBtn" data-file="readme">📖 README.md</button>
+          <button class="fileBtn" data-file="index">🎨 index.html</button>
+          <p class="muted" style="margin:10px 6px 0;font-size:12px">Real code from the repo — click a file.</p>
+        </aside>
+        <div class="h-main">
+          <div class="h-tabs">
+            <span class="h-tab" id="activeTab">🦀 main.rs</span>
+            <span class="h-crumb" id="crumb">src › main.rs</span>
+            <span style="flex:1"></span>
+            <button class="secondary copyBtn" id="copyFileBtn" data-target="editorCodeRaw" style="padding:4px 12px;font-size:12.5px">⧉ Copy file</button>
+          </div>
+          <div class="editorScroll" id="editorScroll">
+            <div class="gutter" id="gutter"></div>
+            <pre id="editorCode" tabindex="0" aria-label="Code editor"></pre>
+            <pre id="editorCodeRaw" style="display:none"></pre>
+          </div>
+          <div class="h-bottom">
+            <div class="h-term">
+              <div class="h-term-head"><span>TERMINAL</span><span style="letter-spacing:0;text-transform:none">simulated shell — browser demo, nothing runs on a server</span></div>
+              <div id="termOut" aria-live="polite"></div>
+              <div class="term-inputrow">
+                <span class="term-prompt">visitor@rustrush:~$</span>
+                <input id="termInput" type="text" autocomplete="off" spellcheck="false" placeholder="type 'help' and press Enter" aria-label="Terminal input">
+              </div>
+            </div>
+            <div class="h-snake">
+              <h4>▶ Preview · same Rust game</h4>
+              <canvas id="snakeMini" width="260" height="260" aria-label="Mini snake preview, same game as the big board below"></canvas>
+              <p class="scorebar" style="font-size:15px;margin:6px 0">Score: <b id="snakeScore2">0</b></p>
+              <button class="secondary" id="snakeNew2" style="padding:6px 14px">🆕 New</button>
+              <button class="secondary" id="snakeAuto2" style="padding:6px 14px">🤖 Autoplay</button>
+              <p class="muted" style="font-size:12px;margin:6px 0 0">Live-synced with the big board — play either one.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="h-statusbar">
+        <span>🌿 main*</span><span>🦀 Rust 1.0.0</span><span id="statusPos">Ln 1, Col 1</span><span id="statusFile">src/main.rs</span><span>UTF-8</span><span>● simulated shell</span>
+      </div>
+    </div>
+  </section>
 
   <div class="hero">
     <div>
@@ -626,6 +729,7 @@ function drawSnake(st) {
     sctx.fillStyle = i === 0 ? '#22C55E' : '#15803D';
     sctx.fillRect(seg[0] * cell + 1, seg[1] * cell + 1, cell - 2, cell - 2);
   });
+  miniDraw(st);
   $('snakeScore').textContent = st.score;
   $('snakeStatus').textContent = st.won ? '🏆 Board filled — YOU WIN!' : st.alive ? 'Playing…' : '💥 Game over — press New game';
 }
@@ -1037,10 +1141,327 @@ $('analyzeBtn').onclick = async () => {
   }
 };
 
+/* ---------- Cloud Harness: files, editor, terminal ---------- */
+function miniDraw(st) {
+  const c = $('snakeMini');
+  if (!c || !st || !st.snake) return;
+  const x = c.getContext('2d'), cell = 13;
+  x.fillStyle = '#FFEDD5'; x.fillRect(0, 0, 260, 260);
+  x.strokeStyle = '#F3D9BE';
+  for (let i = 0; i <= 20; i++) {
+    x.beginPath(); x.moveTo(i * cell, 0); x.lineTo(i * cell, 260); x.stroke();
+    x.beginPath(); x.moveTo(0, i * cell); x.lineTo(260, i * cell); x.stroke();
+  }
+  x.fillStyle = '#DC2626';
+  x.beginPath(); x.arc(st.food[0] * cell + 6.5, st.food[1] * cell + 6.5, 4.5, 0, Math.PI * 2); x.fill();
+  st.snake.forEach((s, i) => {
+    x.fillStyle = i === 0 ? '#22C55E' : '#15803D';
+    x.fillRect(s[0] * cell + 1, s[1] * cell + 1, cell - 2, cell - 2);
+  });
+  const sc = $('snakeScore2');
+  if (sc) sc.textContent = st.score;
+}
+
+const FILES = {
+  main: { tab:'🦀 main.rs', crumb:'src › main.rs', status:'src/main.rs', lang:'rust', code: String.raw`mod bench; mod cli; mod dupes; mod error;
+mod games; mod search; mod serve; mod stats;
+mod util; mod walker;
+
+fn main() {
+    std::process::exit(match real_main() {
+        Ok(code) => code,
+        Err(e) => {
+            eprintln!("rustrush: error: {e}");
+            e.exit_code()
+        }
+    });
+}
+
+fn real_main() -> Result<i32> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match cli::parse(&args)? {
+        Command::Search(a) => search::run(a),
+        Command::Serve(a)  => serve::run(a),
+        Command::Bench(a)  => bench::run(a),
+    }
+}` },
+  serve: { tab:'🌐 serve.rs', crumb:'src › serve.rs', status:'src/serve.rs', lang:'rust', code: String.raw`// src/serve.rs — excerpt (full file in the repo)
+pub struct AppState {
+    pub root: PathBuf,
+    snake: Mutex<HashMap<String, SnakeGame>>,
+    guess: Mutex<HashMap<String, GuessGame>>,
+    reaction: Mutex<HashMap<String, ReactionGame>>,
+}
+
+// Zero-dependency HTTP/1.1 on std::net::TcpListener.
+// Routes (GET, JSON):
+//   /api/health   /api/stats   /api/search   /api/dupes
+//   /api/game/snake/new|state|move?sid=..&dir=..
+//   /api/game/guess/new        /api/game/reaction/new
+fn route(method: &str, target: &str, state: &AppState)
+    -> (u16, &'static str, String)
+{
+    match (method, path) {
+        ("GET", "/") => dashboard(state.root),
+        ("GET", "/api/health") => json_ok(),
+        ("GET", "/api/stats") => stats_json(params, root),
+        ("GET", "/api/game/snake/new") => game_route(...),
+    }
+}` },
+  games: { tab:'🐍 games.rs', crumb:'src › games.rs', status:'src/games.rs', lang:'rust', code: String.raw`// src/games.rs — excerpt: the authoritative Snake step
+pub fn step(&mut self) {
+    if !self.alive || self.won { return; }
+    self.dir = self.pending;
+    let (hx, hy) = *self.body.front().unwrap();
+    let head = (hx + self.dir.0, hy + self.dir.1);
+    let eats = head == self.food;
+
+    if head.0 < 0 || head.0 >= W || head.1 < 0 || head.1 >= H {
+        self.alive = false; return;
+    }
+    // tail tip vacates this tick unless eating
+    let collides = self.body.iter().enumerate()
+        .any(|(i, c)| *c == head && (eats || i + 1 != self.body.len()));
+    if collides { self.alive = false; return; }
+
+    self.body.push_front(head);
+    if eats { self.score += 10; self.spawn_food(); }
+    else { self.body.pop_back(); }
+}` },
+  util: { tab:'🧵 util.rs', crumb:'src › util.rs', status:'src/util.rs', lang:'rust', code: String.raw`// src/util.rs — the parallel executor (generic, scoped threads)
+pub fn parallel_map<T, F, R>(items: &[T], threads: usize, f: F) -> Vec<R>
+where
+    T: Sync,
+    F: Fn(&T) -> R + Sync + Send,
+    R: Send,
+{
+    let next = AtomicUsize::new(0); // dynamic work-stealing
+    std::thread::scope(|scope| {
+        for _ in 0..worker_count {
+            scope.spawn(|| {
+                // borrow items + f; fetch next index; collect
+            });
+        }
+    })
+}` },
+  wasm: { tab:'🌊 lib.rs · WASM', crumb:'wasm-snake › src › lib.rs', status:'wasm-snake/src/lib.rs', lang:'rust', code: String.raw`// wasm-snake/src/lib.rs — the SAME logic, compiled for browsers
+#[no_mangle]
+pub extern "C" fn snake_new(seed_lo: u32, seed_hi: u32) -> u32 { ... }
+
+#[no_mangle]
+pub extern "C" fn snake_move(dir_code: u32) -> u32 { ... }
+
+#[no_mangle]
+pub extern "C" fn sort_u32(ptr: u32, len: u32) -> u32 {
+    let slice = unsafe {
+        std::slice::from_raw_parts_mut(ptr as *mut u32, len as usize)
+    };
+    slice.sort_unstable();
+    let mut h: u32 = 0;
+    for (i, v) in slice.iter().enumerate() {
+        h = h.wrapping_add(v.wrapping_mul(i as u32 + 1));
+    }
+    h
+}` },
+  cargo: { tab:'📦 Cargo.toml', crumb:'Cargo.toml', status:'Cargo.toml', lang:'toml', code: String.raw`[package]
+name = "rustrush"
+version = "1.0.0"
+edition = "2021"
+description = "Parallel code search & codebase analyzer — pure Rust stdlib"
+
+[dependencies]
+# none. zero crates. builds offline, anywhere.
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1` },
+  readme: { tab:'📖 README.md', crumb:'README.md', status:'README.md', lang:'md', code: String.raw`# RustRush 🦀
+
+One zero-dependency Rust binary:
+CLI tool + web server + game server.
+
+    cargo build --release
+    ./target/release/rustrush serve --port 8080
+
+- search   parallel text search (all cores)
+- stats    codebase statistics
+- dupes    duplicate finder by hash
+- bench    1 thread vs all cores
+- serve    this showcase UI + games
+
+Live: https://rust-power-showcase.vercel.app` },
+  index: { tab:'🎨 index.html', crumb:'docs › index.html', status:'docs/index.html', lang:'html', code: String.raw`<canvas id="snakeCv" width="400" height="400"></canvas>
+<script>
+  // The browser only draws — Rust (WebAssembly) decides.
+  wasm.snake_move(dirCode);
+  drawSnake(readState());
+<\/script>` }
+};
+const RX_RUST = /(\/\/[^\n]*|<!--[\s\S]*?-->)|("(?:\\.|[^"\\])*")|\b(fn|let|mut|pub|struct|enum|impl|trait|match|use|mod|for|in|return|where|const|static|type|move|ref|dyn|break)\b|\b(\d[\d_]*)\b|\b([A-Z]\w*)\b|([a-z_]\w*)(?=\()/g;
+const RX_HASH = /(#[^\n]*)|("(?:\\.|[^"\\])*")|\b(fn|let|mut|pub|struct|enum|impl|trait|match|use|mod|for|in|return|where|const|static|type|move|ref|dyn|break)\b|\b(\d[\d_]*)\b|\b([A-Z]\w*)\b|([a-z_]\w*)(?=\()/g;
+function highlight(code, lang) {
+  const rx = new RegExp((lang === 'toml' || lang === 'md' ? RX_HASH : RX_RUST).source, 'g');
+  const escH = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let out = '', last = 0;
+  for (const m of code.matchAll(rx)) {
+    out += escH(code.slice(last, m.index));
+    const cls = m[1] ? 'tk-c' : m[2] ? 'tk-s' : m[3] ? 'tk-k' : m[4] ? 'tk-n' : m[5] ? 'tk-t' : 'tk-f';
+    out += '<span class="' + cls + '">' + escH(m[0]) + '</span>';
+    last = m.index + m[0].length;
+  }
+  return out + escH(code.slice(last));
+}
+let currentFile = 'main';
+function openFile(key, animate = true) {
+  const f = FILES[key];
+  if (!f) return;
+  currentFile = key;
+  document.querySelectorAll('.fileBtn').forEach(b => b.classList.toggle('active', b.dataset.file === key));
+  $('activeTab').textContent = f.tab;
+  $('crumb').textContent = f.crumb;
+  $('statusFile').textContent = f.status;
+  $('statusPos').textContent = 'Ln 1, Col 1';
+  $('editorCodeRaw').textContent = f.code;
+  const lines = f.code.split('\n');
+  $('gutter').innerHTML = lines.map((_, i) => i + 1).join('<br>');
+  $('editorCode').innerHTML = highlight(f.code, f.lang) + '\n<span class="cursorBlink"></span>';
+  if (animate && window.anime && !reduced) {
+    anime({ targets: '#editorCode', opacity: [0.25, 1], translateY: [6, 0], duration: 300, easing: 'easeOutQuad' });
+  }
+}
+document.querySelectorAll('.fileBtn').forEach(b => b.onclick = () => openFile(b.dataset.file));
+openFile('main', false);
+$('editorCode').addEventListener('click', e => {
+  const el = $('editorCode'), r = el.getBoundingClientRect();
+  const cs = getComputedStyle(el);
+  const lh = parseFloat(cs.lineHeight) || 20, fs = parseFloat(cs.fontSize) || 13;
+  const line = Math.max(1, Math.floor((e.clientY - r.top) / lh) + 1);
+  const col = Math.max(1, Math.floor((e.clientX - r.left) / (fs * 0.6)) + 1);
+  $('statusPos').textContent = `Ln ${line}, Col ${col}`;
+});
+$('snakeNew2').onclick = () => snakeNew();
+$('snakeAuto2').onclick = () => $('snakeAuto').click();
+
+/* ---------- simulated terminal ---------- */
+const termOut = $('termOut'), termInput = $('termInput');
+const sleep = ms => new Promise(r => setTimeout(r, reduced ? 0 : ms));
+function termLine(text, cls = '') {
+  const d = document.createElement('div');
+  d.className = 'term-line ' + cls;
+  d.textContent = text;
+  termOut.appendChild(d);
+  termOut.scrollTop = termOut.scrollHeight;
+  return d;
+}
+async function printLines(lines, cls = '') {
+  for (const l of lines) { termLine(l, cls); await sleep(110); }
+}
+async function execCmd(raw) {
+  const cmdline = raw.trim();
+  if (!cmdline) return;
+  termLine('visitor@rustrush:~$ ' + cmdline, 'term-prompt');
+  const parts = cmdline.split(/\s+/), cmd = parts[0].toLowerCase(), arg = parts.slice(1).join(' ');
+  switch (cmd) {
+    case 'help':
+      await printLines([
+        'Available commands:',
+        '  bench            run the 1-thread vs 12-thread benchmark',
+        '  stats            codebase statistics',
+        '  search <term>    search the harness files shown on the left',
+        '  ls               list files        cat <file>   open a file',
+        '  snake / play     start the Rust snake game',
+        '  theme            toggle a warm sunset shift',
+        '  whoami · date · version · clear'
+      ]); break;
+    case 'ls':
+      await printLines([Object.values(FILES).map(f => f.status).join('   ')]); break;
+    case 'cat': {
+      const key = Object.keys(FILES).find(k => k.includes(arg.toLowerCase()) || FILES[k].status.toLowerCase().includes(arg.toLowerCase()));
+      if (key) { openFile(key); await printLines(['opened ' + FILES[key].status + ' in the editor ↑'], 'term-ok'); }
+      else await printLines(['cat: ' + (arg || '(no file)') + ' — try: cat main · cat games · cat wasm'], 'term-err');
+      break;
+    }
+    case 'bench': {
+      const bar = termLine('bench [░░░░░░░░░░] 0%');
+      for (let p = 0; p <= 100; p += 20) { bar.textContent = `bench ${'█'.repeat(p / 10)}${'░'.repeat(10 - p / 10)} ${p}%`; await sleep(130); }
+      await printLines([
+        '600 matches · identical results on 1 and 12 threads',
+        '1 thread: 18.7ms   →   12 threads: 3.6ms   ≈ 5.2×',
+        '(measured with the native binary — details in “Why Rust” below)'
+      ], 'term-ok');
+      break;
+    }
+    case 'stats':
+      await printLines([
+        'src/: 12 files (11 Rust + showcase UI) · 2,882 lines incl. UI',
+        'zero dependencies · one ~809 KB release binary',
+        '0 servers contacted — this page runs in your browser'
+      ]); break;
+    case 'search': {
+      if (!arg) { await printLines(['Usage: search <term>   e.g. search parallel_map'], 'term-err'); break; }
+      const q = arg.toLowerCase(), hits = [];
+      for (const f of Object.values(FILES)) {
+        f.code.split('\n').forEach((ln, i) => { if (ln.toLowerCase().includes(q)) hits.push(`${f.status}:${i + 1}: ${ln.trim().slice(0, 64)}`); });
+      }
+      await printLines(hits.length ? [`${hits.length} match(es) for "${arg}" in the harness files:`, ...hits.slice(0, 6)] : [`no matches for "${arg}" in the shown files (full search: rustrush search)`], hits.length ? 'term-ok' : 'term-err');
+      break;
+    }
+    case 'snake': case 'play': case 'run': case 'game':
+      await printLines(['🦀 Rust engine ready — steer with arrow keys / WASD or the D-pad.', 'The preview pane (→) and the big board below are the same live game.'], 'term-ok');
+      await snakeNew();
+      if (window.anime && !reduced) anime({ targets: '#snakeMini', scale: [0.94, 1], duration: 450, easing: 'easeOutBack(1.6)' });
+      break;
+    case 'theme': {
+      document.body.classList.toggle('alt-theme');
+      await printLines(['theme: ' + (document.body.classList.contains('alt-theme') ? 'sunset shift ON ✓' : 'classic paper ✓')]);
+      break;
+    }
+    case 'whoami': await printLines(['visitor — a guest in the browser, not an SSH user'], 'term-ok'); break;
+    case 'date': await printLines([new Date().toString()]); break;
+    case 'version': await printLines(['rustrush 1.0.0 · rustc 1.100.1 · wasm32-unknown-unknown']); break;
+    case 'clear': termOut.innerHTML = ''; break;
+    default: await printLines([`rustrush: command not found: ${cmd} — try 'help'`], 'term-err');
+  }
+}
+let hist = [], histIdx = -1, draft = '';
+termInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const v = termInput.value;
+    if (v.trim()) { hist.push(v.trim()); histIdx = hist.length; }
+    termInput.value = '';
+    execCmd(v);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (histIdx < 0) draft = termInput.value;
+    histIdx = Math.max(0, histIdx - 1);
+    if (hist[histIdx]) termInput.value = hist[histIdx];
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    histIdx++;
+    if (histIdx >= hist.length) { histIdx = hist.length; termInput.value = draft; }
+    else termInput.value = hist[histIdx];
+  }
+});
+termOut.addEventListener('click', () => termInput.focus());
+$('harnessRun').onclick = async () => {
+  $('harness').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+  termInput.focus();
+  await execCmd('run');
+};
+(async () => {
+  await sleep(600);
+  await printLines([
+    '🦀 RustRush Cloud Harness — simulated shell v1.0',
+    'Workspace: rust-power-showcase · 11 Rust files · engine: WebAssembly in your browser',
+    "Type 'help' and press Enter — try: bench · stats · search parallel_map · cat games"
+  ], 'term-dim');
+})();
+
 /* ---------- Anime.js entrances (guarded) ---------- */
 if (window.anime && !reduced) {
   anime({
-    targets: '.hero h1, .hero p.sub, .hero .card',
+    targets: '.harness, .hero h1, .hero p.sub, .hero .card',
     translateY: [24, 0], opacity: [0, 1],
     duration: 750, delay: anime.stagger(90), easing: 'easeOutExpo'
   });
