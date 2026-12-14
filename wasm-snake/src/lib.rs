@@ -797,6 +797,416 @@ pub extern "C" fn boids_step(dt_ms: f32) -> u32 {
     publish_boids()
 }
 
+// ---------------------------------------------------------------------------
+// Tools lab: JSON validate/pretty/minify, Base64 codec, CSV -> JSON.
+// All parsing is hand-written std-only Rust; JS only copies bytes in/out.
+// ---------------------------------------------------------------------------
+static mut B64_ERR: usize = 0;
+
+const B64_ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+pub fn b64_encode_into(src: &[u8], dst: &mut [u8]) -> usize {
+    let mut written = 0usize;
+    for chunk in src.chunks(3) {
+        let b0 = chunk[0] as u32;
+        let b1 = *chunk.get(1).unwrap_or(&0) as u32;
+        let b2 = *chunk.get(2).unwrap_or(&0) as u32;
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        let idx = [
+            (n >> 18) & 63,
+            (n >> 12) & 63,
+            if chunk.len() > 1 { (n >> 6) & 63 } else { 64 },
+            if chunk.len() > 2 { n & 63 } else { 64 },
+        ];
+        for v in idx {
+            if written >= dst.len() { return written; }
+            dst[written] = if v == 64 { b'=' } else { B64_ALPHABET[v as usize] };
+            written += 1;
+        }
+    }
+    written
+}
+
+fn b64_val(c: u8) -> Option<u32> {
+    match c {
+        b'A'..=b'Z' => Some((c - b'A') as u32),
+        b'a'..=b'z' => Some((c - b'a' + 26) as u32),
+        b'0'..=b'9' => Some((c - b'0' + 52) as u32),
+        b'+' => Some(62),
+        b'/' => Some(63),
+        _ => None,
+    }
+}
+
+pub fn b64_decode_into(src: &[u8], dst: &mut [u8]) -> Result<usize, usize> {
+    let mut written = 0usize;
+    for (ci, chunk) in src.chunks(4).enumerate() {
+        let base = ci * 4;
+        if chunk.len() == 1 {
+            return Err(base);
+        }
+        let mut vals = [0u32; 4];
+        let mut pad = 0usize;
+        for (i, &c) in chunk.iter().enumerate() {
+            if c == b'=' {
+                pad += 1;
+                vals[i] = 0;
+            } else if pad > 0 {
+                return Err(base + i);
+            } else {
+                match b64_val(c) {
+                    Some(v) => vals[i] = v,
+                    None => return Err(base + i),
+                }
+            }
+        }
+        if pad > 2 { return Err(base + 4 - pad); }
+        let n = (vals[0] << 18) | (vals[1] << 12) | (vals[2] << 6) | vals[3];
+        let bytes = [
+            ((n >> 16) & 255) as u8,
+            ((n >> 8) & 255) as u8,
+            (n & 255) as u8,
+        ];
+        let emit = match (chunk.len(), pad) {
+            (2, 0) => 1,
+            (3, 0) => 2,
+            (4, 0) => 3,
+            (4, 1) => 2,
+            (4, 2) => 1,
+            _ => return Err(base),
+        };
+        for &b in &bytes[..emit] {
+            if written >= dst.len() { return Ok(written); }
+            dst[written] = b;
+            written += 1;
+        }
+    }
+    Ok(written)
+}
+
+#[no_mangle]
+pub extern "C" fn b64_error_pos() -> u32 {
+    #[allow(static_mut_refs)]
+    unsafe { B64_ERR as u32 }
+}
+
+#[no_mangle]
+pub extern "C" fn b64_encode(text_len: u32) -> u32 {
+    #[allow(static_mut_refs)]
+    let (src, dst) = unsafe {
+        (
+            std::slice::from_raw_parts(TEXT_BUF.as_ptr(), text_len as usize),
+            std::slice::from_raw_parts_mut(RLE_BUF.as_mut_ptr(), RLE_BUF.len()),
+        )
+    };
+    b64_encode_into(src, dst) as u32
+}
+
+#[no_mangle]
+pub extern "C" fn b64_decode(text_len: u32) -> i32 {
+    #[allow(static_mut_refs)]
+    let (src, dst) = unsafe {
+        (
+            std::slice::from_raw_parts(TEXT_BUF.as_ptr(), text_len as usize),
+            std::slice::from_raw_parts_mut(IMG_BUF.as_mut_ptr(), IMG_BUF.len()),
+        )
+    };
+    match b64_decode_into(src, dst) {
+        Ok(n) => n as i32,
+        Err(p) => {
+            #[allow(static_mut_refs)]
+            unsafe { B64_ERR = p; }
+            -1
+        }
+    }
+}
+
+// ---- JSON -------------------------------------------------------------------
+struct JParser<'a> {
+    b: &'a [u8],
+    i: usize,
+}
+type JResult<T> = Result<T, (usize, String)>;
+
+impl<'a> JParser<'a> {
+    fn ws(&mut self) {
+        while self.i < self.b.len() && matches!(self.b[self.i], b' ' | b'\n' | b'\t' | b'\r') {
+            self.i += 1;
+        }
+    }
+    fn peek(&self) -> Option<u8> {
+        self.b.get(self.i).copied()
+    }
+    fn expect(&mut self, c: u8) -> JResult<()> {
+        if self.peek() == Some(c) {
+            self.i += 1;
+            Ok(())
+        } else {
+            Err((self.i, format!("expected '{}'", c as char)))
+        }
+    }
+    fn string_raw(&mut self, out: &mut String) -> JResult<()> {
+        let start = self.i;
+        if self.peek() != Some(b'"') {
+            return Err((self.i, "expected string".into()));
+        }
+        self.i += 1;
+        while let Some(c) = self.peek() {
+            match c {
+                b'"' => {
+                    self.i += 1;
+                    out.push_str(std::str::from_utf8(&self.b[start..self.i]).unwrap_or(""));
+                    return Ok(());
+                }
+                b'\\' => {
+                    self.i += 1;
+                    match self.peek() {
+                        Some(b'"' | b'\\' | b'/' | b'b' | b'f' | b'n' | b'r' | b't') => self.i += 1,
+                        Some(b'u') => {
+                            self.i += 1;
+                            for _ in 0..4 {
+                                match self.peek() {
+                                    Some(d) if d.is_ascii_hexdigit() => self.i += 1,
+                                    _ => return Err((self.i, "bad \\u escape".into())),
+                                }
+                            }
+                        }
+                        _ => return Err((self.i, "bad escape".into())),
+                    }
+                }
+                0x00..=0x1F => return Err((self.i, "control character in string".into())),
+                _ => self.i += 1,
+            }
+        }
+        Err((start, "unterminated string".into()))
+    }
+    fn number(&mut self, out: &mut String) -> JResult<()> {
+        let start = self.i;
+        if self.peek() == Some(b'-') { self.i += 1; }
+        match self.peek() {
+            Some(b'0') => self.i += 1,
+            Some(b'1'..=b'9') => {
+                while matches!(self.peek(), Some(b'0'..=b'9')) { self.i += 1; }
+            }
+            _ => return Err((self.i, "bad number".into())),
+        }
+        if self.peek() == Some(b'.') {
+            self.i += 1;
+            if !matches!(self.peek(), Some(b'0'..=b'9')) { return Err((self.i, "bad fraction".into())); }
+            while matches!(self.peek(), Some(b'0'..=b'9')) { self.i += 1; }
+        }
+        if matches!(self.peek(), Some(b'e') | Some(b'E')) {
+            self.i += 1;
+            if matches!(self.peek(), Some(b'+') | Some(b'-')) { self.i += 1; }
+            if !matches!(self.peek(), Some(b'0'..=b'9')) { return Err((self.i, "bad exponent".into())); }
+            while matches!(self.peek(), Some(b'0'..=b'9')) { self.i += 1; }
+        }
+        out.push_str(std::str::from_utf8(&self.b[start..self.i]).unwrap_or(""));
+        Ok(())
+    }
+    fn literal(&mut self, lit: &str, out: &mut String) -> JResult<()> {
+        if self.b[self.i..].starts_with(lit.as_bytes()) {
+            self.i += lit.len();
+            out.push_str(lit);
+            Ok(())
+        } else {
+            Err((self.i, format!("expected {lit}")))
+        }
+    }
+    fn indent(&self, out: &mut String, pretty: bool, depth: usize) {
+        if pretty {
+            out.push('\n');
+            out.push_str(&"  ".repeat(depth));
+        }
+    }
+    fn value(&mut self, out: &mut String, pretty: bool, depth: usize) -> JResult<()> {
+        if depth > 200 { return Err((self.i, "nesting too deep".into())); }
+        self.ws();
+        match self.peek() {
+            Some(b'{') => {
+                self.i += 1;
+                out.push('{');
+                self.ws();
+                if self.peek() == Some(b'}') {
+                    self.i += 1;
+                    out.push('}');
+                    return Ok(());
+                }
+                loop {
+                    self.indent(out, pretty, depth + 1);
+                    self.string_raw(out)?;
+                    self.ws();
+                    self.expect(b':')?;
+                    out.push(':');
+                    if pretty { out.push(' '); }
+                    self.value(out, pretty, depth + 1)?;
+                    self.ws();
+                    match self.peek() {
+                        Some(b',') => { self.i += 1; out.push(','); }
+                        Some(b'}') => {
+                            self.i += 1;
+                            self.indent(out, pretty, depth);
+                            out.push('}');
+                            break;
+                        }
+                        _ => return Err((self.i, "expected ',' or '}'".into())),
+                    }
+                }
+                Ok(())
+            }
+            Some(b'[') => {
+                self.i += 1;
+                out.push('[');
+                self.ws();
+                if self.peek() == Some(b']') {
+                    self.i += 1;
+                    out.push(']');
+                    return Ok(());
+                }
+                loop {
+                    self.indent(out, pretty, depth + 1);
+                    self.value(out, pretty, depth + 1)?;
+                    self.ws();
+                    match self.peek() {
+                        Some(b',') => { self.i += 1; out.push(','); }
+                        Some(b']') => {
+                            self.i += 1;
+                            self.indent(out, pretty, depth);
+                            out.push(']');
+                            break;
+                        }
+                        _ => return Err((self.i, "expected ',' or ']'".into())),
+                    }
+                }
+                Ok(())
+            }
+            Some(b'"') => self.string_raw(out),
+            Some(b't') => self.literal("true", out),
+            Some(b'f') => self.literal("false", out),
+            Some(b'n') => self.literal("null", out),
+            Some(b'-') | Some(b'0'..=b'9') => self.number(out),
+            _ => Err((self.i, "unexpected character".into())),
+        }
+    }
+}
+
+pub fn json_transform(text: &str, pretty: bool) -> Result<String, (usize, String)> {
+    let mut p = JParser { b: text.as_bytes(), i: 0 };
+    let mut out = String::new();
+    p.value(&mut out, pretty, 0)?;
+    p.ws();
+    if p.i < p.b.len() {
+        return Err((p.i, "trailing characters after value".into()));
+    }
+    Ok(out)
+}
+
+// ---- CSV -> JSON -------------------------------------------------------------
+pub fn csv_to_json(text: &str) -> Result<String, String> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut rows: Vec<Vec<String>> = Vec::new();
+    let mut row: Vec<String> = Vec::new();
+    let mut field = String::new();
+    let mut in_q = false;
+    let mut i = 0usize;
+    while i < chars.len() {
+        let c = chars[i];
+        if in_q {
+            if c == '"' {
+                if i + 1 < chars.len() && chars[i + 1] == '"' {
+                    field.push('"');
+                    i += 2;
+                } else {
+                    in_q = false;
+                    i += 1;
+                }
+            } else {
+                field.push(c);
+                i += 1;
+            }
+        } else if c == '"' && field.is_empty() {
+            in_q = true;
+            i += 1;
+        } else if c == ',' {
+            row.push(std::mem::take(&mut field));
+            i += 1;
+        } else if c == '\r' {
+            i += 1;
+        } else if c == '\n' {
+            row.push(std::mem::take(&mut field));
+            rows.push(std::mem::take(&mut row));
+            i += 1;
+        } else {
+            field.push(c);
+            i += 1;
+        }
+    }
+    if in_q {
+        return Err("unterminated quoted field".into());
+    }
+    if !field.is_empty() || !row.is_empty() {
+        row.push(field);
+        rows.push(row);
+    }
+    if rows.is_empty() {
+        return Ok("[]".into());
+    }
+    let headers = rows[0].clone();
+    for (idx, h) in headers.iter().enumerate() {
+        if h.is_empty() {
+            return Err(format!("empty header at column {}", idx + 1));
+        }
+        if headers[..idx].contains(h) {
+            return Err(format!("duplicate header '{h}'"));
+        }
+    }
+    let mut objects: Vec<String> = Vec::new();
+    for (ri, r) in rows.iter().enumerate().skip(1) {
+        if r.len() != headers.len() {
+            return Err(format!("record {} has {} fields, expected {}", ri + 1, r.len(), headers.len()));
+        }
+        let entries: Vec<String> = headers.iter().zip(r.iter())
+            .map(|(h, v)| format!("\"{}\": \"{}\"", escape(h), escape(v)))
+            .collect();
+        objects.push(format!("  {{\n    {}\n  }}", entries.join(",\n    ")));
+    }
+    if objects.is_empty() {
+        Ok("[]".into())
+    } else {
+        Ok(format!("[\n{}\n]", objects.join(",\n")))
+    }
+}
+
+fn publish_tool_result(ok: bool, output: &str, error: &str, pos: usize) -> u32 {
+    let payload = if ok {
+        format!("{{\"ok\":true,\"output\":\"{}\"}}", escape(output))
+    } else {
+        format!("{{\"ok\":false,\"error\":\"{}\",\"pos\":{}}}", escape(error), pos)
+    };
+    publish(&payload);
+    payload.len().min(16384) as u32
+}
+
+#[no_mangle]
+pub extern "C" fn json_tool(ptr: u32, len: u32, mode: u32) -> u32 {
+    let bytes = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
+    let text = String::from_utf8_lossy(bytes).into_owned();
+    match json_transform(&text, mode == 0) {
+        Ok(out) => publish_tool_result(true, &out, "", 0),
+        Err((pos, msg)) => publish_tool_result(false, "", &msg, pos),
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn csv_tool(ptr: u32, len: u32) -> u32 {
+    let bytes = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
+    let text = String::from_utf8_lossy(bytes).into_owned();
+    match csv_to_json(&text) {
+        Ok(out) => publish_tool_result(true, &out, "", 0),
+        Err(msg) => publish_tool_result(false, "", &msg, 0),
+    }
+}
+
 fn escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for ch in s.chars() {
@@ -866,6 +1276,37 @@ mod tests {
         }
         let y1 = unsafe { GAME.as_ref().unwrap().pos.1 };
         assert!(y1 > y0 + 0.3, "y {y0} -> {y1}");
+    }
+
+    #[test]
+    fn b64_known_vector_and_roundtrip() {
+        let mut enc = [0u8; 64];
+        let n = b64_encode_into(b"Ferris loves Rust", &mut enc);
+        assert_eq!(&enc[..n], b"RmVycmlzIGxvdmVzIFJ1c3Q=");
+        let mut dec = [0u8; 64];
+        let m = b64_decode_into(&enc[..n], &mut dec).unwrap();
+        assert_eq!(&dec[..m], b"Ferris loves Rust");
+        assert!(b64_decode_into(b"aGVsbG8=", &mut dec).is_ok());
+        assert_eq!(b64_decode_into(b"a!b@", &mut dec), Err(1));
+    }
+
+    #[test]
+    fn json_pretty_minify_and_errors() {
+        assert_eq!(json_transform("{\"a\":1}", true).unwrap(), "{\n  \"a\": 1\n}");
+        assert_eq!(json_transform("{ \"a\" : [1, 2] }", false).unwrap(), "{\"a\":[1,2]}");
+        assert!(json_transform("{\"a\":}", true).is_err());
+        assert!(json_transform("[1,]", true).is_err());
+        assert!(json_transform("{\"a\":1} x", true).is_err());
+    }
+
+    #[test]
+    fn csv_quotes_and_ragged_rows() {
+        let out = csv_to_json("name,note\nAda,\"said \"\"hi\"\"\"\n").unwrap();
+        assert!(out.contains("\"name\": \"Ada\""), "{out}");
+        assert!(out.contains("said \\\"hi\\\""), "{out}");
+        assert!(csv_to_json("a,b\n1\n").is_err());
+        assert!(csv_to_json("a,a\n1,2\n").is_err());
+        assert!(csv_to_json("a,b\n\"open\n").is_err());
     }
 
     #[test]

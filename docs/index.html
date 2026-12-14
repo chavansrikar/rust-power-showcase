@@ -272,6 +272,28 @@
     .card { padding:16px; }
     input[type=range] { min-height:44px; }
   }
+  .coregrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+  .corecard { background:#FFFFFF; border:1px solid var(--line); border-radius:12px; padding:12px 14px; text-decoration:none; color:var(--txt); display:block; }
+  .corecard:hover { border-color:var(--brand); transform:translateY(-2px); }
+  .corecard span { display:block; color:var(--mut); font-size:13px; margin-top:3px; }
+  @media (max-width:900px) {
+    .h-body { min-height:0; grid-template-rows:auto 1fr; }
+    .h-side { height:52px; max-height:52px; min-height:0; align-items:center; padding:4px 8px; }
+    .h-side p { display:none !important; }
+    .fileBtn { align-self:center; }
+  }
+  @media (max-width:640px) {
+    .livebadge { font-size:12px; line-height:1.4; padding:6px 10px; }
+    .h-tabs button { white-space:nowrap; min-height:38px; }
+    .h-crumb { display:none; }
+    #editorCode { font-size:12.5px; }
+    .gutter { font-size:12.5px; }
+    .harness.editing .gutter { display:none; }
+    .editorScroll { max-height:264px; }
+    .coregrid { gap:8px; }
+    .corecard { padding:10px 12px; font-size:13.5px; }
+    .corecard span { font-size:12px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
@@ -315,6 +337,13 @@
         <button class="secondary" onclick="document.getElementById('systems').scrollIntoView({behavior:'smooth'})">🏗️ See how big systems work</button>
       </div>
       <p><span class="chip">🦊 Firefox</span><span class="chip">💬 Discord</span><span class="chip">☁️ Cloudflare</span><span class="chip">🪟 Windows</span><span class="chip">🤖 Android</span><span class="chip">🐧 Linux kernel</span></p>
+      <div class="coregrid">
+        <a class="corecard" href="#code"><b>🖥️ Servers &amp; APIs</b><span>Blazing backends, tiny memory</span></a>
+        <a class="corecard" href="#lab"><b>🎮 Games &amp; sims</b><span>Smooth physics, browser-playable</span></a>
+        <a class="corecard" href="#systems"><b>☁️ Cloud &amp; edge</b><span>See how requests travel</span></a>
+        <a class="corecard" href="#build"><b>🔌 Embedded &amp; OS</b><span>Chips, kernels, devices</span></a>
+      </div>
+      <p class="muted" style="margin-top:8px">👆 That's the core. Click any card — or a tab above — to go deeper, step by step.</p>
     </div>
 
     <div class="card" id="play">
@@ -492,6 +521,7 @@
       <button class="labTab" data-labtab="text" role="tab">🔎 Text Lab</button>
       <button class="labTab" data-labtab="poly" role="tab">🌐 Polyglot Lab</button>
       <button class="labTab" data-labtab="media" role="tab">🎬 Upload &amp; Encode</button>
+      <button class="labTab" data-labtab="tools" role="tab">🧰 Rust Tools</button>
       <button class="labTab" data-labtab="assets" role="tab">🎁 Assets</button>
     </div>
 
@@ -611,6 +641,46 @@
       </div>
       <pre class="code" id="polyCode" style="margin-top:12px"></pre>
       <p class="muted">Rust overflow note: plain <code>*</code> panics in debug — production Rust uses <code>wrapping_mul</code>. JS needs <code>Math.imul</code> (plain <code>*</code> loses precision). Python must mask with <code>&amp; 0xFFFFFFFF</code>.</p>
+    </div>
+
+    <div class="card labpanel" id="lab-tools">
+      <h3>🧰 Rust Tools — real utilities, computed by Rust in your browser</h3>
+      <p>Three everyday developer tools whose logic is compiled Rust (WebAssembly), not JavaScript pretending. Paste, press, compare — nothing leaves this page.</p>
+      <div class="grid" style="grid-template-columns:1fr">
+        <div class="card">
+          <h4 style="margin-top:0">{ } JSON — validate, pretty-print, minify</h4>
+          <textarea id="jsonInput" rows="4" spellcheck="false">{"name":"Ferris","language":"Rust","fast":true,"tags":["wasm","safe"]}</textarea>
+          <div class="row">
+            <button id="jsonPretty">✨ Pretty-print</button>
+            <button class="secondary" id="jsonMinify">↔ Minify</button>
+            <span class="muted" id="jsonStatus">Rust parser ready</span>
+          </div>
+          <pre class="code" id="jsonOut" style="margin-top:10px">(output appears here)</pre>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0">🔐 Base64 — encode / decode</h4>
+          <label>Text (encode) or Base64 (decode)</label>
+          <input type="text" id="b64Input" value="Ferris loves Rust">
+          <div class="row">
+            <button id="b64Enc">Encode ↑</button>
+            <button class="secondary" id="b64Dec">Decode ↓</button>
+            <span class="muted" id="b64Status">standard alphabet, padding included</span>
+          </div>
+          <pre class="code" id="b64Out" style="margin-top:10px">(output appears here)</pre>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0">📊 CSV → JSON — quoted fields handled</h4>
+          <textarea id="csvInput" rows="4" spellcheck="false">name,lang,speed
+Ada,Rust,fast
+Bob,Go,steady
+"Quoted, Inc",C++,careful</textarea>
+          <div class="row">
+            <button id="csvRun">Convert</button>
+            <span class="muted" id="csvStatus">first row = headers, all values stay strings</span>
+          </div>
+          <pre class="code" id="csvOut" style="margin-top:10px">(output appears here)</pre>
+        </div>
+      </div>
     </div>
 
     <div class="card labpanel" id="lab-assets">
@@ -2247,6 +2317,86 @@ $('fnvRun').onclick = async () => {
   }
 };
 
+/* ---------- Rust Tools: JSON / Base64 / CSV (Rust-WASM) ---------- */
+async function writeTextBuf(str) {
+  const bytes = enc.encode(str);
+  const ptr = wasm.text_buf_ptr();
+  new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
+  return bytes.length;
+}
+async function runJsonTool(mode) {
+  try {
+    await loadWasm();
+    const input = $('jsonInput').value.slice(0, 6000);
+    const len = await writeTextBuf(input);
+    wasm.json_tool(wasm.text_buf_ptr(), len, mode);
+    const r = readState();
+    if (r.ok) {
+      $('jsonOut').textContent = r.output;
+      $('jsonStatus').textContent = '✓ valid JSON (' + input.length + ' chars in)';
+      $('jsonStatus').style.color = 'var(--green)';
+      awardXP(15, 'JSON validated by Rust', 'json-first');
+    } else {
+      $('jsonOut').textContent = '';
+      $('jsonStatus').textContent = '✗ ' + r.error + ' at char ' + r.pos;
+      $('jsonStatus').style.color = '#B91C1C';
+    }
+  } catch (e) {
+    $('jsonStatus').textContent = '⚠️ ' + e.message;
+  }
+}
+$('jsonPretty').onclick = () => runJsonTool(0);
+$('jsonMinify').onclick = () => runJsonTool(1);
+$('b64Enc').onclick = async () => {
+  try {
+    await loadWasm();
+    const bytes = enc.encode($('b64Input').value);
+    const tp = wasm.text_buf_ptr();
+    new Uint8Array(wasm.memory.buffer, tp, bytes.length).set(bytes);
+    const outLen = wasm.b64_encode(bytes.length) >>> 0;
+    $('b64Out').textContent = dec.decode(new Uint8Array(wasm.memory.buffer, wasm.rle_buf_ptr(), outLen));
+    $('b64Status').textContent = `✓ ${bytes.length} bytes → ${outLen} chars`;
+    awardXP(15, 'Base64 encoded by Rust', 'b64-first');
+  } catch (e) { $('b64Status').textContent = '⚠️ ' + e.message; }
+};
+$('b64Dec').onclick = async () => {
+  try {
+    await loadWasm();
+    const bytes = enc.encode($('b64Input').value.trim());
+    const tp = wasm.text_buf_ptr();
+    new Uint8Array(wasm.memory.buffer, tp, bytes.length).set(bytes);
+    const outLen = wasm.b64_decode(bytes.length);
+    if (outLen < 0) {
+      $('b64Status').textContent = '✗ invalid Base64 at char ' + wasm.b64_error_pos();
+      $('b64Status').style.color = '#B91C1C';
+      return;
+    }
+    $('b64Status').style.color = '';
+    $('b64Out').textContent = dec.decode(new Uint8Array(wasm.memory.buffer, wasm.img_buf_ptr(), outLen));
+    $('b64Status').textContent = `✓ decoded ${bytes.length} chars → ${outLen} bytes`;
+    awardXP(15, 'Base64 decoded by Rust', 'b64dec-first');
+  } catch (e) { $('b64Status').textContent = '⚠️ ' + e.message; }
+};
+$('csvRun').onclick = async () => {
+  try {
+    await loadWasm();
+    const input = $('csvInput').value.slice(0, 12000);
+    const len = await writeTextBuf(input);
+    wasm.csv_tool(wasm.text_buf_ptr(), len);
+    const r = readState();
+    if (r.ok) {
+      $('csvOut').textContent = r.output;
+      $('csvStatus').textContent = '✓ converted by Rust';
+      $('csvStatus').style.color = 'var(--green)';
+      awardXP(15, 'CSV converted by Rust', 'csv-first');
+    } else {
+      $('csvOut').textContent = '';
+      $('csvStatus').textContent = '✗ ' + r.error;
+      $('csvStatus').style.color = '#B91C1C';
+    }
+  } catch (e) { $('csvStatus').textContent = '⚠️ ' + e.message; }
+};
+
 /* ---------- Anime.js entrances (guarded) ---------- */
 if (window.anime && !reduced) {
   anime({
@@ -2403,7 +2553,7 @@ setTrackWidths();
 addEventListener('resize', setTrackWidths);
 
 /* ---------- tabbed views: header nav switches pages, hash deep-links ---------- */
-const VIEW_MAP = {play:'home', harnessSec:'code', harness:'code', systems:'systems', studio:'studio', lab:'lab', heavy:'heavy', why:'why', build:'learn', docs:'learn'};
+const VIEW_MAP = {play:'home', harnessSec:'code', harness:'code', code:'code', systems:'systems', studio:'studio', lab:'lab', heavy:'heavy', why:'why', build:'learn', docs:'learn'};
 function showView(name, anchorId, push = true) {
   if (!document.getElementById('view-' + name)) name = 'home';
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
