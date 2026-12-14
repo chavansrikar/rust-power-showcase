@@ -742,12 +742,12 @@ fn boids_step_once(h: f32) {
         if neighbours > 0 {
             steer_toward(&mut ax, &mut ay, sx, sy, b.vx, b.vy, 1.8);
             let inv = 1.0 / neighbours as f32;
-            steer_toward(&mut ax, &mut ay, avx * inv, avy * inv, b.vx, b.vy, 1.0);
-            steer_toward(&mut ax, &mut ay, apx * inv - b.x, apy * inv - b.y, b.vx, b.vy, 1.25);
+            steer_toward(&mut ax, &mut ay, avx * inv, avy * inv, b.vx, b.vy, 1.2);
+            steer_toward(&mut ax, &mut ay, apx * inv - b.x, apy * inv - b.y, b.vx, b.vy, 2.2);
         }
         if let Some(rng) = rng_opt.as_deref_mut() {
-            ax += ((rng.below(1000) as f32) / 1000.0 - 0.5) * 7.0;
-            ay += ((rng.below(1000) as f32) / 1000.0 - 0.5) * 7.0;
+            ax += ((rng.below(1000) as f32) / 1000.0 - 0.5) * 3.0;
+            ay += ((rng.below(1000) as f32) / 1000.0 - 0.5) * 3.0;
         }
         // soft boundary steering (quadratic ramp within 12 units)
         let m = 12.0f32;
