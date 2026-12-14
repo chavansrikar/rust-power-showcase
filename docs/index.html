@@ -8,9 +8,12 @@
   :root { color-scheme:dark; --bg:#0a0f1e; --panel:#111a2e; --line:#22305a; --txt:#e8ecf3; --mut:#94a3b8; --rust:#f74c00; --amber:#ffa25e; --safe:#2dd4bf; }
   * { box-sizing:border-box; }
   html { scroll-behavior:smooth; }
-  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--txt); }
+  body { margin:0; font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--txt);
+    background:radial-gradient(1100px 620px at 12% -6%, rgba(247,76,0,.16), transparent 60%),
+               radial-gradient(950px 540px at 92% 8%, rgba(56,189,248,.10), transparent 55%),
+               radial-gradient(800px 500px at 55% 110%, rgba(139,92,246,.08), transparent 60%), var(--bg); }
   section[id], div[id="play"] { scroll-margin-top:76px; }
-  nav.topnav { position:sticky; top:0; z-index:20; display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 14px; background:rgba(10,15,30,.94); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  nav.topnav { position:sticky; top:0; z-index:20; display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 14px; background:rgba(10,15,30,.78); backdrop-filter:blur(14px) saturate(140%); -webkit-backdrop-filter:blur(14px) saturate(140%); border-bottom:1px solid var(--line); }
   nav.topnav a { color:var(--txt); text-decoration:none; background:#1b2440; border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:14px; }
   nav.topnav a:hover { border-color:var(--rust); }
   main { max-width:1120px; margin:0 auto; padding:18px 20px 56px; }
@@ -19,11 +22,12 @@
   .livebadge .dot { animation:blink 1.2s ease-in-out infinite; } @keyframes blink { 50% { opacity:.25; } }
   .hero { display:grid; grid-template-columns:1.05fr .95fr; gap:22px; align-items:start; margin-top:14px; }
   @media (max-width:860px) { .hero { grid-template-columns:1fr; } }
-  h1 { font-size:37px; line-height:1.12; margin:10px 0 8px; }
+  h1 { font-size:clamp(2.1rem,4.6vw,3.3rem); line-height:1.08; letter-spacing:-.02em; margin:10px 0 8px; }
   h1 .rust, .rust { color:var(--rust); }
-  h2 { margin-top:38px; font-size:25px; }
+  h2 { margin-top:38px; font-size:25px; border-left:4px solid var(--rust); padding-left:12px; }
   p.sub { color:var(--mut); font-size:16px; line-height:1.6; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 20px; transition:border-color .15s ease, transform .15s ease; }
+  .card { background:linear-gradient(160deg,#141e38,#0d1526); border:1px solid var(--line); border-radius:16px; padding:18px 20px; transition:border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
+  .card:hover { box-shadow:0 14px 36px rgba(0,0,0,.35), 0 0 22px rgba(247,76,0,.08); }
   .card:hover { border-color:#31477f; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin:12px 0; }
   .grid .card { margin:0; }
@@ -51,7 +55,12 @@
   .adhead { font-size:24px; font-weight:800; line-height:1.3; }
   .adhead .hl { color:var(--rust); }
   /* ASCII studio */
-  #asciiStage { font-size:16px; min-height:230px; cursor:pointer; transition:transform .18s ease-out; }
+  #asciiStage { font-size:16px; min-height:230px; cursor:pointer; transition:transform .18s ease-out; overflow:hidden; white-space:pre; width:100%; }
+  .mono { font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; }
+  .hero3d { position:relative; margin:18px 0 4px; padding:0; overflow:hidden; border-radius:16px; }
+  .hero3d canvas { display:block; width:100%; height:210px; touch-action:none; cursor:grab; }
+  .hero3d canvas:active { cursor:grabbing; }
+  .hero3d .cap { position:absolute; left:14px; bottom:12px; pointer-events:none; background:rgba(7,11,24,.72); border:1px solid var(--line); color:#ffd9a8; border-radius:999px; padding:4px 12px; font-size:12px; }
   #asciiStage.hop { transform:translateY(-16px); }
   .sceneBtn.active, .filterChip.active, .labTab.active { background:var(--rust); color:#fff; }
   .swatch { width:34px; height:34px; border-radius:50%; padding:0; border:3px solid transparent; }
@@ -80,6 +89,10 @@
     html { scroll-behavior:auto; }
   }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
 </head>
 <body>
 <nav class="topnav" aria-label="Sections">
@@ -117,6 +130,11 @@
       </div>
       <p class="muted">Keys: arrows / WASD. The browser only <i>draws</i> — movement, collisions, the reversing-guard, food and score are computed by Rust (<code>wasm-snake/src/lib.rs</code>).</p>
     </div>
+  </div>
+
+  <div class="card hero3d" id="orbit">
+    <canvas id="bg3d" aria-label="Interactive Three.js 3D wireframe shape with particles. Drag to rotate."></canvas>
+    <span class="cap mono">🌀 Three.js orbit — drag to spin it · pauses when off-screen</span>
   </div>
 
   <!-- ============ AD: REAL-LIFE HEAVY JOBS ============ -->
@@ -303,6 +321,7 @@ cargo test                                               # 42 tests + 5 WASM-cra
     </div>
   </section>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -440,32 +459,47 @@ $('heroBanner').textContent = BANNER;
 let studioScene = 'walk', studioPlaying = !reduced, studioTick = 0, studioTimer = null, waveClicks = 0;
 let demoSnake = null, demoFood = [28, 4], demoDir = 0;
 const DEMO_DIRS = [[1,0],[0,1],[-1,0],[0,-1]];
+function stageCols() {
+  const st = $('asciiStage');
+  const fs = parseFloat(getComputedStyle(st).fontSize) || 16;
+  const w = st.clientWidth || 900;
+  return Math.max(24, Math.min(120, Math.floor((w - 24) / (fs * 0.6))));
+}
 function renderWalk() {
-  const cyc = 44, pos = studioTick % (cyc * 2), off = pos < cyc ? pos : (cyc * 2 - pos);
   const frame = (Math.floor(studioTick / 4) % 2 === 0 ? CRAB_A : CRAB_B).split('\n');
+  const frameW = Math.max(...frame.map(l => l.length));
+  const maxOff = Math.max(0, stageCols() - frameW);
+  const span = maxOff * 2;
+  const pos = span ? studioTick % span : 0;
+  const off = pos <= maxOff ? pos : span - pos;
   return frame.map(l => ' '.repeat(off) + l).join('\n');
 }
 function renderBanner() {
-  const under = Array.from({length: 76}, (_, i) => ((i + studioTick) % 6 < 3 ? '~' : '·')).join('');
+  const under = Array.from({length: stageCols()}, (_, i) => ((i + studioTick) % 6 < 3 ? '~' : '·')).join('');
   const crab = (Math.floor(studioTick / 6) % 2 === 0 ? CRAB_A : CRAB_B).split('\n').slice(0, 5).join('\n');
   const off = ' '.repeat(4 + Math.round(3 * Math.sin(studioTick * 0.15)));
   return off + BANNER.split('\n').join('\n' + off) + '\n' + off + under + '\n\n' + crab;
 }
 function renderWave() {
-  const rows = 7, cols = 76, lines = [];
+  const fs = parseFloat(getComputedStyle($('asciiStage')).fontSize) || 16;
+  const cols = stageCols();
+  const rows = Math.max(8, Math.min(16, Math.floor(230 / (fs * 1.1))));
+  const lines = [];
   for (let r = 0; r < rows; r++) {
     let line = '';
     for (let c = 0; c < cols; c++) {
-      const y1 = Math.round(3 + 2.4 * Math.sin(c * 0.22 - studioTick * 0.18));
-      const y2 = Math.round(3 + 2.4 * Math.sin(c * 0.22 - studioTick * 0.18 + 1.3));
-      line += r === y1 ? '~' : r === y2 ? '.' : ' ';
+      const ySurf = rows * 0.42
+        + Math.sin(c * 0.11 + studioTick * 0.16) * rows * 0.16
+        + Math.sin(c * 0.031 - studioTick * 0.07) * rows * 0.10;
+      const d = r - ySurf;
+      line += d < -0.5 ? ' ' : d < 0.5 ? '~' : d < 2 ? '█' : d < 5 ? '▓' : d < 9 ? '▒' : '░';
     }
     lines.push(line);
   }
   return lines.join('\n');
 }
 function renderDemoSnake() {
-  const W = 38, H = 12;
+  const W = Math.max(24, Math.min(56, stageCols())), H = 12;
   if (!demoSnake) demoSnake = [[8,6],[7,6],[6,6],[5,6]];
   let head = demoSnake[0].slice();
   let dir = DEMO_DIRS[demoDir];
@@ -479,6 +513,9 @@ function renderDemoSnake() {
   if (nh[0] === demoFood[0] && nh[1] === demoFood[1]) {
     demoFood = [4 + (studioTick * 7) % 30, 2 + (studioTick * 5) % 8];
   } else demoSnake.pop();
+  demoSnake = demoSnake.filter(s => s[0] >= 0 && s[0] < W && s[1] >= 0 && s[1] < H);
+  if (!demoSnake.length) demoSnake = [[8,6],[7,6],[6,6]];
+  demoFood = [Math.min(demoFood[0], W - 1), Math.min(demoFood[1], H - 1)];
   const grid = Array.from({length: H}, () => Array(W).fill(' '));
   grid[demoFood[1]][demoFood[0]] = '*';
   demoSnake.forEach((s, i) => { grid[s[1]][s[0]] = i === 0 ? '@' : 'o'; });
@@ -491,17 +528,22 @@ function renderStudio() {
     studioScene === 'banner' ? renderBanner() :
     studioScene === 'wave' ? renderWave() : renderDemoSnake();
 }
+let studioRaf = null, studioLast = 0, studioAcc = 0;
 function studioInterval() {
-  if (studioTimer) clearInterval(studioTimer);
-  studioTimer = null;
-  if (!studioPlaying) return;
-  const speed = parseInt($('speedRange').value, 10);
-  studioTimer = setInterval(() => { studioTick++; renderStudio(); }, 340 - speed * 30);
+  if (studioPlaying && !studioRaf) {
+    studioLast = performance.now(); studioAcc = 0;
+    const loop = (ts) => {
+      if (!studioPlaying) { studioRaf = null; return; }
+      const dt = Math.min(100, ts - studioLast); studioLast = ts; studioAcc += dt;
+      const speed = parseInt($('speedRange').value, 10);
+      if (studioAcc >= 340 - speed * 30) { studioAcc = 0; studioTick++; renderStudio(); }
+      studioRaf = requestAnimationFrame(loop);
+    };
+    studioRaf = requestAnimationFrame(loop);
+  } else if (!studioPlaying && studioRaf) {
+    cancelAnimationFrame(studioRaf); studioRaf = null;
+  }
 }
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (studioTimer) { clearInterval(studioTimer); studioTimer = null; } }
-  else if (studioPlaying && !studioTimer) studioInterval();
-});
 document.querySelectorAll('.sceneBtn').forEach(b => b.onclick = () => {
   document.querySelectorAll('.sceneBtn').forEach(x => x.classList.toggle('active', x === b));
   studioScene = b.dataset.scene; studioTick = 0; renderStudio();
@@ -520,9 +562,19 @@ $('studioPlay').onclick = () => {
 $('asciiStage').onclick = () => {
   waveClicks++;
   $('waveCount').textContent = `Ferris waves 👋 ×${waveClicks} — click again!`;
-  const st = $('asciiStage');
-  st.classList.add('hop');
-  setTimeout(() => st.classList.remove('hop'), 320);
+  if (window.anime) {
+    anime({
+      targets: '#asciiStage',
+      keyframes: [
+        { translateY: -16, duration: 120, easing: 'easeOutQuad' },
+        { translateY: 0, duration: 420, easing: 'easeOutBounce' }
+      ]
+    });
+  } else {
+    const st = $('asciiStage');
+    st.classList.add('hop');
+    setTimeout(() => st.classList.remove('hop'), 320);
+  }
 };
 if (reduced) $('studioPlay').textContent = '▶️ Play';
 renderStudio(); studioInterval();
@@ -735,8 +787,93 @@ $('analyzeBtn').onclick = async () => {
   }
 };
 
+/* ---------- Anime.js entrances (guarded: page works without CDN) ---------- */
+if (window.anime && !reduced) {
+  anime({
+    targets: '.hero h1, .hero p.sub, .hero .card',
+    translateY: [24, 0], opacity: [0, 1],
+    duration: 750, delay: anime.stagger(90), easing: 'easeOutExpo'
+  });
+  const revealIO = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting) {
+        anime({ targets: en.target, translateY: [22, 0], opacity: [0, 1], duration: 650, easing: 'easeOutQuad' });
+        revealIO.unobserve(en.target);
+      }
+    });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('section .card, section h2, .hero3d').forEach(el => revealIO.observe(el));
+}
+
 /* ---------- boot ---------- */
 snakeNew();
+</script>
+<script type="module">
+import * as THREE from 'three';
+const canvas = document.getElementById('bg3d');
+if (canvas) {
+  const reduced3d = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 2, 0.1, 100);
+  camera.position.z = 5.2;
+  const group = new THREE.Group();
+  scene.add(group);
+  group.add(new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.35, 1),
+    new THREE.MeshBasicMaterial({ color: 0xf97316, wireframe: true, transparent: true, opacity: 0.75 })
+  ));
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(2.05, 0.014, 8, 90),
+    new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.85 })
+  );
+  ring.rotation.x = Math.PI / 2.4;
+  group.add(ring);
+  let seed = 12345;
+  const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  const N = 420, pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const th = rnd() * Math.PI * 2, ph = Math.acos(2 * rnd() - 1), r = 1.85 + rnd() * 0.75;
+    pos[i*3]   = r * Math.sin(ph) * Math.cos(th);
+    pos[i*3+1] = r * Math.sin(ph) * Math.sin(th);
+    pos[i*3+2] = r * Math.cos(ph);
+  }
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  group.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: 0x14b8a6, size: 0.045, transparent: true, opacity: 0.85, depthWrite: false })));
+  let drag = false, px = 0, py = 0, vx = 0, vy = 0, visible = true, raf = null;
+  canvas.addEventListener('pointerdown', e => { drag = true; px = e.clientX; py = e.clientY; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY;
+    vy = dx * 0.005; vx = dy * 0.005;
+    group.rotation.y += vy; group.rotation.x += vx;
+  });
+  window.addEventListener('pointerup', () => { drag = false; });
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
+  window.addEventListener('resize', resize);
+  resize();
+  function tick() {
+    if (!visible) { raf = null; return; }
+    if (!drag) { group.rotation.y += 0.0035 + vy; group.rotation.x += vx; vx *= 0.93; vy *= 0.93; }
+    renderer.render(scene, camera);
+    raf = requestAnimationFrame(tick);
+  }
+  new IntersectionObserver(entries => {
+    visible = entries[0].isIntersecting;
+    if (visible && !reduced3d && !raf) raf = requestAnimationFrame(tick);
+    else if (!visible && raf) { cancelAnimationFrame(raf); raf = null; }
+  }).observe(canvas);
+  if (reduced3d) renderer.render(scene, camera);
+  else raf = requestAnimationFrame(tick);
+}
 </script>
 </body>
 </html>
