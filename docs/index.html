@@ -305,6 +305,14 @@
     .hero > #play { order:3; }
     .hero #heroBanner { display:none; }
   }
+  @media (max-width:780px) {
+    .sysmode { display:flex; gap:8px; }
+    .sysmode button { flex:1 1 0; min-height:44px; }
+    #cloudLayers { display:flex; flex-direction:row; flex-wrap:nowrap; overflow-x:auto; gap:8px; padding-bottom:6px; scrollbar-width:none; }
+    #cloudLayers::-webkit-scrollbar { display:none; }
+    .layerBtn { flex:0 0 auto; width:auto; margin:0; padding:10px 14px; white-space:nowrap; min-height:44px; }
+    .layerBtn small { display:none; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
@@ -450,7 +458,7 @@
 <!-- ============ HOW BIG SYSTEMS WORK ============ -->
   <section id="systems">
     <h2>🏗️ How advanced systems actually work</h2>
-    <p class="sub">Tap a button in an app. Your request travels through several computers. Click each floor to see what it does. Each floor says where Rust fits — and where it does not. 🍽️ Think of a restaurant: you are the diner. The CDN is the counter. The load balancer is the host. The servers are the kitchen. The database is the pantry.</p>
+    <p class="sub">Tap a button in an app. Your request travels through several computers. Click each floor to see what it does — and where Rust fits.</p>
     <div class="sysmode">
       <button class="sysBtn active" data-sysmode="cloud">☁️ Cloud journey (AWS / Azure style)</button>
       <button class="sysBtn secondary" data-sysmode="llm">🤖 How an LLM works</button>
@@ -465,7 +473,7 @@
           <button class="layerBtn" data-cloud="3">🖥️ 4 · App servers<small>your app's logic runs here</small></button>
           <button class="layerBtn" data-cloud="4">🗄️ 5 · Database<small>accounts, orders, messages</small></button>
         </div>
-        <div>
+        <div id="cloudDetail">
           <h3 id="cloudTitle">📱 Your app / browser</h3>
           <p id="cloudDesc"></p>
           <span class="rustbadge" id="cloudRust"></span>
@@ -946,7 +954,15 @@ function renderCloud(i) {
   $('cloudDesc').textContent = CLOUD[i].desc;
   $('cloudRust').textContent = CLOUD[i].rust;
 }
-document.querySelectorAll('.layerBtn').forEach(b => b.onclick = () => { renderCloud(parseInt(b.dataset.cloud, 10)); complete('systems'); awardXP(10, 'Systems explorer', 'systems-first'); });
+document.querySelectorAll('.layerBtn').forEach(b => b.onclick = () => {
+  renderCloud(parseInt(b.dataset.cloud, 10));
+  complete('systems');
+  awardXP(10, 'Systems explorer', 'systems-first');
+  if (window.matchMedia('(max-width: 780px)').matches) {
+    const d = $('cloudDetail');
+    if (d) d.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+  }
+});
 renderCloud(0);
 
 /* ---------- Systems explorer: LLM ---------- */
