@@ -241,6 +241,37 @@
   canvas, video { max-width:100%; }
   #snakeCv, #snakeMini { touch-action:none; }
   .polyChip.active { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; border-color:transparent; }
+  /* ===== Mobile-first engineering pass (375px budget) ===== */
+  @media (max-width:900px) {
+    .h-body { min-height:0; }
+    .h-side { align-items:flex-start; }
+    .fileBtn { align-self:flex-start; height:auto; min-height:44px; }
+  }
+  @media (max-width:640px) {
+    nav.topnav { height:52px; box-sizing:border-box; }
+    .tourpath { flex-direction:row; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-bottom:4px; }
+    .tourpath::-webkit-scrollbar { display:none; }
+    .tourstep { flex:0 0 auto; min-height:40px; display:inline-flex; align-items:center; white-space:nowrap; }
+    .tourarrow { flex:0 0 auto; transform:none; }
+    #tourCount { margin-left:0 !important; flex:0 0 auto; white-space:nowrap; }
+    .xphud { flex:0 0 auto; justify-content:flex-start; white-space:nowrap; }
+    .xptrack { width:56px; flex:0 0 56px; }
+    #xpText, #xpLevel { white-space:nowrap; }
+    .h-tabs { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .h-tabs::-webkit-scrollbar { display:none; }
+    .h-tabs button { white-space:nowrap; min-height:38px; flex:0 0 auto; }
+    .h-crumb { display:none; }
+    .h-tab { flex:0 0 auto; }
+    #editorCode { font-size:12.5px; }
+    .gutter { font-size:12.5px; padding:12px 7px 12px 10px; }
+    .harness.editing .gutter { display:none; }
+    .h-statusbar { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; white-space:nowrap; }
+    .labtabs { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-bottom:4px; }
+    .labtabs::-webkit-scrollbar { display:none; }
+    .labTab { flex:0 0 auto; }
+    .card { padding:16px; }
+    input[type=range] { min-height:44px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
