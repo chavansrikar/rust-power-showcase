@@ -53,23 +53,48 @@ const H: i32 = 20;
 
 #[derive(Debug)]
 struct Engine {
-    body: VecDeque<(i32, i32)>,
-    dir: (i32, i32),
-    pending: (i32, i32),
-    food: (i32, i32),
+    pos: (f32, f32),
+    angle: f32,
+    target: f32,
+    speed: f32,
+    trail: VecDeque<(f32, f32)>, // newest first, spaced ~0.08 apart
+    length: f32,
+    pending: f32,
+    food: (f32, f32),
     score: u32,
     alive: bool,
     won: bool,
     rng: Rng,
 }
 
+fn wrap_angle(a: f32) -> f32 {
+    let mut a = a % (2.0 * std::f32::consts::PI);
+    if a > std::f32::consts::PI { a -= 2.0 * std::f32::consts::PI; }
+    if a < -std::f32::consts::PI { a += 2.0 * std::f32::consts::PI; }
+    a
+}
+
+fn dist(a: (f32, f32), b: (f32, f32)) -> f32 {
+    let dx = a.0 - b.0;
+    let dy = a.1 - b.1;
+    (dx * dx + dy * dy).sqrt()
+}
+
 impl Engine {
     fn new(rng: Rng) -> Self {
+        let mut trail = VecDeque::new();
+        for i in 0..30 {
+            trail.push_back((9.5 - i as f32 * 0.08, 10.0));
+        }
         let mut e = Engine {
-            body: VecDeque::from([(9, 10), (8, 10), (7, 10)]),
-            dir: (1, 0),
-            pending: (1, 0),
-            food: (0, 0),
+            pos: (9.5, 10.0),
+            angle: 0.0,
+            target: 0.0,
+            speed: 6.0,
+            trail,
+            length: 2.2,
+            pending: 0.0,
+            food: (15.0, 10.0),
             score: 0,
             alive: true,
             won: false,
@@ -80,90 +105,146 @@ impl Engine {
     }
 
     fn spawn_food(&mut self) {
-        let empty: Vec<(i32, i32)> = (0..W)
-            .flat_map(|x| (0..H).map(move |y| (x, y)))
-            .filter(|c| !self.body.contains(c))
-            .collect();
-        if empty.is_empty() {
-            self.won = true;
-            return;
+        for _ in 0..32 {
+            let x = 1.0 + (self.rng.below(1800) as f32) / 100.0;
+            let y = 1.0 + (self.rng.below(1800) as f32) / 100.0;
+            let cand = (x, y);
+            if self.trail.iter().all(|p| dist(cand, *p) >= 1.0) {
+                self.food = cand;
+                return;
+            }
         }
-        let idx = self.rng.below(empty.len() as u64) as usize;
-        self.food = empty[idx];
+        // Fallback: first integer cell far from the trail.
+        for ix in 1..19 {
+            for iy in 1..19 {
+                let cand = (ix as f32 + 0.5, iy as f32 + 0.5);
+                if self.trail.iter().all(|p| dist(cand, *p) >= 1.0) {
+                    self.food = cand;
+                    self.won = false;
+                    return;
+                }
+            }
+        }
+        self.won = true;
     }
 
     fn set_dir_code(&mut self, code: u32) {
-        let next = match code {
-            1 => (0, -1),
-            2 => (0, 1),
-            3 => (-1, 0),
-            4 => (1, 0),
+        let cand = match code {
+            1 => -std::f32::consts::FRAC_PI_2,
+            2 => std::f32::consts::FRAC_PI_2,
+            3 => std::f32::consts::PI,
+            4 => 0.0,
             _ => return,
         };
-        if self.body.len() > 1 && next == (-self.dir.0, -self.dir.1) {
+        // Reject near-reversals (dot product with current heading < -0.8).
+        if wrap_angle(cand - self.angle).abs() > 2.5 {
             return;
         }
-        self.pending = next;
+        self.target = cand;
     }
 
-    fn step(&mut self) {
-        if !self.alive || self.won {
-            return;
+    fn trim_trail(&mut self) {
+        let limit = self.length + 1.5;
+        let mut cum = 0.0f32;
+        let mut prev = self.pos;
+        let mut keep = self.trail.len();
+        for (i, p) in self.trail.iter().enumerate() {
+            cum += dist(prev, *p);
+            prev = *p;
+            if cum > limit { keep = i + 1; break; }
         }
-        self.dir = self.pending;
-        let (hx, hy) = *self.body.front().unwrap();
-        let head = (hx + self.dir.0, hy + self.dir.1);
-        let eats = head == self.food;
-        if head.0 < 0 || head.0 >= W || head.1 < 0 || head.1 >= H {
-            self.alive = false;
-            return;
+        while self.trail.len() > keep { self.trail.pop_back(); }
+    }
+
+    fn hit_self(&self) -> bool {
+        let mut cum = 0.0f32;
+        let mut prev = self.pos;
+        for p in self.trail.iter() {
+            cum += dist(prev, *p);
+            prev = *p;
+            if cum > 1.65 && dist(self.pos, *p) < 0.62 { return true; }
         }
-        let collides = self
-            .body
-            .iter()
-            .enumerate()
-            .any(|(i, c)| *c == head && (eats || i + 1 != self.body.len()));
-        if collides {
-            self.alive = false;
-            return;
-        }
-        self.body.push_front(head);
-        if eats {
-            self.score += 10;
-            if self.body.len() as i32 == W * H {
-                self.won = true;
-            } else {
+        false
+    }
+
+    fn step_dt(&mut self, dt_ms: f32) {
+        if !self.alive || self.won { return; }
+        let dt = (dt_ms / 1000.0).min(0.05);
+        if dt <= 0.0 { return; }
+        let n = ((dt / 0.008).ceil() as u32).max(1);
+        let h = dt / n as f32;
+        for _ in 0..n {
+            if !self.alive { break; }
+            let d = wrap_angle(self.target - self.angle);
+            self.angle += d * (1.0 - (-12.0 * h).exp());
+            self.pos.0 += self.angle.cos() * self.speed * h;
+            self.pos.1 += self.angle.sin() * self.speed * h;
+            if let Some(front) = self.trail.front() {
+                if dist(self.pos, *front) >= 0.08 { self.trail.push_front(self.pos); }
+            }
+            let g = self.pending.min(3.0 * h);
+            self.pending -= g;
+            self.length += g;
+            self.trim_trail();
+            if dist(self.pos, self.food) < 0.75 {
+                self.score += 10;
+                self.pending += 0.9;
+                self.speed = (self.speed + 0.12).min(12.0);
                 self.spawn_food();
             }
-        } else {
-            self.body.pop_back();
+            if self.pos.0 < 0.35 || self.pos.0 > 19.65 || self.pos.1 < 0.35 || self.pos.1 > 19.65 {
+                self.alive = false;
+                break;
+            }
+            if self.hit_self() { self.alive = false; break; }
         }
+    }
+
+    fn sample_body(&self) -> Vec<(f32, f32)> {
+        let mut out = Vec::new();
+        let mut cum = 0.0f32;
+        let mut next_at = 0.0f32;
+        let mut prev = self.pos;
+        out.push(self.pos);
+        next_at += 0.55;
+        for p in self.trail.iter() {
+            let seg = dist(prev, *p);
+            while cum + seg >= next_at && next_at <= self.length {
+                let t = if seg > 0.0 { (next_at - cum) / seg } else { 0.0 };
+                out.push((prev.0 + (p.0 - prev.0) * t, prev.1 + (p.1 - prev.1) * t));
+                next_at += 0.55;
+            }
+            cum += seg;
+            prev = *p;
+            if cum >= self.length + 0.55 { break; }
+        }
+        out
     }
 
     fn dir_name(&self) -> &'static str {
-        match self.dir {
-            (0, -1) => "up",
-            (0, 1) => "down",
-            (-1, 0) => "left",
-            _ => "right",
-        }
+        let a = wrap_angle(self.angle);
+        let h = std::f32::consts::FRAC_PI_2;
+        if a.abs() < h / 2.0 { "right" }
+        else if a > h / 2.0 && a < 3.0 * h / 2.0 { "down" }
+        else if a < -h / 2.0 && a > -3.0 * h / 2.0 { "up" }
+        else { "left" }
     }
 
     fn to_json(&self) -> String {
-        let cells: Vec<String> = self
-            .body
+        let cells: Vec<String> = self.sample_body()
             .iter()
-            .map(|&(x, y)| format!("[{x},{y}]"))
+            .map(|(x, y)| format!("[{x:.2},{y:.2}]"))
             .collect();
         format!(
-            "{{\"snake\":[{}],\"food\":[{},{}],\"dir\":\"{}\",\"score\":{},\"alive\":{},\"won\":{},\"width\":{W},\"height\":{H}}}",
+            "{{\"snake\":[{}],\"food\":[{:.2},{:.2}],\"dir\":\"{}\",\"score\":{},\"alive\":{},\"won\":{},\"width\":{W},\"height\":{H},\"speed\":{:.1}}}",
             cells.join(","),
             self.food.0,
             self.food.1,
             self.dir_name(),
             self.score,
             self.alive,
-            self.won
+            self.won,
+            self.speed
         )
     }
 }
@@ -236,11 +317,20 @@ pub extern "C" fn snake_move(dir_code: u32) -> u32 {
     #[allow(static_mut_refs)]
     unsafe {
         match GAME.as_mut() {
-            Some(g) => {
-                g.set_dir_code(dir_code);
-                g.step();
-            }
+            Some(g) => g.set_dir_code(dir_code),
             None => GAME = Some(Engine::new(Rng::new(1))),
+        }
+    }
+    publish_game()
+}
+
+/// Advance the simulation by dt milliseconds (continuous steering).
+#[no_mangle]
+pub extern "C" fn snake_step(dt_ms: f32) -> u32 {
+    #[allow(static_mut_refs)]
+    unsafe {
+        if let Some(g) = GAME.as_mut() {
+            g.step_dt(dt_ms);
         }
     }
     publish_game()
@@ -518,6 +608,22 @@ pub extern "C" fn rle_decode(enc_len: u32) -> u32 {
     rle_decode_into(src, dst) as u32
 }
 
+/// FNV-1a 32-bit — the polyglot lab's shared algorithm.
+pub fn fnv1a32(data: &[u8]) -> u32 {
+    let mut h: u32 = 2166136261;
+    for &b in data {
+        h ^= b as u32;
+        h = h.wrapping_mul(16777619);
+    }
+    h
+}
+
+#[no_mangle]
+pub extern "C" fn fnv1a32_buf(ptr: u32, len: u32) -> u32 {
+    let slice = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
+    fnv1a32(slice)
+}
+
 fn escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for ch in s.chars() {
@@ -536,20 +642,36 @@ mod tests {
     use super::*;
 
     #[test]
-    fn engine_moves_and_eats() {
+    fn engine_moves_continuously() {
         let mut e = Engine::new(Rng::new(7));
-        let head = *e.body.front().unwrap();
-        e.food = (head.0 + 1, head.1);
-        e.step();
+        e.food = (1.0, 1.0);
+        e.step_dt(100.0);
+        assert!(e.pos.0 > 9.5 && e.pos.0 < 10.5, "pos={:?}", e.pos);
+        assert!(e.sample_body().len() >= 3);
+    }
+
+    #[test]
+    fn engine_eats_and_grows() {
+        let mut e = Engine::new(Rng::new(7));
+        e.food = (e.pos.0 + 0.8, e.pos.1);
+        e.step_dt(250.0);
         assert_eq!(e.score, 10);
-        assert_eq!(e.body.len(), 4);
+        assert!(e.pending + e.length > 2.2);
     }
 
     #[test]
     fn engine_reversal_ignored() {
         let mut e = Engine::new(Rng::new(7));
-        e.set_dir_code(3); // left, opposite of rightward travel
-        assert_eq!(e.pending, (1, 0));
+        e.set_dir_code(3); // left = reversal of rightward travel
+        assert_eq!(e.target, 0.0);
+        e.set_dir_code(2); // down is fine
+        assert!(e.target > 1.0);
+    }
+
+    #[test]
+    fn fnv1a32_known_vectors() {
+        assert_eq!(fnv1a32(b""), 2166136261);
+        assert_eq!(fnv1a32(b"Ferris loves Rust"), 1574676245);
     }
 
     #[test]

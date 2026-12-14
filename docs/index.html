@@ -115,8 +115,8 @@
   .pnode { background:#FFFFFF; border:1px solid var(--line); border-radius:12px; padding:10px 14px; font-weight:700; font-size:14px; text-align:center; }
   .pnode small { display:block; font-weight:400; color:var(--mut); font-size:12px; }
   .ptrack { position:relative; flex:1 1 56px; min-width:44px; height:3px; background:#F0D9BE; margin:0 8px; border-radius:2px; }
-  .pdot { position:absolute; top:-4px; width:11px; height:11px; border-radius:50%; background:var(--brand); animation:travel 2.6s linear infinite; }
-  @keyframes travel { 0% { left:0; opacity:0; } 12% { opacity:1; } 88% { opacity:1; } 100% { left:calc(100% - 11px); opacity:0; } }
+  .pdot { position:absolute; left:0; top:-4px; width:11px; height:11px; border-radius:50%; background:var(--brand); animation:travel 2.6s linear infinite; will-change:transform; }
+  @keyframes travel { 0% { transform:translateX(0); opacity:0; } 12% { opacity:1; } 88% { opacity:1; } 100% { transform:translateX(var(--tw,60px)); opacity:0; } }
   .story p { font-size:16.5px; line-height:1.75; color:#4A3A2E; }
   /* Assets */
   .assetgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; }
@@ -234,6 +234,10 @@
   input[type=range]:hover::-webkit-slider-thumb { transform:scale(1.25); }
   @media (hover:none) { #cursorRing { display:none; } }
   @media (max-width:640px) { .xphud { justify-content:center; } }
+  section { content-visibility:auto; contain-intrinsic-size:auto 700px; }
+  canvas, video { max-width:100%; }
+  #snakeCv, #snakeMini { touch-action:none; }
+  .polyChip.active { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; border-color:transparent; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
@@ -284,6 +288,11 @@
           <button class="fileBtn" data-file="cargo">📦 Cargo.toml</button>
           <button class="fileBtn" data-file="readme">📖 README.md</button>
           <button class="fileBtn" data-file="index">🎨 index.html</button>
+          <h4 style="margin-top:14px">Same hash · 5 languages</h4>
+          <button class="fileBtn" data-file="fnvpy">🐍 fnv.py</button>
+          <button class="fileBtn" data-file="fnvjs">🌐 fnv.js</button>
+          <button class="fileBtn" data-file="fnvgo">🐹 fnv.go</button>
+          <button class="fileBtn" data-file="fnvcpp">💻 fnv.cpp</button>
           <p class="muted" style="margin:10px 6px 0;font-size:12px">Real code from the repo — click a file.</p>
         </aside>
         <div class="h-main">
@@ -438,6 +447,7 @@
       <button class="labTab active" data-labtab="sort" role="tab">🏁 Sort Race</button>
       <button class="labTab" data-labtab="image" role="tab">🖼️ Image Filters</button>
       <button class="labTab" data-labtab="text" role="tab">🔎 Text Lab</button>
+      <button class="labTab" data-labtab="poly" role="tab">🌐 Polyglot Lab</button>
       <button class="labTab" data-labtab="media" role="tab">🎬 Upload &amp; Encode</button>
       <button class="labTab" data-labtab="assets" role="tab">🎁 Assets</button>
     </div>
@@ -516,6 +526,30 @@
       <div class="barwrap"><div class="barlabel"><span>Original bytes</span><b id="codecOrigSize">—</b></div><div class="bartrack"><div class="barfill rust" id="codecOrigBar" style="width:0%"></div></div></div>
       <div class="barwrap"><div class="barlabel"><span>After Rust RLE encoding (toy codec)</span><b id="codecEncSize">—</b></div><div class="bartrack"><div class="barfill js" id="codecEncBar" style="width:0%"></div></div></div>
       <p class="muted" id="codecVerdict">Upload something, then press “Encode → Decode”. Real AV1 (rav1e) uses prediction, transforms &amp; entropy coding for lossy delivery — this page only demonstrates the lossless encode→decode pipe, which shines on flat graphics and struggles on photos, exactly like real RLE.</p>
+    </div>
+
+    <div class="card labpanel" id="lab-poly">
+      <h3>🌐 One algorithm, five languages — same answer, everywhere</h3>
+      <p>FNV-1a 32-bit hash: XOR each byte, multiply by a prime, wrap at 32 bits. Rust (WebAssembly) and JavaScript run <b>live</b> below on your text; Python, Go and C++ are reference implementations — copy them into the Rust Playground or your local toolchain and verify the same hex. Known answer for the default text: <code>0x5DDBA715</code> in every language.</p>
+      <div class="row" style="margin-top:0">
+        <div style="flex:1 1 260px"><label>Text to hash (UTF-8)</label><input type="text" id="fnvInput" value="Ferris loves Rust"></div>
+        <button id="fnvRun">🦀 Run Rust + JS</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="v mono" id="fnvRustOut" style="font-size:17px">—</div><div class="k">🦀 Rust WASM</div></div>
+        <div class="stat"><div class="v mono" id="fnvJsOut" style="font-size:17px">—</div><div class="k">🌐 JavaScript</div></div>
+        <div class="stat"><div class="v" id="fnvVerdict" style="font-size:16px">not run</div><div class="k">Verdict</div></div>
+      </div>
+      <div class="row">
+        <button class="secondary polyChip active" data-poly="rust">🦀 Rust</button>
+        <button class="secondary polyChip" data-poly="python">🐍 Python</button>
+        <button class="secondary polyChip" data-poly="javascript">🌐 JavaScript</button>
+        <button class="secondary polyChip" data-poly="go">🐹 Go</button>
+        <button class="secondary polyChip" data-poly="cpp">💻 C++</button>
+        <button class="secondary" id="polyCopy" style="margin-left:auto">⧉ Copy code</button>
+      </div>
+      <pre class="code" id="polyCode" style="margin-top:12px"></pre>
+      <p class="muted">Rust overflow note: plain <code>*</code> panics in debug — production Rust uses <code>wrapping_mul</code>. JS needs <code>Math.imul</code> (plain <code>*</code> loses precision). Python must mask with <code>&amp; 0xFFFFFFFF</code>.</p>
     </div>
 
     <div class="card labpanel" id="lab-assets">
@@ -830,36 +864,98 @@ const sctx = $('snakeCv').getContext('2d');
 let snakeTimer = null, autopilot = false, snakeUserDriven = false;
 const DIR_NAME = {1:'up', 2:'down', 3:'left', 4:'right'};
 const OPPOSITE = {up:'down', down:'up', left:'right', right:'left'};
-function drawSnake(st) {
-  const cell = 20;
-  sctx.fillStyle = '#FFEDD5'; sctx.fillRect(0, 0, 400, 400);
-  sctx.strokeStyle = '#F3D9BE';
+function drawSnakeOn(x, st, size) {
+  const cell = size / 20;
+  x.fillStyle = '#FFEDD5'; x.fillRect(0, 0, size, size);
+  x.strokeStyle = '#F3D9BE'; x.lineWidth = 1;
   for (let i = 0; i <= 20; i++) {
-    sctx.beginPath(); sctx.moveTo(i * cell, 0); sctx.lineTo(i * cell, 400); sctx.stroke();
-    sctx.beginPath(); sctx.moveTo(0, i * cell); sctx.lineTo(400, i * cell); sctx.stroke();
+    x.beginPath(); x.moveTo(i * cell, 0); x.lineTo(i * cell, size); x.stroke();
+    x.beginPath(); x.moveTo(0, i * cell); x.lineTo(size, i * cell); x.stroke();
   }
-  if (!st || !st.snake) return;
-  sctx.fillStyle = '#DC2626';
-  sctx.beginPath(); sctx.arc(st.food[0] * cell + 10, st.food[1] * cell + 10, 7, 0, Math.PI * 2); sctx.fill();
-  st.snake.forEach((seg, i) => {
-    sctx.fillStyle = i === 0 ? '#22C55E' : '#15803D';
-    sctx.fillRect(seg[0] * cell + 1, seg[1] * cell + 1, cell - 2, cell - 2);
-  });
+  if (!st || !st.snake || !st.snake.length) return;
+  const pts = st.snake.map(p => [p[0] * cell, p[1] * cell]);
+  const pulse = 1 + 0.18 * Math.sin(performance.now() / 180);
+  const fx = st.food[0] * cell, fy = st.food[1] * cell;
+  const grad = x.createRadialGradient(fx, fy, 0, fx, fy, cell * 1.1);
+  grad.addColorStop(0, 'rgba(220,38,38,.35)'); grad.addColorStop(1, 'rgba(220,38,38,0)');
+  x.fillStyle = grad;
+  x.beginPath(); x.arc(fx, fy, cell * 1.1, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#DC2626';
+  x.beginPath(); x.arc(fx, fy, cell * 0.3 * pulse, 0, Math.PI * 2); x.fill();
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  for (let i = pts.length - 1; i > 0; i--) {
+    const t = 1 - i / pts.length;
+    x.strokeStyle = i === pts.length - 1 ? '#16A34A' : '#15803D';
+    x.lineWidth = cell * (0.3 + 0.45 * t);
+    x.beginPath(); x.moveTo(pts[i][0], pts[i][1]); x.lineTo(pts[i - 1][0], pts[i - 1][1]); x.stroke();
+  }
+  const head = pts[0], neck = pts[1] || [head[0] - cell, head[1]];
+  let vx = head[0] - neck[0], vy = head[1] - neck[1];
+  const vl = Math.hypot(vx, vy) || 1; vx /= vl; vy /= vl;
+  const px = -vy, py = vx;
+  x.fillStyle = '#22C55E';
+  x.beginPath(); x.arc(head[0], head[1], cell * 0.42, 0, Math.PI * 2); x.fill();
+  const blink = (performance.now() % 4000) < 120;
+  for (const s of [-1, 1]) {
+    const ex = head[0] + vx * cell * 0.16 + px * s * cell * 0.17;
+    const ey = head[1] + vy * cell * 0.16 + py * s * cell * 0.17;
+    if (blink) {
+      x.strokeStyle = '#14532D'; x.lineWidth = Math.max(1, cell * 0.07);
+      x.beginPath(); x.moveTo(ex - px * cell * 0.08, ey - py * cell * 0.08); x.lineTo(ex + px * cell * 0.08, ey + py * cell * 0.08); x.stroke();
+    } else {
+      x.fillStyle = '#FFFFFF';
+      x.beginPath(); x.arc(ex, ey, cell * 0.13, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#14532D';
+      x.beginPath(); x.arc(ex + vx * cell * 0.05, ey + vy * cell * 0.05, cell * 0.065, 0, Math.PI * 2); x.fill();
+    }
+  }
+}
+let lastDrawScore = 0;
+function drawSnake(st) {
+  drawSnakeOn(sctx, st, 400);
   miniDraw(st);
+  if (!st) return;
+  if (st.score > lastDrawScore) {
+    lastDrawScore = st.score;
+    if (window.anime && !reduced) anime({ targets: '#snakeCv', scale: [1.025, 1], duration: 260, easing: 'easeOutQuad' });
+  }
   checkMilestones(st.score);
   $('snakeScore').textContent = st.score;
   $('snakeStatus').textContent = st.won ? '🏆 Board filled — YOU WIN!' : st.alive ? (autopilot ? '🤖 Autopilot is playing — press any arrow to take control' : 'Playing…') : '💥 Game over — press New game';
 }
+
 function snakeTick(dirCode) {
-  const t0 = performance.now();
-  wasm.snake_move(dirCode);
-  const dt = performance.now() - t0;
-  const st = readState();
-  drawSnake(st);
-  $('wasmProof').textContent = `🦀 rust-snake.wasm · Rust tick ${dt.toFixed(3)} ms · state ${wasm.state_len()} bytes JSON · score ${st.score}`;
-  if (!st.alive || st.won) stopAutopilot();
-  return st;
+  if (wasm) wasm.snake_move(dirCode);
 }
+function autopilotCode(st) {
+  const head = st.snake[0], food = st.food;
+  const dx = food[0] - head[0], dy = food[1] - head[1];
+  const horiz = dx > 0 ? 4 : dx < 0 ? 3 : 0;
+  const vert = dy > 0 ? 2 : dy < 0 ? 1 : 0;
+  const primary = Math.abs(dx) >= Math.abs(dy) ? horiz : vert;
+  const secondary = primary === horiz ? vert : horiz;
+  return primary && DIR_NAME[primary] !== OPPOSITE[st.dir] ? primary : (secondary && DIR_NAME[secondary] !== OPPOSITE[st.dir] ? secondary : 0);
+}
+let snakeStarted = false, snakeLoopStarted = false, snakeVisible = true, snakeLastTs = 0;
+function snakeLoop(ts) {
+  requestAnimationFrame(snakeLoop);
+  if (!wasm || !snakeStarted || document.hidden || !snakeVisible) { snakeLastTs = ts; return; }
+  const dt = snakeLastTs ? Math.min(50, ts - snakeLastTs) : 16.7;
+  snakeLastTs = ts;
+  if (autopilot) {
+    const st0 = readState();
+    if (st0 && st0.snake && st0.snake.length) wasm.snake_move(autopilotCode(st0));
+  }
+  wasm.snake_step(dt);
+  drawSnake(readState());
+}
+if (window.IntersectionObserver) {
+  const visIO = new IntersectionObserver(es => { snakeVisible = es.some(e => e.isIntersecting); });
+  const c1 = $('snakeCv'), c2 = $('snakeMini');
+  if (c1) visIO.observe(c1);
+  if (c2) visIO.observe(c2);
+}
+
 async function snakeNew() {
   try {
     await loadWasm();
@@ -868,6 +964,8 @@ async function snakeNew() {
     wasm.snake_new(now >>> 0, Math.floor(now / 4294967296) >>> 0);
     snakeMilestones = {};
     drawSnake(readState());
+    snakeStarted = true;
+    if (!snakeLoopStarted) { snakeLoopStarted = true; snakeLastTs = performance.now(); requestAnimationFrame(snakeLoop); }
     $('wasmProof').textContent = '🦀 Rust (WebAssembly) ready — make your move!';
   } catch (e) {
     $('snakeStatus').textContent = 'Could not load Rust WASM (' + e.message + ') — needs a modern browser with JavaScript.';
@@ -894,9 +992,23 @@ $('snakeAuto').onclick = async () => {
   await loadWasm();
   if (autopilot) { stopAutopilot(); return; }
   autopilot = true; $('snakeAuto').textContent = '⏹️ Stop autopilot';
-  snakeTimer = setInterval(autopilotStep, reduced ? 400 : 150);
+  snakeTimer = null; // snakeLoop (rAF) steers + steps every frame
 };
 document.querySelectorAll('.dpad button').forEach(b => b.onclick = async () => { snakeUserDriven = true; complete('play'); awardXP(10, 'First snake move', 'play-first'); await loadWasm(); stopAutopilot(); snakeTick(parseInt(b.dataset.dir, 10)); });
+['snakeCv', 'snakeMini'].forEach(id => {
+  const cv = $(id);
+  if (!cv) return;
+  let sx = 0, sy = 0;
+  cv.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+  cv.addEventListener('pointermove', e => {
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+    const code = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 4 : 3) : (dy > 0 ? 2 : 1);
+    snakeUserDriven = true; complete('play'); awardXP(10, 'First snake move', 'play-first');
+    stopAutopilot(); snakeTick(code);
+    sx = e.clientX; sy = e.clientY;
+  });
+});
 document.addEventListener('keydown', async e => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
   const map = {ArrowUp:1, ArrowDown:2, ArrowLeft:3, ArrowRight:4, w:1, s:2, a:3, d:4, W:1, S:2, A:3, D:4};
@@ -1327,24 +1439,55 @@ $('analyzeBtn').onclick = async () => {
 /* ---------- Cloud Harness: files, editor, terminal ---------- */
 function miniDraw(st) {
   const c = $('snakeMini');
-  if (!c || !st || !st.snake) return;
-  const x = c.getContext('2d'), cell = 13;
-  x.fillStyle = '#FFEDD5'; x.fillRect(0, 0, 260, 260);
-  x.strokeStyle = '#F3D9BE';
-  for (let i = 0; i <= 20; i++) {
-    x.beginPath(); x.moveTo(i * cell, 0); x.lineTo(i * cell, 260); x.stroke();
-    x.beginPath(); x.moveTo(0, i * cell); x.lineTo(260, i * cell); x.stroke();
-  }
-  x.fillStyle = '#DC2626';
-  x.beginPath(); x.arc(st.food[0] * cell + 6.5, st.food[1] * cell + 6.5, 4.5, 0, Math.PI * 2); x.fill();
-  st.snake.forEach((s, i) => {
-    x.fillStyle = i === 0 ? '#22C55E' : '#15803D';
-    x.fillRect(s[0] * cell + 1, s[1] * cell + 1, cell - 2, cell - 2);
-  });
+  if (!c || !st) return;
+  drawSnakeOn(c.getContext('2d'), st, 260);
   const sc = $('snakeScore2');
-  if (sc) sc.textContent = st.score;
+  if (sc && st.score !== undefined) sc.textContent = st.score;
 }
 
+const POLYGLOT = {
+  rust: String.raw`fn fnv1a32(data: &[u8]) -> u32 {
+    let mut hash: u32 = 2166136261;
+    for &byte in data {
+        hash ^= u32::from(byte);
+        hash = hash.wrapping_mul(16777619);
+    }
+    hash
+}`,
+  python: String.raw`def fnv1a32(data: bytes) -> int:
+    hash_value = 2166136261
+    for byte in data:
+        hash_value ^= byte
+        hash_value = (hash_value * 16777619) & 0xFFFFFFFF
+    return hash_value`,
+  javascript: String.raw`function fnv1a32(data) {
+  let hash = 2166136261;
+  for (const byte of data) {
+    hash ^= byte;
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return hash;
+}`,
+  go: String.raw`func fnv1a32(data []byte) uint32 {
+    var hash uint32 = 2166136261
+    for _, b := range data {
+        hash ^= uint32(b)
+        hash *= 16777619
+    }
+    return hash
+}`,
+  cpp: String.raw`#include <cstdint>
+#include <string]
+
+uint32_t fnv1a32(const std::string& data) {
+    uint32_t hash = 2166136261u;
+    for (unsigned char byte : data) {
+        hash ^= byte;
+        hash *= 16777619u;
+    }
+    return hash;
+}`
+};
 const FILES = {
   main: { tab:'🦀 main.rs', crumb:'src › main.rs', status:'src/main.rs', lang:'rust', code: String.raw`mod bench; mod cli; mod dupes; mod error;
 mod games; mod search; mod serve; mod stats;
@@ -1479,7 +1622,11 @@ Live: https://rust-power-showcase.vercel.app` },
   // The browser only draws — Rust (WebAssembly) decides.
   wasm.snake_move(dirCode);
   drawSnake(readState());
-<\/script>` }
+<\/script>` },
+  fnvpy: { tab:'🐍 fnv.py', crumb:'polyglot › fnv.py', status:'fnv.py', lang:'py', code: POLYGLOT.python },
+  fnvjs: { tab:'🌐 fnv.js', crumb:'polyglot › fnv.js', status:'fnv.js', lang:'js', code: POLYGLOT.javascript },
+  fnvgo: { tab:'🐹 fnv.go', crumb:'polyglot › fnv.go', status:'fnv.go', lang:'go', code: POLYGLOT.go },
+  fnvcpp: { tab:'💻 fnv.cpp', crumb:'polyglot › fnv.cpp', status:'fnv.cpp', lang:'cpp', code: POLYGLOT.cpp }
 };
 const RX_RUST = /(\/\/[^\n]*|<!--[\s\S]*?-->)|("(?:\\.|[^"\\])*")|\b(fn|let|mut|pub|struct|enum|impl|trait|match|use|mod|for|in|return|where|const|static|type|move|ref|dyn|break)\b|\b(\d[\d_]*)\b|\b([A-Z]\w*)\b|([a-z_]\w*)(?=\()/g;
 const RX_HASH = /(#[^\n]*)|("(?:\\.|[^"\\])*")|\b(fn|let|mut|pub|struct|enum|impl|trait|match|use|mod|for|in|return|where|const|static|type|move|ref|dyn|break)\b|\b(\d[\d_]*)\b|\b([A-Z]\w*)\b|([a-z_]\w*)(?=\()/g;
@@ -1503,7 +1650,7 @@ function openFile(key, animate = true) {
   document.querySelectorAll('.fileBtn').forEach(b => b.classList.toggle('active', b.dataset.file === key));
   $('activeTab').textContent = f.tab;
   $('crumb').textContent = f.crumb;
-  const langLabel = {rust:'Rust', toml:'TOML', md:'Markdown', html:'HTML'}[f.lang] || f.lang;
+  const langLabel = {rust:'Rust', toml:'TOML', md:'Markdown', html:'HTML', py:'Python', js:'JavaScript', go:'Go', cpp:'C++'}[f.lang] || f.lang;
   $('statusFile').textContent = f.status + ' · ' + langLabel;
   const ed0 = $('editorEdit');
   if (ed0) { ed0.value = f.code; ed0.style.height = (f.code.split('\n').length * 21 + 24) + 'px'; }
@@ -1519,7 +1666,7 @@ function openFile(key, animate = true) {
 document.querySelectorAll('.fileBtn').forEach(b => b.onclick = () => {
   openFile(b.dataset.file);
   const f = FILES[b.dataset.file];
-  const ll = {rust:'Rust', toml:'TOML', md:'Markdown', html:'HTML'}[f.lang] || f.lang;
+  const ll = {rust:'Rust', toml:'TOML', md:'Markdown', html:'HTML', py:'Python', js:'JavaScript', go:'Go', cpp:'C++'}[f.lang] || f.lang;
   termLine('switched → ' + f.status + ' [' + ll + ']', 'term-dim');
   complete('switch');
   awardXP(10, 'Explorer: opened another file', 'switch-first');
@@ -1644,7 +1791,7 @@ function runEditorCode(code) {
 }
 async function runEditorCmd() {
   const f = FILES[currentFile];
-  const langLabel = {rust:'Rust', toml:'TOML', md:'Markdown', html:'HTML'}[f.lang] || f.lang;
+  const langLabel = {rust:'Rust', toml:'TOML', md:'Markdown', html:'HTML', py:'Python', js:'JavaScript', go:'Go', cpp:'C++'}[f.lang] || f.lang;
   const editing = $('harness').classList.contains('editing');
   complete('lab');
   const code = editing ? $('editorEdit').value : f.code;
@@ -1881,6 +2028,36 @@ $('codecBtn').onclick = async () => {
   }
 };
 
+/* ---------- Polyglot Lab: FNV-1a in 5 languages, Rust+JS live ---------- */
+let polyCurrent = 'rust';
+function showPoly(lang) {
+  polyCurrent = lang;
+  document.querySelectorAll('.polyChip').forEach(b => b.classList.toggle('active', b.dataset.poly === lang));
+  const hlLang = {rust:'rust', python:'py', javascript:'js', go:'go', cpp:'cpp'}[lang] || 'rust';
+  $('polyCode').innerHTML = highlight(POLYGLOT[lang], hlLang);
+}
+document.querySelectorAll('.polyChip').forEach(b => b.onclick = () => showPoly(b.dataset.poly));
+$('polyCopy').onclick = () => copyText(POLYGLOT[polyCurrent], polyCurrent + ' fnv1a32');
+showPoly('rust');
+$('fnvRun').onclick = async () => {
+  try {
+    await loadWasm();
+    const bytes = enc.encode($('fnvInput').value);
+    const ptr = wasm.img_buf_ptr();
+    new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
+    const rustH = wasm.fnv1a32_buf(ptr, bytes.length) >>> 0;
+    let jsH = 2166136261;
+    for (const b of bytes) { jsH ^= b; jsH = Math.imul(jsH, 16777619) >>> 0; }
+    const hx = h => '0x' + h.toString(16).toUpperCase().padStart(8, '0');
+    $('fnvRustOut').textContent = hx(rustH);
+    $('fnvJsOut').textContent = hx(jsH);
+    $('fnvVerdict').innerHTML = rustH === jsH ? '<span class="winner">identical ✓</span>' : '<span class="err">mismatch!</span>';
+    if (rustH === jsH) awardXP(15, 'Polyglot hash verified', 'fnv-first');
+  } catch (e) {
+    $('fnvVerdict').innerHTML = '<span class="err">' + esc(e.message) + '</span>';
+  }
+};
+
 /* ---------- Anime.js entrances (guarded) ---------- */
 if (window.anime && !reduced) {
   anime({
@@ -2028,6 +2205,13 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced)
     })();
   }
 }
+
+/* ---------- pipeline dot widths (transform-only travel) ---------- */
+function setTrackWidths() {
+  document.querySelectorAll('.ptrack').forEach(t => t.style.setProperty('--tw', Math.max(0, t.clientWidth - 11) + 'px'));
+}
+setTrackWidths();
+addEventListener('resize', setTrackWidths);
 
 /* ---------- boot ---------- */
 snakeNew().then(() => {
