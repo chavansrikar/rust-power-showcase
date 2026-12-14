@@ -216,6 +216,24 @@
     .editorScroll { max-height:300px; }
     .harness .h-titlebar { flex-wrap:wrap; }
   }
+  /* XP HUD + proximity motion */
+  .xphud { display:inline-flex; align-items:center; gap:10px; background:#FFF3E6; border:1px solid #F0D9BE; border-radius:999px; padding:6px 14px; font-size:13px; }
+  .xptrack { display:inline-block; width:110px; height:8px; background:var(--sand); border-radius:99px; overflow:hidden; }
+  #xpFill { display:block; height:100%; width:0%; background:linear-gradient(90deg,#F74C00,#FFB020); transition:width .6s ease; }
+  #cursorRing { position:fixed; left:0; top:0; width:32px; height:32px; border:2px solid rgba(194,65,12,.55); border-radius:50%; pointer-events:none; z-index:90; opacity:0; }
+  #cursorRing.on { opacity:1; }
+  .card { background-image:radial-gradient(260px circle at var(--mx,50%) var(--my,50%), rgba(247,76,0,.10), transparent 65%), linear-gradient(160deg,#FFFFFF,#FFF8EF); }
+  nav.topnav a { position:relative; }
+  nav.topnav a::after { content:''; position:absolute; left:14px; right:14px; bottom:4px; height:2px; background:var(--brand); transform:scaleX(0); transform-origin:left; transition:transform .25s ease; }
+  nav.topnav a:hover::after { transform:scaleX(1); }
+  .tourstep { transition:transform .15s ease, background .15s ease; }
+  .tourstep:hover { transform:translateY(-2px); }
+  .fileBtn { transition:transform .15s ease, background .15s ease; }
+  .fileBtn:hover { transform:translateX(3px); }
+  input[type=range]::-webkit-slider-thumb { transition:transform .15s ease; }
+  input[type=range]:hover::-webkit-slider-thumb { transform:scale(1.25); }
+  @media (hover:none) { #cursorRing { display:none; } }
+  @media (max-width:640px) { .xphud { justify-content:center; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
@@ -243,6 +261,7 @@
     <a class="tourstep" href="#lab" data-tour="lab">🧪 4 · Race, upload &amp; encode</a><span class="tourarrow">→</span>
     <a class="tourstep" href="#docs" data-tour="learn">📚 5 · Learn Rust</a>
     <span class="chip mono" id="tourCount" style="margin-left:auto">Tour 0/5</span>
+    <span class="xphud mono" id="xpHud" title="Earn XP by playing, switching files, running code, racing and uploading. Levels: Sprout → Explorer → Builder → Systems Thinker → Rustacean">⭐ <b id="xpLevel">Lv.1 Sprout</b> <span class="xptrack"><span id="xpFill"></span></span> <b id="xpText">0 XP</b></span>
   </div>
 
   <!-- ============ CLOUD CODE HARNESS ============ -->
@@ -687,6 +706,7 @@ cargo test                                               # 42 tests + 5 WASM-cra
   </footer>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="cursorRing" aria-hidden="true"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -745,7 +765,7 @@ function renderCloud(i) {
   $('cloudDesc').textContent = CLOUD[i].desc;
   $('cloudRust').textContent = CLOUD[i].rust;
 }
-document.querySelectorAll('.layerBtn').forEach(b => b.onclick = () => { renderCloud(parseInt(b.dataset.cloud, 10)); complete('systems'); });
+document.querySelectorAll('.layerBtn').forEach(b => b.onclick = () => { renderCloud(parseInt(b.dataset.cloud, 10)); complete('systems'); awardXP(10, 'Systems explorer', 'systems-first'); });
 renderCloud(0);
 
 /* ---------- Systems explorer: LLM ---------- */
@@ -775,7 +795,7 @@ function renderLlm(popTokens) {
   }
 }
 $('llmPrev').onclick = () => { if (llmStep > 0) { llmStep--; renderLlm(false); } };
-$('llmNext').onclick = () => { if (llmStep < LLM_STAGES.length - 1) { llmStep++; renderLlm(true); complete('systems'); } };
+$('llmNext').onclick = () => { if (llmStep < LLM_STAGES.length - 1) { llmStep++; renderLlm(true); complete('systems'); awardXP(10, 'LLM stepper', 'llm-first'); } };
 renderLlm(false);
 
 document.querySelectorAll('.sysBtn').forEach(b => b.onclick = () => {
@@ -826,6 +846,7 @@ function drawSnake(st) {
     sctx.fillRect(seg[0] * cell + 1, seg[1] * cell + 1, cell - 2, cell - 2);
   });
   miniDraw(st);
+  checkMilestones(st.score);
   $('snakeScore').textContent = st.score;
   $('snakeStatus').textContent = st.won ? '🏆 Board filled — YOU WIN!' : st.alive ? (autopilot ? '🤖 Autopilot is playing — press any arrow to take control' : 'Playing…') : '💥 Game over — press New game';
 }
@@ -845,6 +866,7 @@ async function snakeNew() {
     stopAutopilot();
     const now = Date.now();
     wasm.snake_new(now >>> 0, Math.floor(now / 4294967296) >>> 0);
+    snakeMilestones = {};
     drawSnake(readState());
     $('wasmProof').textContent = '🦀 Rust (WebAssembly) ready — make your move!';
   } catch (e) {
@@ -874,11 +896,11 @@ $('snakeAuto').onclick = async () => {
   autopilot = true; $('snakeAuto').textContent = '⏹️ Stop autopilot';
   snakeTimer = setInterval(autopilotStep, reduced ? 400 : 150);
 };
-document.querySelectorAll('.dpad button').forEach(b => b.onclick = async () => { snakeUserDriven = true; complete('play'); await loadWasm(); stopAutopilot(); snakeTick(parseInt(b.dataset.dir, 10)); });
+document.querySelectorAll('.dpad button').forEach(b => b.onclick = async () => { snakeUserDriven = true; complete('play'); awardXP(10, 'First snake move', 'play-first'); await loadWasm(); stopAutopilot(); snakeTick(parseInt(b.dataset.dir, 10)); });
 document.addEventListener('keydown', async e => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
   const map = {ArrowUp:1, ArrowDown:2, ArrowLeft:3, ArrowRight:4, w:1, s:2, a:3, d:4, W:1, S:2, A:3, D:4};
-  if (map[e.key] !== undefined) { e.preventDefault(); snakeUserDriven = true; complete('play'); await loadWasm(); stopAutopilot(); snakeTick(map[e.key]); }
+  if (map[e.key] !== undefined) { e.preventDefault(); snakeUserDriven = true; complete('play'); awardXP(10, 'First snake move', 'play-first'); await loadWasm(); stopAutopilot(); snakeTick(map[e.key]); }
 });
 
 /* ---------- ASCII Motion Studio (responsive, rAF clock) ---------- */
@@ -1106,6 +1128,7 @@ $('raceBtn').onclick = async () => {
   try {
     await loadWasm();
     complete('lab');
+    awardXP(15, 'Race run', 'race-first');
     const N = parseInt($('raceSize').value, 10);
     const btn = $('raceBtn'); btn.disabled = true; btn.textContent = 'Racing…';
     const rustTimes = [], jsTimes = [];
@@ -1499,6 +1522,7 @@ document.querySelectorAll('.fileBtn').forEach(b => b.onclick = () => {
   const ll = {rust:'Rust', toml:'TOML', md:'Markdown', html:'HTML'}[f.lang] || f.lang;
   termLine('switched → ' + f.status + ' [' + ll + ']', 'term-dim');
   complete('switch');
+  awardXP(10, 'Explorer: opened another file', 'switch-first');
 });
 openFile('main', false);
 $('editorCode').addEventListener('click', e => {
@@ -1523,6 +1547,7 @@ $('editToggle').onclick = () => {
   else { FILES[currentFile].code = $('editorEdit').value; openFile(currentFile, false); }
 };
 $('editorEdit').addEventListener('input', () => {
+  awardXP(5, 'First edit — now press ▶ Run', 'edit-first');
   const ta = $('editorEdit');
   const lines = ta.value.split('\n').length;
   ta.style.height = (lines * 21 + 24) + 'px';
@@ -1627,7 +1652,7 @@ async function runEditorCmd() {
   await sleep(280);
   try {
     const outs = runEditorCode(code);
-    if (outs.length) await printLines(outs, 'term-ok');
+    if (outs.length) { await printLines(outs, 'term-ok'); awardXP(20, 'Your code ran', 'run-first'); }
     else await printLines([
       f.lang === 'rust' ? '(no println! output) — add a line like: println!("Hello, Rust!"); then ▶ Run again.' : `(${langLabel} in the mini interpreter = preview only — open a .rs file and press ▶ Run)`,
       'Real rustc: https://play.rust-lang.org/'
@@ -1794,6 +1819,7 @@ $('mediaFile').addEventListener('change', () => {
   const file = $('mediaFile').files && $('mediaFile').files[0];
   if (!file) return;
   complete('lab');
+  awardXP(10, 'Upload received — on-device', 'upload-first');
   const url = URL.createObjectURL(file);
   $('mediaInfo').textContent = `${file.name} · ${(file.size / 1024).toFixed(0)} KB — 🔒 stays on your device, processed at 640px in your browser`;
   $('mediaErr').style.display = 'none';
@@ -1838,6 +1864,7 @@ $('codecBtn').onclick = async () => {
     const decBytes = Uint8ClampedArray.from(new Uint8Array(wasm.memory.buffer, ptr, decLen));
     let diffs = Math.abs(decLen - orig.length);
     for (let i = 0; i < Math.min(decLen, orig.length); i++) if (decBytes[i] !== orig[i]) diffs++;
+    if (diffs === 0) awardXP(20, 'Encode→decode roundtrip', 'codec-first');
     if (decLen === orig.length) mediaOutCtx.putImageData(new ImageData(decBytes, 640, 360), 0, 0);
     const ratio = orig.length ? (encLen / orig.length * 100) : 0;
     $('codecOrigSize').textContent = orig.length.toLocaleString() + ' bytes';
@@ -1904,7 +1931,7 @@ function complete(id) {
 }
 renderTour();
 const docsIO = new IntersectionObserver(es => {
-  if (es[0].isIntersecting) { complete('learn'); docsIO.disconnect(); }
+  if (es[0].isIntersecting) { complete('learn'); awardXP(10, 'Reached the docs', 'learn-first'); docsIO.disconnect(); }
 }, { threshold: 0.25 });
 if ($('docs')) docsIO.observe($('docs'));
 const progEl = $('topProgress');
@@ -1921,6 +1948,85 @@ if (progEl) {
       progTicking = false;
     });
   }, { passive: true });
+}
+
+/* ---------- XP gamification (first-time awards, anti-farm) ---------- */
+const XP_LEVELS = [
+  { min: 0, name: 'Lv.1 Sprout 🌱' },
+  { min: 50, name: 'Lv.2 Explorer 🧭' },
+  { min: 140, name: 'Lv.3 Builder 🛠️' },
+  { min: 230, name: 'Lv.4 Systems Thinker ⚙️' },
+  { min: 320, name: 'Lv.5 Rustacean 🦀' }
+];
+function levelForXp(xp) {
+  let cur = XP_LEVELS[0], next = null;
+  for (let i = 0; i < XP_LEVELS.length; i++) {
+    if (xp >= XP_LEVELS[i].min) { cur = XP_LEVELS[i]; next = XP_LEVELS[i + 1] || null; }
+  }
+  const pct = next ? Math.min(100, Math.max(0, (xp - cur.min) / (next.min - cur.min) * 100)) : 100;
+  return { name: cur.name, pct, next };
+}
+let xpTotal = 0, xpAwarded = {};
+try { xpTotal = parseInt(localStorage.getItem('rustxp-v1') || '0', 10) || 0; } catch (_) {}
+function renderXp(pop) {
+  const lv = levelForXp(xpTotal);
+  if ($('xpLevel')) $('xpLevel').textContent = lv.name;
+  if ($('xpText')) $('xpText').textContent = xpTotal + ' XP';
+  if ($('xpFill')) $('xpFill').style.width = lv.pct + '%';
+  if (pop && window.anime && !reduced) anime({ targets: '#xpHud', scale: [1.12, 1], duration: 450, easing: 'easeOutBack(2)' });
+}
+function awardXP(n, label, onceKey) {
+  if (onceKey) { if (xpAwarded[onceKey]) return; xpAwarded[onceKey] = 1; }
+  const before = levelForXp(xpTotal).name;
+  xpTotal += n;
+  try { localStorage.setItem('rustxp-v1', String(xpTotal)); } catch (_) {}
+  renderXp(true);
+  const after = levelForXp(xpTotal).name;
+  showToast(after !== before ? `🎉 Level up! ${after} · +${n} XP` : `⭐ +${n} XP — ${label}`);
+}
+renderXp(false);
+let snakeMilestones = {};
+function checkMilestones(score) {
+  const table = [[20, 15, 'Warming Up'], [50, 25, 'Grid Runner'], [100, 40, 'Snake Charmer']];
+  for (const [m, xp, badge] of table) {
+    if (score >= m && !snakeMilestones[m]) {
+      snakeMilestones[m] = 1;
+      awardXP(xp, `${m} points — ${badge} badge 🐍`, 'snake-' + m);
+    }
+  }
+}
+
+/* ---------- proximity interactions (fine pointers only) ---------- */
+if (window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced) {
+  document.querySelectorAll('button, .tourstep, nav.topnav a').forEach(el => {
+    el.addEventListener('pointermove', e => {
+      const r = el.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      el.style.transform = `translate(${Math.max(-12, Math.min(12, dx * 0.12))}px, ${Math.max(-12, Math.min(12, dy * 0.18))}px)`;
+    }, { passive: true });
+    el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+  });
+  document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('pointermove', e => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+      card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+    }, { passive: true });
+  });
+  const ring = $('cursorRing');
+  if (ring) {
+    let tx = -100, ty = -100, x = -100, y = -100, s = 1, ts = 1;
+    addEventListener('pointermove', e => {
+      tx = e.clientX; ty = e.clientY;
+      ring.classList.add('on');
+      ts = e.target.closest('button, a, input, textarea, select, canvas, .card') ? 1.65 : 1;
+    }, { passive: true });
+    (function cursorLoop() {
+      x += (tx - x) * 0.18; y += (ty - y) * 0.18; s += (ts - s) * 0.18;
+      ring.style.transform = `translate(${x}px, ${y}px) translate(-50%,-50%) scale(${s})`;
+      requestAnimationFrame(cursorLoop);
+    })();
+  }
 }
 
 /* ---------- boot ---------- */
