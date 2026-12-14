@@ -1,0 +1,15 @@
+[package]
+name = "rustrush-wasm"
+version = "1.0.0"
+edition = "2021"
+description = "Rust game + lab logic compiled to WebAssembly for the GitHub Pages showcase. Zero dependencies, hand-rolled JS<->WASM ABI."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
