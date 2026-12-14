@@ -329,6 +329,15 @@
     .h-tab { font-size:12.5px; padding:6px 10px; }
     .assetgrid { grid-template-columns:1fr; }
   }
+  .toursteps { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .tourmeta { display:flex; gap:8px; align-items:center; margin-left:auto; }
+  @media (max-width:640px) {
+    .toursteps, .tourarrow { display:none; }
+    .tourmeta { flex:1 1 100%; justify-content:space-between; margin-left:0; }
+    .xptrack { display:none; }
+    .h-tabs { gap:6px; }
+    .h-tab { padding:6px 8px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
@@ -350,13 +359,17 @@
 <main id="main" tabindex="-1">
   <span class="livebadge"><span class="dot">●</span> LIVE — Real Rust runs in your browser. Nothing is uploaded.</span>
   <div class="tourpath" aria-label="Guided tour">
+    <div class="toursteps">
     <a class="tourstep" href="#lab" data-tour="play">🐍 1 · Play the snake</a><span class="tourarrow">→</span>
     <a class="tourstep" href="#harnessSec" data-tour="switch">💻 2 · Open the code</a><span class="tourarrow">→</span>
     <a class="tourstep" href="#systems" data-tour="systems">🏗️ 3 · How systems work</a><span class="tourarrow">→</span>
     <a class="tourstep" href="#lab" data-tour="lab">🧪 4 · Race, upload &amp; encode</a><span class="tourarrow">→</span>
     <a class="tourstep" href="#docs" data-tour="learn">📚 5 · Learn Rust</a>
+    </div>
+    <div class="tourmeta">
     <span class="chip mono" id="tourCount" style="margin-left:auto">Tour 0/5</span>
     <span class="xphud mono" id="xpHud" title="Earn XP by playing, switching files, running code, racing and uploading. Levels: Sprout → Explorer → Builder → Systems Thinker → Rustacean">⭐ <b id="xpLevel">Lv.1 Sprout</b> <span class="xptrack"><span id="xpFill"></span></span> <b id="xpText">0 XP</b></span>
+    </div>
   </div>
 
     <div class="view" id="view-home">
@@ -433,7 +446,7 @@
             <span class="h-tab" id="activeTab">🦀 main.rs</span>
             <span class="h-crumb" id="crumb">src › main.rs</span>
             <span style="flex:1"></span>
-            <button class="secondary copyBtn" id="copyFileBtn" data-target="editorCodeRaw" style="padding:4px 12px;font-size:12.5px">⧉ Copy file</button>
+            <button class="secondary copyBtn" id="copyFileBtn" data-target="editorCodeRaw" style="padding:4px 12px;font-size:12.5px">⧉ Copy</button>
             <button class="secondary" id="editToggle" style="padding:4px 12px;font-size:12.5px">✏️ Edit</button>
           </div>
           <div class="editorScroll" id="editorScroll">
