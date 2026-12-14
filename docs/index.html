@@ -234,7 +234,10 @@
   input[type=range]:hover::-webkit-slider-thumb { transform:scale(1.25); }
   @media (hover:none) { #cursorRing { display:none; } }
   @media (max-width:640px) { .xphud { justify-content:center; } }
-  section { content-visibility:auto; contain-intrinsic-size:auto 700px; }
+  .view { display:none; }
+  .view.active { display:block; }
+  .view.active section { content-visibility:auto; contain-intrinsic-size:auto 700px; }
+  nav.topnav a.active { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; border-color:transparent; }
   canvas, video { max-width:100%; }
   #snakeCv, #snakeMini { touch-action:none; }
   .polyChip.active { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; border-color:transparent; }
@@ -259,7 +262,7 @@
 <main id="main" tabindex="-1">
   <span class="livebadge"><span class="dot">●</span> LIVE — Rust compiled to WebAssembly runs in YOUR browser. No install, no local files, nothing uploaded.</span>
   <div class="tourpath" aria-label="Guided tour">
-    <a class="tourstep" href="#play" data-tour="play">🐍 1 · Play the snake</a><span class="tourarrow">→</span>
+    <a class="tourstep" href="#lab" data-tour="play">🐍 1 · Play the snake</a><span class="tourarrow">→</span>
     <a class="tourstep" href="#harnessSec" data-tour="switch">💻 2 · Open the code</a><span class="tourarrow">→</span>
     <a class="tourstep" href="#systems" data-tour="systems">🏗️ 3 · How systems work</a><span class="tourarrow">→</span>
     <a class="tourstep" href="#lab" data-tour="lab">🧪 4 · Race, upload &amp; encode</a><span class="tourarrow">→</span>
@@ -268,7 +271,8 @@
     <span class="xphud mono" id="xpHud" title="Earn XP by playing, switching files, running code, racing and uploading. Levels: Sprout → Explorer → Builder → Systems Thinker → Rustacean">⭐ <b id="xpLevel">Lv.1 Sprout</b> <span class="xptrack"><span id="xpFill"></span></span> <b id="xpText">0 XP</b></span>
   </div>
 
-  <div class="hero">
+    <div class="view" id="view-home">
+<div class="hero">
     <div>
       <h1>🦀 <span class="rust">Rust</span>, in simple words.</h1>
       <p id="tagline" style="font-size:18px;color:var(--rust);font-weight:600;min-height:26px;margin:4px 0">…</p>
@@ -276,30 +280,33 @@
       <p class="sub"><b>For programmers:</b> memory safety without a garbage collector, fearless concurrency, zero-cost abstractions, at C++ speed.</p>
       <pre class="ascii" id="heroBanner" style="font-size:11px" aria-label="RUST in ASCII letters"></pre>
       <div class="row">
-        <button onclick="document.getElementById('play').scrollIntoView({behavior:'smooth'})">▶️ Play the Rust snake</button>
+        <button onclick="document.getElementById('play').scrollIntoView({behavior:'smooth'})">🐟 Watch the Rust flock</button>
         <button class="secondary" onclick="document.getElementById('systems').scrollIntoView({behavior:'smooth'})">🏗️ See how big systems work</button>
       </div>
       <p><span class="chip">🦊 Firefox</span><span class="chip">💬 Discord</span><span class="chip">☁️ Cloudflare</span><span class="chip">🪟 Windows</span><span class="chip">🤖 Android</span><span class="chip">🐧 Linux kernel</span></p>
     </div>
 
     <div class="card" id="play">
-      <h3>🐍 Snake — logic in Rust 🦀</h3>
-      <p class="scorebar">Score: <b id="snakeScore">0</b> · <span id="snakeStatus">Loading Rust…</span></p>
-      <canvas id="snakeCv" width="400" height="400" tabindex="0" aria-label="Snake game board. Arrow keys or buttons to steer."></canvas>
-      <div class="proof" id="wasmProof">Rust → WebAssembly: loading rust-snake.wasm…</div>
-      <div class="row">
-        <button id="snakeNew">🆕 New game</button>
-        <button class="secondary" id="snakeAuto">🤖 Watch Rust autopilot</button>
+      <h3>🐟 Flocking simulation — Rust, live</h3>
+      <p class="scorebar">🐟 <b id="simHeroCount">260</b> boids · separation · alignment · cohesion</p>
+      <canvas id="simHeroCanvas" width="480" height="480" style="width:100%;max-width:480px;height:auto;display:block;margin:0 auto;background:#FFFBF5;border:1px solid var(--line);border-radius:12px;touch-action:none" aria-label="Flocking simulation of 260 boids simulated in Rust WebAssembly. Move your pointer over it to attract the flock."></canvas>
+      <div class="row" style="justify-content:center">
+        <button id="simNewHero">🆕 New flock</button>
+        <button class="secondary" id="simPauseHero">⏸️ Pause</button>
       </div>
-      <div class="dpad">
-        <span></span><button data-dir="1">⬆️</button><span></span>
-        <button data-dir="3">⬅️</button><button data-dir="2">⬇️</button><button data-dir="4">➡️</button>
-      </div>
-      <p class="muted">Arrows / WASD / swipe — or let the autopilot play. Movement, collisions &amp; food: computed in Rust.</p>
+      <p class="muted">Every boid's steering is computed in Rust (WebAssembly) — hundreds of tiny decisions per frame, in your browser. The playable snake lives in the Live Lab 🐍.</p>
     </div>
   </div>
 
-  <!-- ============ CLOUD CODE HARNESS ============ -->
+  <div class="card hero3d" id="orbit">
+    <canvas id="bg3d" aria-label="Interactive Three.js 3D wireframe shape with particles. Drag to rotate."></canvas>
+    <span class="cap mono">🌀 Three.js orbit — drag to spin it · pauses when off-screen</span>
+  </div>
+
+    </div>
+
+  <div class="view" id="view-code">
+<!-- ============ CLOUD CODE HARNESS ============ -->
   <section id="harnessSec" aria-label="Cloud code harness demo">
     <div class="card harness" id="harness">
       <div class="h-titlebar">
@@ -366,12 +373,10 @@
     </div>
   </section>
 
-  <div class="card hero3d" id="orbit">
-    <canvas id="bg3d" aria-label="Interactive Three.js 3D wireframe shape with particles. Drag to rotate."></canvas>
-    <span class="cap mono">🌀 Three.js orbit — drag to spin it · pauses when off-screen</span>
-  </div>
+    </div>
 
-  <!-- ============ HOW BIG SYSTEMS WORK ============ -->
+  <div class="view" id="view-systems">
+<!-- ============ HOW BIG SYSTEMS WORK ============ -->
   <section id="systems">
     <h2>🏗️ How advanced systems actually work</h2>
     <p class="sub">When you tap a button in an app, your request takes a journey through several buildings — click each floor to see what happens inside, and where Rust earns its place. No marketing words: honest roles only. 🍽️ Think of a restaurant: you are the diner, the CDN is a stocked counter near your table, the load balancer is the host seating you at a free table, the app servers are the kitchen cooking your order, and the database is the pantry.</p>
@@ -411,7 +416,10 @@
     </div>
   </section>
 
-  <!-- ============ ASCII MOTION STUDIO ============ -->
+    </div>
+
+  <div class="view" id="view-studio">
+<!-- ============ ASCII MOTION STUDIO ============ -->
   <section id="studio">
     <h2>🎬 ASCII Motion Studio — you direct it</h2>
     <p class="sub">Live ASCII animation on the warm-brown stage below — pick a scene, crank the speed, resize it, recolor it, then <b>click the stage</b> to make Ferris jump and wave. 👆</p>
@@ -439,12 +447,16 @@
     </div>
   </section>
 
-  <!-- ============ LIVE LAB (TABBED) ============ -->
+    </div>
+
+  <div class="view" id="view-lab">
+<!-- ============ LIVE LAB (TABBED) ============ -->
   <section id="lab">
     <h2>🧪 Live Lab — test Rust yourself, right here</h2>
     <p class="sub">Four hands-on tabs. Every number is computed <b>twice on identical data</b> — once by Rust (WebAssembly) and once by JavaScript — with a checksum proving both answers match. Nothing you type leaves this page.</p>
     <div class="labtabs" role="tablist" aria-label="Live lab demos">
-      <button class="labTab active" data-labtab="sort" role="tab">🏁 Sort Race</button>
+      <button class="labTab" data-labtab="snake" role="tab">🐍 Snake</button>
+      <button class="labTab" data-labtab="sort" role="tab">🏁 Sort Race</button>
       <button class="labTab" data-labtab="image" role="tab">🖼️ Image Filters</button>
       <button class="labTab" data-labtab="text" role="tab">🔎 Text Lab</button>
       <button class="labTab" data-labtab="poly" role="tab">🌐 Polyglot Lab</button>
@@ -452,7 +464,25 @@
       <button class="labTab" data-labtab="assets" role="tab">🎁 Assets</button>
     </div>
 
-    <div class="card labpanel active" id="lab-sort">
+        <div class="card labpanel" id="lab-snake">
+      <div class="card" id="snakeCard">
+      <h3>🐍 Snake — logic in Rust 🦀</h3>
+      <p class="scorebar">Score: <b id="snakeScore">0</b> · <span id="snakeStatus">Loading Rust…</span></p>
+      <canvas id="snakeCv" width="400" height="400" tabindex="0" aria-label="Snake game board. Arrow keys or buttons to steer."></canvas>
+      <div class="proof" id="wasmProof">Rust → WebAssembly: loading rust-snake.wasm…</div>
+      <div class="row">
+        <button id="snakeNew">🆕 New game</button>
+        <button class="secondary" id="snakeAuto">🤖 Watch Rust autopilot</button>
+      </div>
+      <div class="dpad">
+        <span></span><button data-dir="1">⬆️</button><span></span>
+        <button data-dir="3">⬅️</button><button data-dir="2">⬇️</button><button data-dir="4">➡️</button>
+      </div>
+      <p class="muted">Arrows / WASD / swipe — or let the autopilot play. Movement, collisions &amp; food: computed in Rust.</p>
+    </div>
+    </div>
+
+<div class="card labpanel active" id="lab-sort">
       <h3>🏁 Sorting race — Rust vs JavaScript (best of 3)</h3>
       <p>Same seeded random numbers, sorted three times by each side (median wins). The position-weighted checksum must be identical — byte-for-byte the same sorted array.</p>
       <div class="row">
@@ -616,7 +646,10 @@ panic = "abort"</pre>
     </div>
   </section>
 
-  <!-- ============ AD: REAL-LIFE HEAVY JOBS ============ -->
+    </div>
+
+  <div class="view" id="view-heavy">
+<!-- ============ AD: REAL-LIFE HEAVY JOBS ============ -->
   <section id="heavy">
     <h2>🚀 Real life: the heavy jobs Rust crushes</h2>
     <p class="adhead">Python crawls through it. Garbage collectors stall it. C++ makes it dangerously easy to get wrong. <span class="hl">Rust does the heavy work — fast, parallel, and safe.</span></p>
@@ -626,11 +659,14 @@ panic = "abort"</pre>
       <div class="card"><h3>🔍 Searching giant codebases — ripgrep</h3><p><b>Heavy:</b> scanning millions of files without melting the CPU.<br><b>Others struggle:</b> single-threaded regex engines can't keep up.<br><b>Rust proof:</b> ripgrep's parallel walker + SIMD search — the developer world's default.</p></div>
       <div class="card"><h3>🔐 Cryptography — ring &amp; Rustls</h3><p><b>Heavy:</b> one buffer-overflow bug = a catastrophic security hole.<br><b>Others struggle:</b> decades of memory-unsafe TLS parsers prove it.<br><b>Rust proof:</b> ring powers Rustls and ships in Firefox &amp; Cloudflare — auditable, memory-safe primitives.</p></div>
       <div class="card"><h3>🤖 AI data pipelines — tokenizers</h3><p>Chopping gigabytes of text into tokens, in parallel — the Rust core of Hugging Face's tokenizers. <a href="#systems">See how LLMs use tokens ↑</a></p></div>
-      <div class="card"><h3>🎮 Game engines &amp; physics</h3><p>Fixed 60 fps physics for thousands of objects — the Bevy engine runs on Rust. <a href="#play">Play the Rust snake ↑</a></p></div>
+      <div class="card"><h3>🎮 Game engines &amp; physics</h3><p>Fixed 60 fps physics for thousands of objects — the Bevy engine runs on Rust. <a href="#lab">Play the Rust snake in the Lab ↑</a></p></div>
     </div>
   </section>
 
-  <!-- ============ WHY RUST IS FASTER ============ -->
+    </div>
+
+  <div class="view" id="view-why">
+<!-- ============ WHY RUST IS FASTER ============ -->
   <section id="why">
     <h2>⚡ Why is Rust faster? In simple words, slowly</h2>
 
@@ -673,7 +709,10 @@ THREADS         MATCHES         TIME    SPEEDUP
     </div>
   </section>
 
-  <!-- ============ BUILD ============ -->
+    </div>
+
+  <div class="view" id="view-learn">
+<!-- ============ BUILD ============ -->
   <section id="build">
     <h2>🛠️ What can developers build &amp; achieve with Rust?</h2>
     <div class="grid">
@@ -724,7 +763,9 @@ cargo test                                               # 42 tests + 5 WASM-cra
       <p>One zero-dependency Rust binary = CLI + web server + game server. The games on this page are the same Rust logic compiled to WebAssembly (<code>wasm-snake/</code>). <a href="https://github.com/chavansrikar/rust-power-showcase" target="_blank" rel="noopener">Source on GitHub ↗</a></p>
     </div>
   </section>
-  <footer class="site-footer">
+    </div>
+
+<footer class="site-footer">
     <div><b>🦀 RustRush</b> — Built to be played, not just seen. Poke everything.</div>
     <nav aria-label="Footer">
       <a href="#harnessSec">Harness</a><a href="#lab">Live Lab</a><a href="#docs">Docs</a>
@@ -774,7 +815,7 @@ document.querySelectorAll('.swCopy').forEach(b => b.onclick = () => copyText(b.d
 const taglines = [
   '“No garbage collector. No data races. No segfaults.”',
   '“C++ speed, with a compiler that proves your code is safe.”',
-  '“The snake above is Rust — compiled to WebAssembly, in your browser.”'
+  '“The flock beside this text is Rust — 260 simulated boids, compiled to WebAssembly.”'
 ];
 let tagI = 0; $('tagline').textContent = taglines[0];
 if (!reduced) setInterval(() => { tagI = (tagI + 1) % taglines.length; $('tagline').textContent = taglines[tagI]; }, 3600);
@@ -1717,7 +1758,7 @@ $('editorEdit').addEventListener('input', () => {
 /* ---------- flocking simulation preview (Rust/WASM, replaces mini snake) ---------- */
 const simCanvas = $('simCanvas');
 const simCtx = simCanvas ? simCanvas.getContext('2d') : null;
-let simRunning = true, simStarted = false, simLast = 0, simPrev = [];
+let simRunning = true, simStarted = false, simLast = 0, simPrev = [], simVisible = true, lastPointerAt = 0;
 async function simNew() {
   try {
     await loadWasm();
@@ -1730,34 +1771,43 @@ async function simNew() {
     if (sc) sc.textContent = '260';
   } catch (_) {}
 }
-function drawBoids(boids) {
-  if (!simCtx) return;
-  const S = 260;
-  simCtx.fillStyle = 'rgba(255,251,245,0.30)';
-  simCtx.fillRect(0, 0, S, S);
+function drawBoidsOn(x, boids, W, H) {
+  x.fillStyle = 'rgba(255,251,245,0.30)';
+  x.fillRect(0, 0, W, H);
   const cols3 = ['#E4571D', '#0F766E', '#6D28D9'];
+  const r = Math.max(2, W / 130);
   for (let i = 0; i < boids.length; i++) {
-    const x = boids[i][0] / 100 * S, y = boids[i][1] / 100 * S;
+    const px = boids[i][0] / 100 * W, py = boids[i][1] / 100 * H;
     const prev = simPrev[i];
     if (prev) {
-      simCtx.strokeStyle = 'rgba(194,65,12,.20)';
-      simCtx.lineWidth = 1.4;
-      simCtx.beginPath();
-      simCtx.moveTo(prev[0] / 100 * S, prev[1] / 100 * S);
-      simCtx.lineTo(x, y);
-      simCtx.stroke();
+      x.strokeStyle = 'rgba(194,65,12,.20)';
+      x.lineWidth = 1.4;
+      x.beginPath();
+      x.moveTo(prev[0] / 100 * W, prev[1] / 100 * H);
+      x.lineTo(px, py);
+      x.stroke();
     }
-    simCtx.fillStyle = cols3[i % 3];
-    simCtx.beginPath(); simCtx.arc(x, y, 2.3, 0, Math.PI * 2); simCtx.fill();
+    x.fillStyle = cols3[i % 3];
+    x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill();
   }
+}
+function drawBoids(boids) {
+  if (simCtx) drawBoidsOn(simCtx, boids, 260, 260);
+  const hc = $('simHeroCanvas');
+  if (hc) drawBoidsOn(hc.getContext('2d'), boids, hc.width, hc.height);
+  const hcount = $('simHeroCount');
+  if (hcount) hcount.textContent = String(boids.length);
   simPrev = boids.map(p => [p[0], p[1]]);
 }
 function simLoop(ts) {
   requestAnimationFrame(simLoop);
-  if (!wasm || !simStarted || document.hidden) { simLast = ts; return; }
+  if (!wasm || !simStarted || document.hidden || !simVisible) { simLast = ts; return; }
   const dt = simLast ? Math.min(50, ts - simLast) : 16.7;
   simLast = ts;
   if (simRunning) {
+    if (performance.now() - lastPointerAt > 3000) {
+      wasm.boids_mouse(50 + 30 * Math.sin(ts / 2400), 50 + 22 * Math.sin(ts / 1700), 0.7);
+    }
     wasm.boids_step(dt);
     const st = readState();
     if (st && st.boids) drawBoids(st.boids);
@@ -1770,6 +1820,7 @@ if (simCanvas) {
   };
   simCanvas.addEventListener('pointermove', e => {
     if (!wasm || !simStarted) return;
+    lastPointerAt = performance.now();
     const [x, y] = toWorld(e);
     wasm.boids_mouse(x, y, 1);
     awardXP(5, 'Touched the flock', 'sim-first');
@@ -1780,10 +1831,26 @@ if (simCanvas) {
     wasm.boids_mouse(x, y, 1.6);
   });
   simCanvas.addEventListener('pointerleave', () => { if (wasm && simStarted) wasm.boids_mouse(50, 50, 0); });
+  const heroCv = $('simHeroCanvas');
+  if (heroCv) {
+    const toWorldOn = (cv, e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100]; };
+    heroCv.addEventListener('pointermove', e => { if (!wasm || !simStarted) return; lastPointerAt = performance.now(); const [x, y] = toWorldOn(heroCv, e); wasm.boids_mouse(x, y, 1); awardXP(5, 'Touched the flock', 'sim-first'); }, { passive: true });
+    heroCv.addEventListener('pointerdown', e => { if (!wasm || !simStarted) return; lastPointerAt = performance.now(); const [x, y] = toWorldOn(heroCv, e); wasm.boids_mouse(x, y, 1.6); });
+    heroCv.addEventListener('pointerleave', () => { if (wasm && simStarted) wasm.boids_mouse(50, 50, 0); });
+    $('simNewHero').onclick = () => simNew();
+    $('simPauseHero').onclick = () => $('simPause').click();
+  }
+  if (window.IntersectionObserver) {
+    const simIO = new IntersectionObserver(es => { simVisible = es.some(en => en.isIntersecting); });
+    simIO.observe(simCanvas);
+    if (heroCv) simIO.observe(heroCv);
+  }
   $('simNew').onclick = () => simNew();
   $('simPause').onclick = () => {
     simRunning = !simRunning;
     $('simPause').textContent = simRunning ? '⏸️ Pause' : '▶️ Resume';
+    const hp = $('simPauseHero');
+    if (hp) hp.textContent = simRunning ? '⏸️ Pause' : '▶️ Resume';
   };
   simNew();
   requestAnimationFrame(simLoop);
@@ -2303,6 +2370,58 @@ function setTrackWidths() {
 }
 setTrackWidths();
 addEventListener('resize', setTrackWidths);
+
+/* ---------- tabbed views: header nav switches pages, hash deep-links ---------- */
+const VIEW_MAP = {play:'home', harnessSec:'code', harness:'code', systems:'systems', studio:'studio', lab:'lab', heavy:'heavy', why:'why', build:'learn', docs:'learn'};
+function showView(name, anchorId, push = true) {
+  if (!document.getElementById('view-' + name)) name = 'home';
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+  document.querySelectorAll('nav.topnav a').forEach(a => {
+    const href = a.getAttribute('href') || '';
+    const on = VIEW_MAP[href.slice(1)] === name;
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  if (push) { try { history.pushState(null, '', '#/' + name); } catch (_) {} }
+  if (anchorId) {
+    requestAnimationFrame(() => {
+      const t = document.getElementById(anchorId);
+      if (t) t.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+    });
+  } else {
+    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'instant' });
+  }
+}
+function viewFromHash() {
+  const h = (location.hash || '').replace(/^#\/?/, '');
+  const view = VIEW_MAP[h] || (document.getElementById('view-' + h) ? h : null);
+  return { id: h, view };
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a) return;
+  const id = a.getAttribute('href').slice(1);
+  if (id === 'main') return;
+  const view = VIEW_MAP[id];
+  if (!view) return;
+  e.preventDefault();
+  showView(view, id, true);
+});
+document.querySelectorAll('[onclick*="scrollIntoView"]').forEach(el => {
+  const m = /getElementById\('(\w+)'\)/.exec(el.getAttribute('onclick') || '');
+  if (!m) return;
+  el.removeAttribute('onclick');
+  el.addEventListener('click', () => showView(VIEW_MAP[m[1]] || 'home', m[1], true));
+});
+addEventListener('hashchange', () => {
+  const { id, view } = viewFromHash();
+  if (view) showView(view, VIEW_MAP[id] ? id : null, false);
+});
+try { history.scrollRestoration = 'manual'; } catch (_) {}
+(function initView() {
+  const { id, view } = viewFromHash();
+  showView(view || 'home', view && VIEW_MAP[id] ? id : null, false);
+})();
 
 /* ---------- boot ---------- */
 snakeNew().then(() => {
