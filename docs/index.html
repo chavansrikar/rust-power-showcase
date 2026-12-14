@@ -324,6 +324,11 @@
     #harnessRun, #raceBtn, #imgRaceBtn, #analyzeBtn { min-height:44px; }
     .dpad button { min-height:52px; }
   }
+  @media (max-width:640px) {
+    .h-tabs button { font-size:12.5px; padding:6px 9px; }
+    .h-tab { font-size:12.5px; padding:6px 10px; }
+    .assetgrid { grid-template-columns:1fr; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
