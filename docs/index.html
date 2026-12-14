@@ -545,6 +545,8 @@
     <h2>🧪 Live Lab — test Rust yourself, right here</h2>
     <p class="sub">Eight hands-on tabs. Each one runs real Rust in your browser. Numbers are computed <b>twice on identical data</b> — once by Rust, once by JavaScript. The checksums must match. Nothing you type leaves this page.</p>
     <div class="labtabs" role="tablist" aria-label="Live lab demos">
+      <button class="labTab" data-labtab="maze" role="tab">🎮 3D Maze</button>
+      <button class="labTab" data-labtab="mandel" role="tab">🌀 Fractal</button>
       <button class="labTab" data-labtab="snake" role="tab">🐍 Snake</button>
       <button class="labTab active" data-labtab="sort" role="tab">🏁 Sort Race</button>
       <button class="labTab" data-labtab="image" role="tab">🖼️ Image Filters</button>
@@ -555,7 +557,37 @@
       <button class="labTab" data-labtab="assets" role="tab">🎁 Assets</button>
     </div>
 
-        <div class="card labpanel" id="lab-snake">
+        <div class="card labpanel" id="lab-maze">
+      <h3>🎮 3D Maze — a raycaster written in Rust</h3>
+      <p>Every frame, Rust casts 480 rays through a grid maze. Walk with <b>WASD</b> or arrow keys. Drag the view to look around. No GPU, no WebGL, no game engine — just Rust math.</p>
+      <canvas id="mazeCv" width="480" height="320" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#FFEDD5;touch-action:none" aria-label="3D maze first-person view. Use WASD or arrow keys to walk."></canvas>
+      <div class="row">
+        <button id="mazeNew">🆕 Restart</button>
+        <button class="secondary" id="mazePause">⏸️ Pause</button>
+        <span class="muted" id="mazeStatus">Loading Rust engine…</span>
+      </div>
+      <div class="dpad" aria-label="Maze touch controls">
+        <span></span><button data-mkey="1">⬆️</button><span></span>
+        <button data-mkey="4">⬅️</button><button data-mkey="2">⬇️</button><button data-mkey="8">➡️</button>
+      </div>
+      <p class="muted">Touch: hold a button to walk/turn, or drag the view to look. The mini-map (top-right) is drawn from the same Rust state.</p>
+    </div>
+
+    <div class="card labpanel" id="lab-mandel">
+      <h3>🌀 Mandelbrot — infinity, computed by Rust</h3>
+      <p>Every pixel runs the same tiny loop: square the number, add, repeat. Rust does it millions of times per picture. Click the picture to zoom in. Shift-click zooms back out.</p>
+      <canvas id="mandelCv" width="512" height="384" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#0B0E18;cursor:zoom-in" aria-label="Mandelbrot fractal computed by Rust. Click to zoom in."></canvas>
+      <div class="row">
+        <div><label>Iterations</label>
+          <select id="mandelIter"><option value="120">120 (fast)</option><option value="240" selected>240</option><option value="500">500 (deep)</option></select>
+        </div>
+        <button class="secondary" id="mandelReset">↺ Reset view</button>
+        <span class="muted" id="mandelInfo">span ×3.20</span>
+      </div>
+      <p class="muted">500 iterations can take a moment on phones — that wait is ~90 million Rust iterations doing real work.</p>
+    </div>
+
+    <div class="card labpanel" id="lab-snake">
       <div class="card" id="snakeCard">
       <h3>🐍 Snake — logic in Rust 🦀</h3>
       <p class="scorebar">Score: <b id="snakeScore">0</b> · <span id="snakeStatus">Loading Rust…</span></p>
@@ -2420,6 +2452,134 @@ $('csvRun').onclick = async () => {
   } catch (e) { $('csvStatus').textContent = '⚠️ ' + e.message; }
 };
 
+/* ---------- 3D Maze (Rust raycaster) ---------- */
+let mazeRunning = true, mazeStarted = false, mazeLast = 0, mazeKeys = 0, mazeDragDx = 0, mazeMap = null;
+const mazeCv = $('mazeCv');
+async function mazeNew() {
+  try {
+    await loadWasm();
+    if (!wasm.maze_new) return;
+    wasm.maze_new();
+    mazeStarted = true;
+    const st = readState();
+    if (st && st.map) mazeMap = st.map.split('/');
+    $('mazeStatus').textContent = 'Engine ready — WASD / arrows to walk, drag to look';
+  } catch (e) { $('mazeStatus').textContent = '⚠️ ' + e.message; }
+}
+function drawMinimap(st) {
+  if (!mazeMap || !st || st.px === undefined) return;
+  const x = mazeCv.getContext('2d');
+  const cell = 8, ox = 480 - 16 * cell - 8, oy = 8;
+  x.fillStyle = 'rgba(255,251,245,.82)';
+  x.fillRect(ox - 2, oy - 2, 16 * cell + 4, 16 * cell + 4);
+  for (let r = 0; r < 16; r++) {
+    for (let c = 0; c < 16; c++) {
+      if ((mazeMap[r] || '')[c] === '#') {
+        x.fillStyle = '#C2410C';
+        x.fillRect(ox + c * cell, oy + r * cell, cell - 1, cell - 1);
+      }
+    }
+  }
+  const px = ox + st.px * cell, py = oy + st.py * cell;
+  x.fillStyle = '#0F766E';
+  x.beginPath(); x.arc(px, py, 3, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#0F766E'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(px, py);
+  x.lineTo(px + Math.cos(st.a) * 12, py + Math.sin(st.a) * 12); x.stroke();
+}
+function mazeLoop(ts) {
+  requestAnimationFrame(mazeLoop);
+  if (!wasm || !mazeStarted || document.hidden) { mazeLast = ts; return; }
+  const panel = $('lab-maze');
+  if (!panel || !panel.classList.contains('active')) { mazeLast = ts; return; }
+  const dt = mazeLast ? Math.min(50, ts - mazeLast) : 16.7;
+  mazeLast = ts;
+  if (mazeRunning) {
+    wasm.maze_step(dt, mazeKeys, mazeDragDx);
+    mazeDragDx = 0;
+    const st = readState();
+    const len = 480 * 320 * 4;
+    const bytes = new Uint8ClampedArray(wasm.memory.buffer, wasm.img_buf_ptr(), len);
+    mazeCv.getContext('2d').putImageData(new ImageData(bytes, 480, 320), 0, 0);
+    drawMinimap(st);
+    awardXP(10, 'Entered the 3D maze', 'maze-first');
+  }
+}
+const MAZE_KEY_BITS = {KeyW:1, ArrowUp:1, KeyS:2, ArrowDown:2, KeyA:4, ArrowLeft:4, KeyD:8, ArrowRight:8};
+addEventListener('keydown', e => {
+  const bit = MAZE_KEY_BITS[e.code];
+  if (!bit) return;
+  const panel = $('lab-maze');
+  if (!panel || !panel.classList.contains('active')) return;
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+  e.preventDefault();
+  mazeKeys |= bit;
+});
+addEventListener('keyup', e => {
+  const bit = MAZE_KEY_BITS[e.code];
+  if (bit) mazeKeys &= ~bit;
+});
+document.querySelectorAll('[data-mkey]').forEach(b => {
+  const bit = parseInt(b.dataset.mkey, 10);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); mazeKeys |= bit; });
+  const off = e => { e.preventDefault(); mazeKeys &= ~bit; };
+  b.addEventListener('pointerup', off);
+  b.addEventListener('pointerleave', off);
+  b.addEventListener('pointercancel', off);
+});
+if (mazeCv) {
+  let lastX = null;
+  mazeCv.addEventListener('pointerdown', e => {
+    lastX = e.clientX;
+    try { mazeCv.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  mazeCv.addEventListener('pointermove', e => {
+    if (lastX === null) return;
+    mazeDragDx += e.clientX - lastX;
+    lastX = e.clientX;
+  });
+  const endDrag = () => { lastX = null; };
+  mazeCv.addEventListener('pointerup', endDrag);
+  mazeCv.addEventListener('pointercancel', endDrag);
+  $('mazeNew').onclick = () => mazeNew();
+  $('mazePause').onclick = () => {
+    mazeRunning = !mazeRunning;
+    $('mazePause').textContent = mazeRunning ? '⏸️ Pause' : '▶️ Resume';
+  };
+  mazeNew();
+  requestAnimationFrame(mazeLoop);
+}
+
+/* ---------- Mandelbrot explorer (Rust, on-demand render) ---------- */
+async function renderMandel() {
+  try {
+    await loadWasm();
+    if (!wasm.mandel_render) return;
+    const iters = parseInt($('mandelIter').value, 10);
+    const t0 = performance.now();
+    wasm.mandel_render(512, 384, iters);
+    const ms = performance.now() - t0;
+    const bytes = new Uint8ClampedArray(wasm.memory.buffer, wasm.img_buf_ptr(), 512 * 384 * 4);
+    $('mandelCv').getContext('2d').putImageData(new ImageData(bytes, 512, 384), 0, 0);
+    $('mandelInfo').textContent = `span ×${wasm.mandel_span().toExponential(2)} · rendered in ${ms.toFixed(0)} ms (${iters} iterations)`;
+  } catch (e) {
+    $('mandelInfo').textContent = '⚠️ ' + e.message;
+  }
+}
+$('mandelCv').addEventListener('click', async e => {
+  await loadWasm();
+  if (!wasm.mandel_zoom_at) return;
+  const r = $('mandelCv').getBoundingClientRect();
+  const px = (e.clientX - r.left) / r.width * 512;
+  const py = (e.clientY - r.top) / r.height * 384;
+  wasm.mandel_zoom_at(px, py, 512, 384, e.shiftKey ? 2.0 : 0.55);
+  renderMandel();
+  awardXP(10, 'Zoomed into infinity', 'mandel-first');
+});
+$('mandelReset').onclick = async () => { await loadWasm(); wasm.mandel_reset(); renderMandel(); };
+$('mandelIter').onchange = renderMandel;
+renderMandel();
+
 /* ---------- Anime.js entrances (guarded) ---------- */
 if (window.anime && !reduced) {
   anime({
@@ -2626,6 +2786,13 @@ try { history.scrollRestoration = 'manual'; } catch (_) {}
   const { id, view } = viewFromHash();
   showView(view || 'home', view && VIEW_MAP[id] ? id : null, false);
 })();
+
+/* ---------- deep-link a lab tab: ?tab=maze / ?tab=mandel ---------- */
+try {
+  const tabParam = new URLSearchParams(location.search).get('tab');
+  const tabBtn = tabParam && document.querySelector('[data-labtab="' + tabParam + '"]');
+  if (tabBtn) { showView('lab', 'lab', false); tabBtn.click(); }
+} catch (_) {}
 
 /* ---------- boot ---------- */
 snakeNew().then(() => {
