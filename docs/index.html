@@ -3,40 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RustRush — Play &amp; Feel the Power of Rust 🦀 (Live WebAssembly)</title>
+<title>RustRush 🦀 — Play, Race &amp; Explore the Power of Rust (Live WebAssembly)</title>
 <style>
   :root { color-scheme:dark; --bg:#0a0f1e; --panel:#111a2e; --line:#22305a; --txt:#e8ecf3; --mut:#94a3b8; --rust:#f74c00; --amber:#ffa25e; --safe:#2dd4bf; }
   * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
   body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--txt); }
-  main { max-width:1120px; margin:0 auto; padding:22px 20px 56px; }
+  section[id], div[id="play"] { scroll-margin-top:76px; }
+  nav.topnav { position:sticky; top:0; z-index:20; display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 14px; background:rgba(10,15,30,.94); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  nav.topnav a { color:var(--txt); text-decoration:none; background:#1b2440; border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:14px; }
+  nav.topnav a:hover { border-color:var(--rust); }
+  main { max-width:1120px; margin:0 auto; padding:18px 20px 56px; }
   a { color:#9db4ff; } code { color:#ffd9a8; }
   .livebadge { display:inline-block; background:#052e22; border:1px solid #0f766e; color:#5eead4; border-radius:999px; padding:4px 14px; font-size:13px; font-weight:700; }
   .livebadge .dot { animation:blink 1.2s ease-in-out infinite; } @keyframes blink { 50% { opacity:.25; } }
   .hero { display:grid; grid-template-columns:1.05fr .95fr; gap:22px; align-items:start; margin-top:14px; }
   @media (max-width:860px) { .hero { grid-template-columns:1fr; } }
-  h1 { font-size:36px; line-height:1.12; margin:10px 0 8px; }
+  h1 { font-size:37px; line-height:1.12; margin:10px 0 8px; }
   h1 .rust, .rust { color:var(--rust); }
-  h2 { margin-top:36px; font-size:24px; }
+  h2 { margin-top:38px; font-size:25px; }
   p.sub { color:var(--mut); font-size:16px; line-height:1.6; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 20px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 20px; transition:border-color .15s ease, transform .15s ease; }
+  .card:hover { border-color:#31477f; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin:12px 0; }
   .grid .card { margin:0; }
   .card p, .card li { color:var(--mut); line-height:1.55; font-size:14px; }
   .card h3 { margin-top:0; }
-  pre.ascii { background:#070b18; border:1px solid var(--line); border-radius:14px; padding:14px; overflow:auto; color:#ffb37a; font-size:14px; line-height:1.15; }
+  pre.ascii { background:#070b18; border:1px solid var(--line); border-radius:14px; padding:16px; overflow:auto; color:#ffb37a; line-height:1.15; font-family:ui-monospace,Menlo,Consolas,monospace; }
   pre.code { background:#070b18; border:1px solid var(--line); border-radius:10px; padding:14px; overflow:auto; color:#a5f3fc; font-size:13px; }
-  button { background:var(--rust); color:#fff; border:0; border-radius:8px; padding:9px 18px; font:inherit; font-weight:600; cursor:pointer; }
-  button:hover { background:#ff6a26; } button.secondary { background:#2b3a63; }
+  button { background:var(--rust); color:#fff; border:0; border-radius:8px; padding:9px 18px; font:inherit; font-weight:600; cursor:pointer; transition:transform .15s ease, background .15s ease; }
+  button:hover { background:#ff6a26; transform:translateY(-1px); } button:active { transform:translateY(0); }
+  button.secondary { background:#2b3a63; }
+  button:disabled { opacity:.45; cursor:default; transform:none; }
+  button:focus-visible, a:focus-visible, canvas:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid var(--rust); outline-offset:2px; }
   .row { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin-top:10px; }
   label { font-size:13px; color:var(--mut); display:block; margin-bottom:4px; }
   select, input[type=text], textarea { background:#070b18; border:1px solid #2b3a63; color:var(--txt); border-radius:8px; padding:8px 10px; font:inherit; }
   textarea { width:100%; min-height:150px; line-height:1.45; }
   input[type=text] { width:100%; }
+  input[type=range] { accent-color:var(--rust); width:190px; }
   canvas#snakeCv { background:#070b18; border:1px solid var(--line); border-radius:12px; max-width:100%; height:auto; display:block; margin:0 auto; }
+  canvas.imgcv { width:100%; height:auto; border:1px solid var(--line); border-radius:10px; display:block; background:#070b18; }
   .dpad { display:grid; grid-template-columns:repeat(3,52px); gap:6px; width:fit-content; margin-top:10px; }
   .dpad button { padding:10px 0; background:#2b3a63; }
   .proof { font-family:ui-monospace,Menlo,monospace; font-size:12px; color:var(--safe); margin-top:8px; word-break:break-all; }
   .scorebar { font-size:17px; margin:6px 0; }
+  .adhead { font-size:24px; font-weight:800; line-height:1.3; }
+  .adhead .hl { color:var(--rust); }
+  /* ASCII studio */
+  #asciiStage { font-size:16px; min-height:230px; cursor:pointer; transition:transform .18s ease-out; }
+  #asciiStage.hop { transform:translateY(-16px); }
+  .sceneBtn.active, .filterChip.active, .labTab.active { background:var(--rust); color:#fff; }
+  .swatch { width:34px; height:34px; border-radius:50%; padding:0; border:3px solid transparent; }
+  .swatch.active { border-color:#fff; }
+  /* Lab tabs */
+  .labtabs { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 0; }
+  .labTab { background:#1b2440; } .labTab:hover { background:#26335c; }
+  .labpanel { display:none; } .labpanel.active { display:block; animation:fadein .3s ease; }
+  @keyframes fadein { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
   .barwrap { margin:10px 0; }
   .barlabel { display:flex; justify-content:space-between; font-size:14px; margin-bottom:4px; }
   .bartrack { background:#070b18; border:1px solid var(--line); border-radius:8px; height:22px; overflow:hidden; }
@@ -52,33 +76,37 @@
   th { color:#8b94b3; } .chip { display:inline-block; background:#1b2440; border:1px solid var(--line); border-radius:999px; padding:4px 12px; margin:3px 4px 3px 0; font-size:13px; }
   .err { color:#ff8f8f; } .muted { color:var(--mut); font-size:13px; }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; }
+    *, *::before, *::after { animation:none !important; transition:none !important; }
+    html { scroll-behavior:auto; }
   }
 </style>
 </head>
 <body>
+<nav class="topnav" aria-label="Sections">
+  <a href="#play">▶️ Play</a><a href="#studio">🎬 ASCII Studio</a><a href="#lab">🧪 Live Lab</a><a href="#heavy">🚀 Heavy Jobs</a><a href="#why">⚡ Why Rust</a><a href="#docs">📚 Docs</a>
+</nav>
 <main>
-  <span class="livebadge"><span class="dot">●</span> LIVE &amp; INTERACTIVE — Rust compiled to WebAssembly, running in YOUR browser. No install. No local files. No server.</span>
+  <span class="livebadge"><span class="dot">●</span> LIVE — Rust compiled to WebAssembly runs in YOUR browser. No install, no local files, nothing uploaded.</span>
 
   <div class="hero">
     <div>
       <h1>🦀 <span class="rust">Rust</span>: fast like C++, safe by design.</h1>
       <p id="tagline" style="font-size:18px;color:#ffb37a;min-height:26px;margin:4px 0">…</p>
-      <p class="sub"><b>For everyone:</b> Rust catches major software mistakes <i>before</i> programs run — fewer crashes, fewer security holes, no mystery freezes. You already use Rust-built things daily: Firefox, Discord, Cloudflare, Windows components, Android, the Linux kernel.</p>
-      <p class="sub"><b>For programmers:</b> memory safety without a garbage collector, fearless concurrency, zero-cost abstractions.</p>
-      <pre class="ascii" id="crab" aria-label="Animated ASCII crab"></pre>
+      <p class="sub"><b>For everyone:</b> Rust catches major software mistakes <i>before</i> programs run — fewer crashes, fewer security holes, no mystery freezes. You already use Rust-built things daily: Firefox, Discord, Cloudflare, Windows, Android, the Linux kernel.</p>
+      <p class="sub"><b>For programmers:</b> memory safety <i>without</i> a garbage collector, fearless concurrency, zero-cost abstractions.</p>
+      <pre class="ascii" id="heroBanner" style="font-size:11px" aria-label="RUST in ASCII letters"></pre>
       <div class="row">
         <button onclick="document.getElementById('play').scrollIntoView({behavior:'smooth'})">▶️ Play the Rust snake</button>
-        <button class="secondary" onclick="document.getElementById('lab').scrollIntoView({behavior:'smooth'})">🧪 Open the Live Lab</button>
+        <button class="secondary" onclick="document.getElementById('lab').scrollIntoView({behavior:'smooth'})">🧪 Race Rust vs JavaScript</button>
       </div>
       <p><span class="chip">🦊 Firefox</span><span class="chip">💬 Discord</span><span class="chip">☁️ Cloudflare</span><span class="chip">🪟 Windows</span><span class="chip">🤖 Android</span><span class="chip">🐧 Linux kernel</span></p>
     </div>
 
     <div class="card" id="play">
-      <h3>🐍 Snake — game logic in Rust 🦀</h3>
+      <h3>🐍 Snake — logic in Rust 🦀</h3>
       <p class="scorebar">Score: <b id="snakeScore">0</b> · <span id="snakeStatus">Loading Rust…</span></p>
-      <canvas id="snakeCv" width="400" height="400" tabindex="0" aria-label="Snake game board. Use arrow keys or on-screen buttons."></canvas>
-      <div class="proof" id="wasmProof">Rust → WebAssembly: loading rust-snake.wasm (87 KB)…</div>
+      <canvas id="snakeCv" width="400" height="400" tabindex="0" aria-label="Snake game board. Arrow keys or buttons to steer."></canvas>
+      <div class="proof" id="wasmProof">Rust → WebAssembly: loading rust-snake.wasm…</div>
       <div class="row">
         <button id="snakeNew">🆕 New game</button>
         <button class="secondary" id="snakeAuto">🤖 Watch Rust autopilot</button>
@@ -87,161 +115,214 @@
         <span></span><button data-dir="1">⬆️</button><span></span>
         <button data-dir="3">⬅️</button><button data-dir="2">⬇️</button><button data-dir="4">➡️</button>
       </div>
-      <p class="muted">Keys: arrows / WASD. The browser only <i>draws</i> — movement, collisions, reversing-guard, food and score are computed by Rust code in <code>wasm-snake/src/lib.rs</code>, then handed to JS as data.</p>
+      <p class="muted">Keys: arrows / WASD. The browser only <i>draws</i> — movement, collisions, the reversing-guard, food and score are computed by Rust (<code>wasm-snake/src/lib.rs</code>).</p>
     </div>
   </div>
 
-  <h2 id="lab">🧪 Live Lab — experiment right here, nothing uploaded</h2>
-  <div class="grid">
-    <div class="card" style="grid-column:1/-1">
-      <h3>🏁 Race: Rust (WebAssembly) vs JavaScript — sorting</h3>
-      <p>Both sort the <b>identical</b> random numbers. Rust sorts its copy inside WebAssembly; JS sorts its copy. A position-weighted checksum proves both results match exactly.</p>
+  <!-- ============ AD: REAL-LIFE HEAVY JOBS ============ -->
+  <section id="heavy">
+    <h2>🚀 Real life: the heavy jobs Rust crushes</h2>
+    <p class="adhead">Python crawls through it. Garbage collectors stall it. C++ makes it dangerously easy to get wrong. <span class="hl">Rust does the heavy work — fast, parallel, and safe.</span></p>
+    <div class="grid">
+      <div class="card"><h3>🎬 Video encoding — rav1e</h3><p><b>Heavy:</b> billions of pixel operations per second of video.<br><b>Others struggle:</b> interpreters are far too slow; C++ tile parallelism invites data races.<br><b>Rust proof:</b> rav1e, the Alliance for Open Media's production AV1 encoder — written in Rust. <i>Try the image-filter race in the Lab ↓</i></p></div>
+      <div class="card"><h3>💬 Chat at planet scale — Discord</h3><p><b>Heavy:</b> billions of messages, latency spikes = laggy apps.<br><b>Others struggle:</b> garbage-collector pauses made response times unpredictable.<br><b>Rust proof:</b> Discord rewrote its hot read path in Rust (2020) for GC-free, deterministic performance.</p></div>
+      <div class="card"><h3>🔍 Searching giant codebases — ripgrep</h3><p><b>Heavy:</b> scanning millions of files without melting the CPU.<br><b>Others struggle:</b> single-threaded regex engines can't keep up.<br><b>Rust proof:</b> ripgrep's parallel walker + SIMD search — the developer world's default. <i>The Lab's text tools are its cousins.</i></p></div>
+      <div class="card"><h3>🔐 Cryptography — ring &amp; Rustls</h3><p><b>Heavy:</b> one buffer-overflow bug = a catastrophic security hole.<br><b>Others struggle:</b> decades of memory-unsafe TLS parsers prove it.<br><b>Rust proof:</b> ring powers Rustls and ships in Firefox &amp; Cloudflare — auditable, memory-safe primitives.</p></div>
+      <div class="card"><h3>🤖 AI data pipelines — tokenizers</h3><p><b>Heavy:</b> chopping gigabytes of text into tokens for training.<br><b>Others struggle:</b> pure-Python loops choke on large corpora.<br><b>Rust proof:</b> Hugging Face's tokenizers crate (Rust core, parallel) with fast Python/Node/Wasm bindings.</p></div>
+      <div class="card"><h3>🎮 Game engines &amp; physics</h3><p><b>Heavy:</b> fixed 60 fps physics for thousands of objects, every frame.<br><b>Others struggle:</b> GC hitches freeze frames; manual memory invites crashes.<br><b>Rust proof:</b> the Bevy engine and production games — plus the Rust snake you just played.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ ASCII MOTION STUDIO ============ -->
+  <section id="studio">
+    <h2>🎬 ASCII Motion Studio — you direct it</h2>
+    <p class="sub">Pure ASCII animation, fully controlled by you: pick a scene, crank the speed, resize it, recolor it — then <b>click the stage</b> to make Ferris jump and wave. 👆</p>
+    <div class="card">
+      <div class="row" style="margin-top:0">
+        <button class="secondary sceneBtn active" data-scene="walk">🦀 Crab walk</button>
+        <button class="secondary sceneBtn" data-scene="banner">🔤 RUST banner</button>
+        <button class="secondary sceneBtn" data-scene="wave">🌊 Wave</button>
+        <button class="secondary sceneBtn" data-scene="snake">🐍 ASCII snake</button>
+      </div>
+      <div class="row">
+        <div><label>Speed: <b id="speedVal">5</b></label><input type="range" id="speedRange" min="1" max="10" value="5"></div>
+        <div><label>Size: <b id="sizeVal">16</b>px</label><input type="range" id="sizeRange" min="10" max="26" value="16"></div>
+        <div><label>Theme</label>
+          <button class="swatch active" data-color="#ffa25e" style="background:#f74c00" aria-label="Rust orange"></button>
+          <button class="swatch" data-color="#5eead4" style="background:#2dd4bf" aria-label="Teal"></button>
+          <button class="swatch" data-color="#c4b5fd" style="background:#8b5cf6" aria-label="Violet"></button>
+          <button class="swatch" data-color="#86efac" style="background:#22c55e" aria-label="Green"></button>
+        </div>
+        <button id="studioPlay" class="secondary">⏸️ Pause</button>
+        <span class="muted" id="waveCount"></span>
+      </div>
+      <pre class="ascii" id="asciiStage" style="font-size:16px" role="img" aria-label="Animated ASCII scene. Click to make Ferris jump."></pre>
+      <p class="muted">One tiny JS clock renders every scene. (The playable snake above is the real Rust game; this studio is page animation you control.)</p>
+    </div>
+  </section>
+
+  <!-- ============ LIVE LAB (TABBED) ============ -->
+  <section id="lab">
+    <h2>🧪 Live Lab — test Rust yourself, right here</h2>
+    <p class="sub">Three hands-on demos. Every number below is computed <b>twice on identical data</b> — once by Rust (WebAssembly) and once by JavaScript — with a checksum proving both answers match. Nothing you type leaves this page.</p>
+    <div class="labtabs" role="tablist" aria-label="Live lab demos">
+      <button class="labTab active" data-labtab="sort" role="tab">🏁 Sort Race</button>
+      <button class="labTab" data-labtab="image" role="tab">🖼️ Image Filters</button>
+      <button class="labTab" data-labtab="text" role="tab">🔎 Text Lab</button>
+    </div>
+
+    <div class="card labpanel active" id="lab-sort">
+      <h3>🏁 Sorting race — Rust vs JavaScript (best of 3)</h3>
+      <p>Same seeded random numbers, sorted three times by each side (median time wins). The position-weighted checksum must be identical — the results are byte-for-byte the same sorted array.</p>
       <div class="row">
         <div><label>Numbers</label>
-          <select id="raceSize">
-            <option value="10000">10,000</option>
-            <option value="100000" selected>100,000</option>
-            <option value="250000">250,000</option>
-          </select>
+          <select id="raceSize"><option value="10000">10,000</option><option value="100000" selected>100,000</option><option value="250000">250,000</option></select>
         </div>
         <button id="raceBtn">🏎️ Race!</button>
         <span id="raceVerdict" class="muted"></span>
       </div>
-      <div class="barwrap">
-        <div class="barlabel"><span>🦀 Rust → WebAssembly</span><b id="rustTime">—</b></div>
-        <div class="bartrack"><div class="barfill rust" id="rustBar"></div></div>
-      </div>
-      <div class="barwrap">
-        <div class="barlabel"><span>🌐 JavaScript</span><b id="jsTime">—</b></div>
-        <div class="bartrack"><div class="barfill js" id="jsBar"></div></div>
-      </div>
-      <p class="muted" id="raceChecksum">Checksum: not run yet. <span id="raceNote">Note: browsers run WebAssembly single-threaded here; the native Rust binary (GitHub) races across all CPU cores — see “Run the real thing”.</span></p>
+      <div class="barwrap"><div class="barlabel"><span>🦀 Rust → WebAssembly</span><b id="rustTime">—</b></div><div class="bartrack"><div class="barfill rust" id="rustBar"></div></div></div>
+      <div class="barwrap"><div class="barlabel"><span>🌐 JavaScript</span><b id="jsTime">—</b></div><div class="bartrack"><div class="barfill js" id="jsBar"></div></div></div>
+      <p class="muted" id="raceChecksum">Not run yet.</p>
+      <p class="muted">Honest note: browsers run WebAssembly single-threaded here (no SharedArrayBuffer without special headers). The native Rust binary (below) races across <b>all CPU cores</b>.</p>
     </div>
 
-    <div class="card" style="grid-column:1/-1">
-      <h3>🔎 Text Lab — analyzed by Rust, in your browser</h3>
-      <p>Paste text (or pick a sample). Rust counts lines/words, finds your search term, and ranks top words — nothing leaves this page.</p>
+    <div class="card labpanel" id="lab-image">
+      <h3>🖼️ Image filters — a real heavy job, visual edition</h3>
+      <p>Pick a filter and race Rust (WebAssembly) against JavaScript on the same 640×360 picture, pixel by pixel. Identical algorithms → checksum + byte-diff must prove <b>zero</b> difference. This is the same class of work as video encoding pipelines.</p>
+      <div class="row" style="margin-top:0">
+        <button class="secondary filterChip active" data-mode="1">⬛ Grayscale</button>
+        <button class="secondary filterChip" data-mode="2">🔄 Invert</button>
+        <button class="secondary filterChip" data-mode="3">🌫️ Blur</button>
+        <div><label>Blur radius</label>
+          <select id="blurRadius"><option value="1">1 (3×3)</option><option value="2" selected>2 (5×5)</option><option value="4">4 (9×9)</option></select>
+        </div>
+        <button id="imgRaceBtn">🏎️ Race filters!</button>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1fr">
+        <div><p class="muted" style="margin-top:0">Original (generated here)</p><canvas class="imgcv" id="imgSrc" width="640" height="360"></canvas></div>
+        <div><p class="muted" style="margin-top:0">Result (Rust WebAssembly output)</p><canvas class="imgcv" id="imgOut" width="640" height="360"></canvas></div>
+      </div>
+      <div class="barwrap"><div class="barlabel"><span>🦀 Rust → WebAssembly</span><b id="imgRustTime">—</b></div><div class="bartrack"><div class="barfill rust" id="imgRustBar"></div></div></div>
+      <div class="barwrap"><div class="barlabel"><span>🌐 JavaScript</span><b id="imgJsTime">—</b></div><div class="bartrack"><div class="barfill js" id="imgJsBar"></div></div></div>
+      <p class="muted" id="imgVerdict">Press “Race filters!” — the output canvas shows the Rust result.</p>
+    </div>
+
+    <div class="card labpanel" id="lab-text">
+      <h3>🔎 Text Lab — analyzed by Rust</h3>
+      <p>Pick a sample or paste your own text. Rust counts lines/words, finds your term, and ranks the top words.</p>
       <label>Sample</label>
-      <select id="sampleSel">
-        <option value="log">Server log</option>
-        <option value="code">Rust code</option>
-        <option value="plain">Plain English</option>
-      </select>
+      <select id="sampleSel"><option value="log">Server log</option><option value="code">Rust code</option><option value="plain">Plain English</option></select>
       <div style="margin-top:10px"><textarea id="textInput" spellcheck="false"></textarea></div>
       <div class="row">
-        <div class="grow" style="flex:1 1 220px"><label>Find text</label><input type="text" id="patInput" value="rust"></div>
+        <div style="flex:1 1 220px"><label>Find text</label><input type="text" id="patInput" value="rust"></div>
         <label style="margin-bottom:12px"><input type="checkbox" id="icase" checked> ignore case</label>
         <button id="analyzeBtn">Analyze with Rust</button>
       </div>
       <div id="textOut"><p class="muted">Press “Analyze with Rust”…</p></div>
     </div>
-  </div>
+  </section>
 
-  <h2>⚡ Why Rust? Main advantages</h2>
-  <div class="grid">
-    <div class="card"><h3>🚀 C++ speed</h3><p>Native code, zero-cost abstractions, predictable performance — no hidden runtime.</p></div>
-    <div class="card"><h3>🛡️ Safety without GC pauses</h3><p>The borrow checker proves memory safety at compile time. Memory frees instantly; no garbage-collector pauses.</p></div>
-    <div class="card"><h3>🧵 Fearless concurrency</h3><p>Data races are compile errors. Use every core safely — the native binary does exactly this.</p></div>
-    <div class="card"><h3>🐛 Fewer bugs &amp; holes</h3><p>Use-after-free, double-free and null-pointer bugs — major security-hole classes — can't occur in safe Rust.</p></div>
-    <div class="card"><h3>🌍 Cross-platform + Cargo</h3><p>Windows/macOS/Linux/ARM/Wasm from one codebase; Cargo builds, tests &amp; publishes.</p></div>
-    <div class="card"><h3>📦 Ecosystem</h3><p>100k+ crates (Axum, Bevy, Tauri…). This page's Rust uses zero crates — just std.</p></div>
-  </div>
-  <table>
-    <tr><th></th><th>🦀 Rust</th><th>🐍 Python / 🌐 JS</th><th>💻 C++</th></tr>
-    <tr><td><b>Speed</b></td><td>Native, near-C++</td><td>10–100× slower</td><td>Native</td></tr>
-    <tr><td><b>Safety</b></td><td>Guaranteed at compile time</td><td>Runtime-safe</td><td>Manual, crash-prone</td></tr>
-    <tr><td><b>GC</b></td><td>None — no pauses</td><td>Yes — pauses</td><td>None — manual</td></tr>
-    <tr><td><b>Concurrency</b></td><td>Safe by default</td><td>GIL / async</td><td>Race-prone</td></tr>
-  </table>
-
-  <h2>🛠️ What can people build &amp; work on with Rust?</h2>
-  <div class="grid">
-    <div class="card"><h3>⌨️ CLI tools</h3><p>ripgrep, fd, bat — and RustRush itself.</p></div>
-    <div class="card"><h3>🌐 Web backends &amp; APIs</h3><p>Axum/Actix at massive scale.</p></div>
-    <div class="card"><h3>🎮 Games &amp; engines</h3><p>Bevy — and the WebAssembly snake above.</p></div>
-    <div class="card"><h3>🖥️ Desktop GUIs</h3><p>Tauri/Egui native apps.</p></div>
-    <div class="card"><h3>🔌 Embedded / IoT</h3><p>Robots, medical, automotive.</p></div>
-    <div class="card"><h3>🌊 WebAssembly</h3><p>Like this page: near-native code in browsers.</p></div>
-    <div class="card"><h3>🗄️ Databases</h3><p>Tantivy, sled storage engines.</p></div>
-    <div class="card"><h3>🧱 Operating systems</h3><p>Linux kernel Rust support, Redox OS.</p></div>
-  </div>
-
-  <h2>🏁 Native benchmark (all cores)</h2>
-  <div class="card">
-    <pre class="code">RustRush benchmark — 400,000 lines (26.70 MiB), 12-core machine
+  <!-- ============ WHY ============ -->
+  <section id="why">
+    <h2>⚡ Why Rust? Main advantages</h2>
+    <div class="grid">
+      <div class="card"><h3>🚀 C++ speed</h3><p>Native code, zero-cost abstractions, predictable performance — no hidden runtime.</p></div>
+      <div class="card"><h3>🛡️ Safety without GC pauses</h3><p>The borrow checker proves memory safety at compile time; memory frees instantly — no garbage-collector pauses.</p></div>
+      <div class="card"><h3>🧵 Fearless concurrency</h3><p>Data races are compile errors. Use every core safely — try the native bench below.</p></div>
+      <div class="card"><h3>🐛 Fewer bugs &amp; holes</h3><p>Use-after-free, double-free, null-pointer bugs — whole security-hole classes — are impossible in safe Rust.</p></div>
+      <div class="card"><h3>🌍 Cross-platform + Cargo</h3><p>Windows/macOS/Linux/ARM/Wasm from one codebase; Cargo builds, tests &amp; publishes.</p></div>
+      <div class="card"><h3>📦 Ecosystem</h3><p>100k+ crates — yet this page's Rust uses zero of them, only the standard library.</p></div>
+    </div>
+    <table>
+      <tr><th></th><th>🦀 Rust</th><th>🐍 Python / 🌐 JS</th><th>💻 C++</th></tr>
+      <tr><td><b>Speed</b></td><td>Native, near-C++</td><td>10–100× slower</td><td>Native</td></tr>
+      <tr><td><b>Safety</b></td><td>Guaranteed at compile time</td><td>Runtime-safe</td><td>Manual, crash-prone</td></tr>
+      <tr><td><b>GC</b></td><td>None — no pauses</td><td>Yes — pauses</td><td>None — manual</td></tr>
+      <tr><td><b>Concurrency</b></td><td>Safe by default</td><td>GIL / async</td><td>Race-prone</td></tr>
+    </table>
+    <div class="card" style="margin-top:14px">
+      <h3>🏁 Native benchmark — all cores (12-core machine)</h3>
+      <pre class="code">RustRush benchmark — 400,000 lines (26.70 MiB)
 THREADS         MATCHES         TIME    SPEEDUP
 1                   600       18.7ms          —
 12                  600        3.6ms       5.2x</pre>
-    <p>Same code, same work — only threads differ. The single-file native binary also serves this app's full version over HTTP with more games. Run it below.</p>
-  </div>
+      <p>Same code, same work — only threads differ. Reproduce anytime: <code>rustrush bench</code> (clone commands at the bottom).</p>
+    </div>
+  </section>
 
-  <h2>📚 Official documentation &amp; learning path</h2>
-  <div class="card"><ul>
-    <li><a href="https://www.rust-lang.org/" target="_blank" rel="noopener">rust-lang.org</a> — official homepage</li>
-    <li><a href="https://www.rust-lang.org/learn/get-started" target="_blank" rel="noopener">Get started</a> — install in minutes</li>
-    <li><a href="https://doc.rust-lang.org/book/" target="_blank" rel="noopener">The Rust Programming Language</a> — the official free book</li>
-    <li><a href="https://doc.rust-lang.org/std/" target="_blank" rel="noopener">Standard library docs</a></li>
-    <li><a href="https://rust-by-example.org/" target="_blank" rel="noopener">Rust By Example</a></li>
-    <li><a href="https://github.com/rust-lang/rustlings" target="_blank" rel="noopener">Rustlings</a> — exercises that fix your compiler errors</li>
-    <li><a href="https://crates.io/" target="_blank" rel="noopener">crates.io</a> · <a href="https://play.rust-lang.org/" target="_blank" rel="noopener">Rust Playground</a> (run Rust in your browser)</li>
-  </ul>
-  <p><b>Learning path:</b> install &amp; “Hello, World!” → ownership/borrowing/lifetimes → build CLI tools → ecosystem/async → ship a game/API/Wasm app and contribute to open source.</p></div>
+  <!-- ============ BUILD ============ -->
+  <section id="build">
+    <h2>🛠️ What can developers build &amp; achieve with Rust?</h2>
+    <div class="grid">
+      <div class="card"><h3>⌨️ CLI tools</h3><p>ripgrep, fd, bat — and RustRush itself.</p></div>
+      <div class="card"><h3>🌐 Web backends &amp; APIs</h3><p>Axum/Actix servers at massive scale with tiny memory footprints.</p></div>
+      <div class="card"><h3>🎮 Games &amp; engines</h3><p>Bevy engine; the WebAssembly snake at the top of this page.</p></div>
+      <div class="card"><h3>🖥️ Desktop GUIs</h3><p>Tauri/Egui native apps without Electron bloat.</p></div>
+      <div class="card"><h3>🔌 Embedded &amp; IoT</h3><p>Robots, medical &amp; automotive systems where crashes aren't allowed.</p></div>
+      <div class="card"><h3>🌊 WebAssembly</h3><p>Near-native code safely in browsers — like this very page.</p></div>
+      <div class="card"><h3>🗄️ Databases &amp; storage</h3><p>Tantivy search, sled storage — C speed, Rust safety.</p></div>
+      <div class="card"><h3>🧱 Operating systems</h3><p>Linux kernel Rust support (6.1+), Redox OS.</p></div>
+    </div>
+    <div class="card">
+      <h3>🌍 Industry impact</h3>
+      <ul>
+        <li><b>Security:</b> memory-unsafety causes most serious C/C++ vulnerabilities — eliminating that class is why governments &amp; big tech push Rust for critical code.</li>
+        <li><b>Platforms:</b> Google prefers Rust for new Android native code; Microsoft ships Rust in Windows; AWS runs Firecracker in Rust.</li>
+        <li><b>Careers:</b> consistently among the most-loved, fastest-growing languages — browsers, cloud, games, fintech all hire Rust engineers.</li>
+      </ul>
+    </div>
+  </section>
 
-  <h2>▶️ Run the full native version</h2>
-  <div class="card">
-    <pre class="code">git clone https://github.com/chavansrikar/rust-power-showcase.git
+  <!-- ============ DOCS ============ -->
+  <section id="docs">
+    <h2>📚 Official documentation &amp; learning path</h2>
+    <div class="card">
+      <ul>
+        <li><a href="https://www.rust-lang.org/" target="_blank" rel="noopener">rust-lang.org</a> — official homepage</li>
+        <li><a href="https://www.rust-lang.org/learn/get-started" target="_blank" rel="noopener">Get started</a> — install Rust in minutes</li>
+        <li><a href="https://doc.rust-lang.org/book/" target="_blank" rel="noopener">The Rust Programming Language</a> — the official free book</li>
+        <li><a href="https://doc.rust-lang.org/std/" target="_blank" rel="noopener">Standard library documentation</a></li>
+        <li><a href="https://rust-by-example.org/" target="_blank" rel="noopener">Rust By Example</a></li>
+        <li><a href="https://github.com/rust-lang/rustlings" target="_blank" rel="noopener">Rustlings</a> — exercises that fix your compiler errors</li>
+        <li><a href="https://crates.io/" target="_blank" rel="noopener">crates.io</a> · <a href="https://play.rust-lang.org/" target="_blank" rel="noopener">Rust Playground</a></li>
+      </ul>
+      <p><b>Beginner path:</b> install &amp; “Hello, World!” → ownership/borrowing/lifetimes → build CLI tools → ecosystem &amp; async → ship a game/API/Wasm app, then contribute to open source.</p>
+      <pre class="code">curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+cargo new hello_rust &amp;&amp; cd hello_rust &amp;&amp; cargo run</pre>
+    </div>
+    <div class="card">
+      <h3>▶️ Run the full native version</h3>
+      <pre class="code">git clone https://github.com/chavansrikar/rust-power-showcase.git
 cd rust-power-showcase
 cargo build --release
 ./target/release/rustrush serve --port 8080 --path .   # full UI + server games at http://127.0.0.1:8080
-./target/release/rustrush bench                          # parallel benchmark
-cargo test                                               # 42 tests</pre>
-    <p>One zero-dependency Rust binary = CLI + web server + game server. The WebAssembly you just played with is the same Rust logic (<code>wasm-snake/</code>) compiled for the browser. <a href="https://github.com/chavansrikar/rust-power-showcase" target="_blank" rel="noopener">Source on GitHub ↗</a></p>
-  </div>
+./target/release/rustrush bench                          # all-core parallel benchmark
+cargo test                                               # 42 tests + 5 WASM-crate tests</pre>
+      <p>One zero-dependency Rust binary = CLI + web server + game server. The games on this page are the same Rust logic compiled to WebAssembly (<code>wasm-snake/</code>). <a href="https://github.com/chavansrikar/rust-power-showcase" target="_blank" rel="noopener">Source on GitHub ↗</a></p>
+    </div>
+  </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ---------- rotating taglines ---------- */
+/* ---------- taglines ---------- */
 const taglines = [
   '“No garbage collector. No data races. No segfaults.”',
   '“C++ speed, with a compiler that proves your code is safe.”',
-  '“The snake above is Rust — compiled to WebAssembly, running right now.”',
+  '“The snake above is Rust — compiled to WebAssembly, in your browser.”',
   '“Used by Firefox, Discord, Cloudflare, Windows & the Linux kernel.”'
 ];
 let tagI = 0; $('tagline').textContent = taglines[0];
 if (!reduced) setInterval(() => { tagI = (tagI + 1) % taglines.length; $('tagline').textContent = taglines[tagI]; }, 3600);
 
-/* ---------- animated ASCII crab ---------- */
-const crabFrames = [
-`        __          __
-   _   /  \\_  _  _/  \\   _
-  | \\__\\   \\ (/)(/) /   /__|
-   \\___\\  \\  \\  __/  /  ___/
-        \\  \\/  \\/  \\/
-         |  |  |  |  |
-        _/  |  |  |  \\_
-       /    |  |  |    \\
-      ^ ^   ^ ^  ^ ^   ^ ^`,
-`         __          __
-   _   /  \\_  _  _/  \\   _
-  | \\__\\   \\ (/)(/) /   /__|
-   \\___\\  \\  \\  __/  /  ___/
-        \\  \\/  \\/  \\/
-         |  |  |  |  |
-        _/  |  |  |  \\_
-       /    |  |  |    \\
-       ^    ^ ^  ^ ^    ^`];
-let crabI = 0; $('crab').textContent = crabFrames[0];
-if (!reduced) setInterval(() => { crabI = (crabI + 1) % crabFrames.length; $('crab').textContent = crabFrames[crabI]; }, 500);
-
-/* ---------- WebAssembly loader + state ---------- */
+/* ---------- WebAssembly loader ---------- */
 let wasm = null;
 const dec = new TextDecoder(), enc = new TextEncoder();
 function readState() {
-  const len = wasm.state_len();
-  return JSON.parse(dec.decode(new Uint8Array(wasm.memory.buffer, wasm.state_ptr(), len)));
+  return JSON.parse(dec.decode(new Uint8Array(wasm.memory.buffer, wasm.state_ptr(), wasm.state_len())));
 }
 async function loadWasm() {
   if (wasm) return wasm;
@@ -253,7 +334,7 @@ async function loadWasm() {
   return wasm;
 }
 
-/* ---------- Snake (Rust logic, canvas rendering) ---------- */
+/* ---------- Snake (Rust logic) ---------- */
 const sctx = $('snakeCv').getContext('2d');
 let snakeTimer = null, autopilot = false;
 const DIR_NAME = {1:'up', 2:'down', 3:'left', 4:'right'};
@@ -307,12 +388,11 @@ function autopilotStep() {
   if (!st.alive || st.won) { stopAutopilot(); return; }
   const head = st.snake[0], food = st.food;
   const dx = food[0] - head[0], dy = food[1] - head[1];
-  let code = 0;
   const horiz = dx > 0 ? 4 : dx < 0 ? 3 : 0;
   const vert = dy > 0 ? 2 : dy < 0 ? 1 : 0;
   const primary = Math.abs(dx) >= Math.abs(dy) ? horiz : vert;
   const secondary = primary === horiz ? vert : horiz;
-  code = primary && DIR_NAME[primary] !== OPPOSITE[st.dir] ? primary : (secondary && DIR_NAME[secondary] !== OPPOSITE[st.dir] ? secondary : 0);
+  const code = primary && DIR_NAME[primary] !== OPPOSITE[st.dir] ? primary : (secondary && DIR_NAME[secondary] !== OPPOSITE[st.dir] ? secondary : 0);
   snakeTick(code);
 }
 $('snakeNew').onclick = snakeNew;
@@ -329,41 +409,268 @@ document.addEventListener('keydown', async e => {
   if (map[e.key] !== undefined) { e.preventDefault(); await loadWasm(); stopAutopilot(); snakeTick(map[e.key]); }
 });
 
-/* ---------- Sort race: Rust WASM vs JS ---------- */
+/* ---------- ASCII Motion Studio ---------- */
+const BANNER = String.raw` ____   _   _ ____ _____
+|  _ \ | | | / ___|_   _|
+| |_) || | | \___ \ | |
+|  _ < | |_| |___) || |
+|_| \_\ \___/|____/ |_|`;
+const CRAB_A = String.raw`       o
+       ||
+    .--||--.
+   /   __   \ _ _
+  |  .'  '.  |/   \
+  | / (o)    \/___/
+   \\ '__.-'
+    \_______/
+   /\/\ /\ /\
+  /  \/  \/  /`;
+const CRAB_B = String.raw`        o
+       //
+    .--//--.  _ _
+   /   __   \|/   \
+  |  .'  '.  |___/
+  | / (o)    \
+   \\ '__.-'
+    \_______/
+    \/\ /\/\
+     \/  \/  /`;
+$('heroBanner').textContent = BANNER;
+
+let studioScene = 'walk', studioPlaying = !reduced, studioTick = 0, studioTimer = null, waveClicks = 0;
+let demoSnake = null, demoFood = [28, 4], demoDir = 0;
+const DEMO_DIRS = [[1,0],[0,1],[-1,0],[0,-1]];
+function renderWalk() {
+  const cyc = 44, pos = studioTick % (cyc * 2), off = pos < cyc ? pos : (cyc * 2 - pos);
+  const frame = (Math.floor(studioTick / 4) % 2 === 0 ? CRAB_A : CRAB_B).split('\n');
+  return frame.map(l => ' '.repeat(off) + l).join('\n');
+}
+function renderBanner() {
+  const under = Array.from({length: 76}, (_, i) => ((i + studioTick) % 6 < 3 ? '~' : '·')).join('');
+  const crab = (Math.floor(studioTick / 6) % 2 === 0 ? CRAB_A : CRAB_B).split('\n').slice(0, 5).join('\n');
+  const off = ' '.repeat(4 + Math.round(3 * Math.sin(studioTick * 0.15)));
+  return off + BANNER.split('\n').join('\n' + off) + '\n' + off + under + '\n\n' + crab;
+}
+function renderWave() {
+  const rows = 7, cols = 76, lines = [];
+  for (let r = 0; r < rows; r++) {
+    let line = '';
+    for (let c = 0; c < cols; c++) {
+      const y1 = Math.round(3 + 2.4 * Math.sin(c * 0.22 - studioTick * 0.18));
+      const y2 = Math.round(3 + 2.4 * Math.sin(c * 0.22 - studioTick * 0.18 + 1.3));
+      line += r === y1 ? '~' : r === y2 ? '.' : ' ';
+    }
+    lines.push(line);
+  }
+  return lines.join('\n');
+}
+function renderDemoSnake() {
+  const W = 38, H = 12;
+  if (!demoSnake) demoSnake = [[8,6],[7,6],[6,6],[5,6]];
+  let head = demoSnake[0].slice();
+  let dir = DEMO_DIRS[demoDir];
+  let nh = [head[0] + dir[0], head[1] + dir[1]];
+  if (nh[0] < 0 || nh[0] >= W || nh[1] < 0 || nh[1] >= H || demoSnake.some(s => s[0] === nh[0] && s[1] === nh[1])) {
+    demoDir = (demoDir + 1) % 4; dir = DEMO_DIRS[demoDir];
+    nh = [head[0] + dir[0], head[1] + dir[1]];
+    if (nh[0] < 0 || nh[0] >= W || nh[1] < 0 || nh[1] >= H) { demoSnake = [[8,6],[7,6],[6,6]]; nh = [9,6]; }
+  }
+  demoSnake.unshift(nh);
+  if (nh[0] === demoFood[0] && nh[1] === demoFood[1]) {
+    demoFood = [4 + (studioTick * 7) % 30, 2 + (studioTick * 5) % 8];
+  } else demoSnake.pop();
+  const grid = Array.from({length: H}, () => Array(W).fill(' '));
+  grid[demoFood[1]][demoFood[0]] = '*';
+  demoSnake.forEach((s, i) => { grid[s[1]][s[0]] = i === 0 ? '@' : 'o'; });
+  return grid.map(r => r.join('')).join('\n');
+}
+function renderStudio() {
+  const stage = $('asciiStage');
+  stage.textContent =
+    studioScene === 'walk' ? renderWalk() :
+    studioScene === 'banner' ? renderBanner() :
+    studioScene === 'wave' ? renderWave() : renderDemoSnake();
+}
+function studioInterval() {
+  if (studioTimer) clearInterval(studioTimer);
+  studioTimer = null;
+  if (!studioPlaying) return;
+  const speed = parseInt($('speedRange').value, 10);
+  studioTimer = setInterval(() => { studioTick++; renderStudio(); }, 340 - speed * 30);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (studioTimer) { clearInterval(studioTimer); studioTimer = null; } }
+  else if (studioPlaying && !studioTimer) studioInterval();
+});
+document.querySelectorAll('.sceneBtn').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.sceneBtn').forEach(x => x.classList.toggle('active', x === b));
+  studioScene = b.dataset.scene; studioTick = 0; renderStudio();
+});
+$('speedRange').oninput = e => { $('speedVal').textContent = e.target.value; studioInterval(); };
+$('sizeRange').oninput = e => { $('sizeVal').textContent = e.target.value; $('asciiStage').style.fontSize = e.target.value + 'px'; };
+document.querySelectorAll('.swatch').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.swatch').forEach(x => x.classList.toggle('active', x === b));
+  $('asciiStage').style.color = b.dataset.color;
+});
+$('studioPlay').onclick = () => {
+  studioPlaying = !studioPlaying;
+  $('studioPlay').textContent = studioPlaying ? '⏸️ Pause' : '▶️ Play';
+  studioInterval();
+};
+$('asciiStage').onclick = () => {
+  waveClicks++;
+  $('waveCount').textContent = `Ferris waves 👋 ×${waveClicks} — click again!`;
+  const st = $('asciiStage');
+  st.classList.add('hop');
+  setTimeout(() => st.classList.remove('hop'), 320);
+};
+if (reduced) $('studioPlay').textContent = '▶️ Play';
+renderStudio(); studioInterval();
+
+/* ---------- Lab tabs ---------- */
+document.querySelectorAll('.labTab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.labTab').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.labpanel').forEach(p => p.classList.toggle('active', p.id === 'lab-' + b.dataset.labtab));
+});
+
+/* ---------- Sort race (median of 3) ---------- */
+function median3(a) { return [...a].sort((x, y) => x - y)[1]; }
 $('raceBtn').onclick = async () => {
   try {
     await loadWasm();
     const N = parseInt($('raceSize').value, 10);
-    const t = $('raceBtn'); t.disabled = true; t.textContent = 'Racing…';
-    $('raceVerdict').textContent = '';
-    const ptr = wasm.bench_ptr();
-    const view = new Uint32Array(wasm.memory.buffer, ptr, N);
-    let x = 22222;
-    for (let i = 0; i < N; i++) { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; view[i] = x % 100000000; }
-    const jsArr = Uint32Array.from(view); // identical data for JS
-    let t0 = performance.now();
-    const rustSum = wasm.sort_u32(ptr, N) >>> 0;
-    const rustMs = performance.now() - t0;
-    t0 = performance.now();
-    jsArr.sort();
-    const jsMs = performance.now() - t0;
-    let jsSum = 0;
-    for (let i = 0; i < N; i++) jsSum = (jsSum + Math.imul(jsArr[i], i + 1)) >>> 0;
-    const match = rustSum === jsSum;
+    const btn = $('raceBtn'); btn.disabled = true; btn.textContent = 'Racing…';
+    const rustTimes = [], jsTimes = [];
+    let rustSum = 0, jsSum = 0, allMatch = true;
+    for (let round = 0; round < 3; round++) {
+      const ptr = wasm.bench_ptr();
+      const view = new Uint32Array(wasm.memory.buffer, ptr, N);
+      let x = 22222;
+      for (let i = 0; i < N; i++) { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; view[i] = x % 100000000; }
+      const jsArr = Uint32Array.from(view);
+      let t0 = performance.now();
+      rustSum = wasm.sort_u32(ptr, N) >>> 0;
+      rustTimes.push(performance.now() - t0);
+      t0 = performance.now();
+      jsArr.sort();
+      jsTimes.push(performance.now() - t0);
+      jsSum = 0;
+      for (let i = 0; i < N; i++) jsSum = (jsSum + Math.imul(jsArr[i], i + 1)) >>> 0;
+      if (rustSum !== jsSum) allMatch = false;
+    }
+    const rustMs = median3(rustTimes), jsMs = median3(jsTimes);
     const fast = rustMs <= jsMs ? 'rust' : 'js';
     const min = Math.min(rustMs, jsMs), max = Math.max(rustMs, jsMs);
-    $('rustTime').textContent = rustMs.toFixed(2) + ' ms';
-    $('jsTime').textContent = jsMs.toFixed(2) + ' ms';
+    $('rustTime').textContent = rustMs.toFixed(2) + ' ms (median)';
+    $('jsTime').textContent = jsMs.toFixed(2) + ' ms (median)';
     $('rustBar').style.width = (fast === 'rust' ? 100 : Math.max(4, min / max * 100)) + '%';
     $('jsBar').style.width = (fast === 'js' ? 100 : Math.max(4, min / max * 100)) + '%';
-    $('raceVerdict').innerHTML = match
-      ? `🏆 <span class="winner">${fast === 'rust' ? '🦀 Rust' : '🌐 JavaScript'} wins</span> (${(max / min).toFixed(2)}×) · checksums identical ✓`
-      : '⚠️ Checksums differ — this should never happen!';
-    $('raceChecksum').innerHTML = `Weighted checksum (order-sensitive): Rust <code>${rustSum}</code> = JS <code>${jsSum}</code> ${match ? '✓ identical results on identical data' : '✗ MISMATCH'}. Browser WASM is single-threaded here; native Rust (below) uses all cores.`;
-    t.disabled = false; t.textContent = '🏎️ Race!';
+    $('raceVerdict').innerHTML = allMatch
+      ? `🏆 <span class="winner">${fast === 'rust' ? '🦀 Rust' : '🌐 JavaScript'} wins</span> ${(max / min).toFixed(2)}× · checksum identical ✓`
+      : '⚠️ Checksum mismatch!';
+    $('raceChecksum').innerHTML = `Weighted checksum: Rust <code>${rustSum}</code> = JS <code>${jsSum}</code> every round ${allMatch ? '✓' : '✗'} · Rust runs [${rustTimes.map(t => t.toFixed(1)).join(', ')}] ms · JS runs [${jsTimes.map(t => t.toFixed(1)).join(', ')}] ms · ${N.toLocaleString()} numbers`;
+    btn.disabled = false; btn.textContent = '🏎️ Race!';
   } catch (e) {
     $('raceVerdict').innerHTML = '<span class="err">' + esc(e.message) + '</span>';
     $('raceBtn').disabled = false; $('raceBtn').textContent = '🏎️ Race!';
+  }
+};
+
+/* ---------- Image filter race ---------- */
+let imgMode = 1;
+document.querySelectorAll('.filterChip').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.filterChip').forEach(x => x.classList.toggle('active', x === b));
+  imgMode = parseInt(b.dataset.mode, 10);
+});
+function makePattern() {
+  const c = document.createElement('canvas'); c.width = 640; c.height = 360;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 640, 360);
+  g.addColorStop(0, '#f74c00'); g.addColorStop(0.5, '#1e3a8a'); g.addColorStop(1, '#0f766e');
+  x.fillStyle = g; x.fillRect(0, 0, 640, 360);
+  let s = 1234567;
+  const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  const cols = ['#ffd9a8', '#ffffff', '#f74c00', '#7dd3fc', '#86efac'];
+  for (let i = 0; i < 90; i++) {
+    x.fillStyle = cols[i % cols.length];
+    x.globalAlpha = 0.25 + rnd() * 0.6;
+    x.beginPath(); x.arc(rnd() * 640, rnd() * 360, 4 + rnd() * 30, 0, Math.PI * 2); x.fill();
+  }
+  x.globalAlpha = 0.9; x.fillStyle = '#ffffff';
+  x.font = 'bold 110px sans-serif'; x.fillText('RUST', 36, 190);
+  x.font = 'bold 34px sans-serif'; x.fillText('heavy jobs, handled', 40, 240);
+  x.globalAlpha = 1;
+  return c;
+}
+const patternCanvas = makePattern();
+$('imgSrc').getContext('2d').drawImage(patternCanvas, 0, 0);
+const srcCtx0 = $('imgSrc').getContext('2d');
+const outCtx = $('imgOut').getContext('2d');
+outCtx.drawImage(patternCanvas, 0, 0);
+
+function jsApplyFilter(data, w, h, mode, radius) {
+  let sum = 0;
+  if (mode === 1) {
+    for (let i = 0; i < data.length; i += 4) {
+      const lum = Math.floor((data[i] * 2126 + data[i+1] * 7152 + data[i+2] * 722 + 5000) / 10000);
+      data[i] = data[i+1] = data[i+2] = lum;
+    }
+  } else if (mode === 2) {
+    for (let i = 0; i < data.length; i += 4) { data[i] = 255 - data[i]; data[i+1] = 255 - data[i+1]; data[i+2] = 255 - data[i+2]; }
+  } else if (mode === 3) {
+    const src = Uint8ClampedArray.from(data);
+    const r = radius, count = (2 * r + 1) * (2 * r + 1);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let sr = 0, sg = 0, sb = 0;
+      for (let dy = -r; dy <= r; dy++) {
+        const yy = Math.min(h - 1, Math.max(0, y + dy));
+        for (let dx = -r; dx <= r; dx++) {
+          const xx = Math.min(w - 1, Math.max(0, x + dx));
+          const j = (yy * w + xx) * 4;
+          sr += src[j]; sg += src[j+1]; sb += src[j+2];
+        }
+      }
+      const o = (y * w + x) * 4;
+      data[o] = sr / count; data[o+1] = sg / count; data[o+2] = sb / count;
+    }
+  }
+  for (let i = 0; i < data.length; i++) sum = (sum + data[i]) >>> 0;
+  return sum;
+}
+$('imgRaceBtn').onclick = async () => {
+  try {
+    await loadWasm();
+    const btn = $('imgRaceBtn'); btn.disabled = true; btn.textContent = 'Filtering…';
+    const W = 640, H = 360, radius = parseInt($('blurRadius').value, 10);
+    const orig = srcCtx0.getImageData(0, 0, W, H).data;
+    // Rust path
+    const ptr = wasm.img_buf_ptr();
+    new Uint8Array(wasm.memory.buffer, ptr, orig.length).set(orig);
+    let t0 = performance.now();
+    const rustSum = wasm.image_filter(ptr, orig.length, W, H, imgMode, radius) >>> 0;
+    const rustMs = performance.now() - t0;
+    const rustBytes = Uint8ClampedArray.from(new Uint8Array(wasm.memory.buffer, ptr, orig.length));
+    outCtx.putImageData(new ImageData(rustBytes, W, H), 0, 0);
+    // JS path on an identical copy
+    const jsBytes = Uint8ClampedArray.from(orig);
+    t0 = performance.now();
+    const jsSum = jsApplyFilter(jsBytes, W, H, imgMode, radius);
+    const jsMs = performance.now() - t0;
+    let diffs = 0;
+    for (let i = 0; i < rustBytes.length; i++) if (rustBytes[i] !== jsBytes[i]) diffs++;
+    const fast = rustMs <= jsMs ? 'rust' : 'js';
+    const min = Math.min(rustMs, jsMs), max = Math.max(rustMs, jsMs);
+    $('imgRustTime').textContent = rustMs.toFixed(1) + ' ms';
+    $('imgJsTime').textContent = jsMs.toFixed(1) + ' ms';
+    $('imgRustBar').style.width = (fast === 'rust' ? 100 : Math.max(4, min / max * 100)) + '%';
+    $('imgJsBar').style.width = (fast === 'js' ? 100 : Math.max(4, min / max * 100)) + '%';
+    $('imgVerdict').innerHTML = diffs === 0 && rustSum === jsSum
+      ? `🏆 <span class="winner">${fast === 'rust' ? '🦀 Rust' : '🌐 JavaScript'} wins</span> ${(max / min).toFixed(2)}× · checksum <code>${rustSum}</code> identical · <b>0 differing bytes</b> out of ${orig.length.toLocaleString()} — the picture on the right is Rust's output.`
+      : `⚠️ mismatch: checksum Rust ${rustSum} vs JS ${jsSum}, ${diffs} differing bytes.`;
+    btn.disabled = false; btn.textContent = '🏎️ Race filters!';
+  } catch (e) {
+    $('imgVerdict').innerHTML = '<span class="err">' + esc(e.message) + '</span>';
+    $('imgRaceBtn').disabled = false; $('imgRaceBtn').textContent = '🏎️ Race filters!';
   }
 };
 
@@ -421,8 +728,8 @@ $('analyzeBtn').onclick = async () => {
     $('textOut').innerHTML = `<div class="stats">${cards}</div>
       <h4 style="margin:8px 0 4px">Top words</h4><p>${top || '<span class="muted">none</span>'}</p>
       <h4 style="margin:8px 0 4px">Matching lines${a.truncated_more ? ' (first 50 shown)' : ''}</h4>
-      <pre class="code" style="background:#070b18;border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto">${matched || '<span class="muted">No lines match.</span>'}</pre>
-      <p class="muted">Computed by Rust (WebAssembly) from the text above — byte-identical input checksum verified in tests.</p>`;
+      <pre class="code">${matched || '<span class="muted">No lines match.</span>'}</pre>
+      <p class="muted">Computed by Rust (WebAssembly) from the text above — nothing was uploaded.</p>`;
   } catch (e) {
     $('textOut').innerHTML = '<p class="err">' + esc(e.message) + '</p>';
   }

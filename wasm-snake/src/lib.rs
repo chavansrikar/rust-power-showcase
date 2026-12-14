@@ -177,6 +177,8 @@ static mut STATE_LEN: usize = 0;
 static mut BENCH_BUF: [u32; 262144] = [0; 262144];
 static mut TEXT_BUF: [u8; 262144] = [0; 262144];
 static mut PAT_BUF: [u8; 8192] = [0; 8192];
+/// 1024x1024 RGBA image buffer shared with JS for the filter race.
+static mut IMG_BUF: [u8; 1024 * 1024 * 4] = [0; 1024 * 1024 * 4];
 
 #[allow(static_mut_refs)]
 fn publish(s: &str) {
@@ -362,6 +364,86 @@ pub extern "C" fn analyze_text(text_len: u32, pat_len: u32, ignore_case: u32) ->
     json.len().min(16384) as u32
 }
 
+// ---------------------------------------------------------------------------
+// Image filters: JS copies pixels into IMG_BUF, Rust filters in place,
+// JS reads them back. Algorithms are integer-only and mirrored exactly
+// by the page's JavaScript so checksums must match bit-for-bit.
+// Modes: 1 grayscale, 2 invert, 3 box blur (radius=r, edge replicate).
+// Alpha channel is preserved unchanged in every mode.
+// ---------------------------------------------------------------------------
+pub fn apply_filter(buf: &mut [u8], w: usize, h: usize, mode: u32, radius: u32) {
+    match mode {
+        1 => {
+            for px in buf.chunks_exact_mut(4) {
+                let (r, g, b) = (px[0] as u32, px[1] as u32, px[2] as u32);
+                let lum = ((r * 2126 + g * 7152 + b * 722 + 5000) / 10000) as u8;
+                px[0] = lum;
+                px[1] = lum;
+                px[2] = lum;
+            }
+        }
+        2 => {
+            for px in buf.chunks_exact_mut(4) {
+                px[0] = 255 - px[0];
+                px[1] = 255 - px[1];
+                px[2] = 255 - px[2];
+            }
+        }
+        3 => {
+            let src = buf.to_vec();
+            let r = radius as i32;
+            let count = ((2 * r + 1) * (2 * r + 1)) as u32;
+            for y in 0..h as i32 {
+                for x in 0..w as i32 {
+                    let (mut sr, mut sg, mut sb) = (0u32, 0u32, 0u32);
+                    for dy in -r..=r {
+                        let yy = (y + dy).clamp(0, h as i32 - 1) as usize;
+                        for dx in -r..=r {
+                            let xx = (x + dx).clamp(0, w as i32 - 1) as usize;
+                            let i = (yy * w + xx) * 4;
+                            sr += src[i] as u32;
+                            sg += src[i + 1] as u32;
+                            sb += src[i + 2] as u32;
+                        }
+                    }
+                    let o = (y as usize * w + x as usize) * 4;
+                    buf[o] = (sr / count) as u8;
+                    buf[o + 1] = (sg / count) as u8;
+                    buf[o + 2] = (sb / count) as u8;
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn img_buf_ptr() -> *mut u8 {
+    #[allow(static_mut_refs)]
+    unsafe {
+        IMG_BUF.as_mut_ptr()
+    }
+}
+
+/// Filters RGBA pixels at byte offset `ptr` in place; returns a
+/// wrapping byte-sum checksum of the result for JS to verify against.
+#[no_mangle]
+pub extern "C" fn image_filter(
+    ptr: u32,
+    len: u32,
+    w: u32,
+    h: u32,
+    mode: u32,
+    radius: u32,
+) -> u32 {
+    let slice =
+        unsafe { std::slice::from_raw_parts_mut(ptr as *mut u8, len as usize) };
+    apply_filter(slice, w as usize, h as usize, mode, radius);
+    slice
+        .iter()
+        .fold(0u32, |acc, &b| acc.wrapping_add(b as u32))
+}
+
 fn escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for ch in s.chars() {
@@ -394,5 +476,38 @@ mod tests {
         let mut e = Engine::new(Rng::new(7));
         e.set_dir_code(3); // left, opposite of rightward travel
         assert_eq!(e.pending, (1, 0));
+    }
+
+    #[test]
+    fn grayscale_matches_integer_weights() {
+        let mut buf = vec![255u8, 0, 0, 255, 0, 255, 0, 128];
+        apply_filter(&mut buf, 2, 1, 1, 0);
+        assert_eq!(&buf, &[54u8, 54, 54, 255, 182, 182, 182, 128]);
+    }
+
+    #[test]
+    fn invert_preserves_alpha() {
+        let mut buf = vec![10u8, 20, 30, 40];
+        apply_filter(&mut buf, 1, 1, 2, 0);
+        assert_eq!(&buf, &[245u8, 235, 225, 40]);
+    }
+
+    #[test]
+    fn blur_spreads_impulse_with_edge_clamp() {
+        // 3x3 grayscale image, only center = 90, radius 1 (3x3 window).
+        let mut buf = vec![0u8; 3 * 3 * 4];
+        for px in buf.chunks_exact_mut(4) {
+            px[3] = 255;
+        }
+        buf[(1 * 3 + 1) * 4] = 90;
+        buf[(1 * 3 + 1) * 4 + 1] = 90;
+        buf[(1 * 3 + 1) * 4 + 2] = 90;
+        apply_filter(&mut buf, 3, 3, 3, 1);
+        // Every pixel's clamped 3x3 window includes the center exactly
+        // once, so every pixel averages 90/9 = 10.
+        for px in buf.chunks_exact(4) {
+            assert_eq!(&px[..3], &[10u8, 10, 10]);
+            assert_eq!(px[3], 255); // alpha preserved
+        }
     }
 }
