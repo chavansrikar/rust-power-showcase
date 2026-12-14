@@ -294,6 +294,9 @@
     .corecard { padding:10px 12px; font-size:13.5px; }
     .corecard span { font-size:12px; }
   }
+  header { position:sticky; top:0; z-index:100; }
+  nav.topnav { position:static; }
+  .term-dim { color:#D8B98F; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
@@ -513,7 +516,7 @@
 <!-- ============ LIVE LAB (TABBED) ============ -->
   <section id="lab">
     <h2>🧪 Live Lab — test Rust yourself, right here</h2>
-    <p class="sub">Four hands-on tabs. Every number is computed <b>twice on identical data</b> — once by Rust (WebAssembly) and once by JavaScript — with a checksum proving both answers match. Nothing you type leaves this page.</p>
+    <p class="sub">Eight hands-on tabs — every one runs real Rust (WebAssembly) in your browser. Every number is computed <b>twice on identical data</b> — once by Rust (WebAssembly) and once by JavaScript — with a checksum proving both answers match. Nothing you type leaves this page.</p>
     <div class="labtabs" role="tablist" aria-label="Live lab demos">
       <button class="labTab" data-labtab="snake" role="tab">🐍 Snake</button>
       <button class="labTab active" data-labtab="sort" role="tab">🏁 Sort Race</button>
