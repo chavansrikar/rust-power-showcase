@@ -1,0 +1,111 @@
+# Architecture — RustRush (Rust Power Showcase)
+
+A zero-dependency Rust project that ships as **one native binary** and **one
+WebAssembly module**. This file is the map a human developer needs to extend it.
+
+## Repository map
+
+```
+Cargo.toml                  native binary crate (rustrush)
+src/
+  main.rs                   entry: parse args -> dispatch Command enum -> exit code
+  cli.rs                    hand-rolled arg parsing into typed enums
+  walker.rs                 recursive file collection (skips hidden dirs)
+  search.rs                 per-file text search (+ highlight, count mode)
+  stats.rs                  codebase statistics (collect() shared CLI+web)
+  dupes.rs                  duplicate finder (size buckets -> FNV-1a hash)
+  bench.rs                  synthetic corpus benchmark (1 thread vs all cores)
+  games.rs                  NATIVE server games: grid snake / guess / reaction
+  serve.rs                  std-only HTTP server + JSON APIs + game sessions
+  util.rs                   parallel_map (scoped threads), fnv1a64, HumanSize, json_escape
+  error.rs                  RushError enum -> exit codes 0/1/2
+tests/cli.rs                integration tests driving the compiled binary
+wasm-snake/                 WebAssembly crate (cdylib, panic=abort, LTO)
+  src/lib.rs                ALL browser-side Rust engines (see exports below)
+  tests-node/               Node tests for the WASM ABI (run from repo root)
+docs/
+  index.html                the live site (single file: CSS + JS + panels)
+  rust-snake.wasm           built artifact loaded by docs/index.html (145 KB)
+scripts/
+  demo.sh                   guided tour of the native CLI
+  verify.sh                 full verification: fmt + cargo tests + Node ABI tests
+vercel.json                 Vercel outputs docs/   (GitHub Pages serves docs/ too)
+```
+
+## Runtime architecture (browser)
+
+```
+docs/index.html
+  └─ loadWasm()  (memoized promise — exactly ONE instance, see gotcha below)
+       └─ docs/rust-snake.wasm  (wasm-snake/src/lib.rs)
+            ├─ snake_new / snake_move / snake_set_angle / snake_step  (smooth sim)
+            ├─ maze_new / maze_step / maze_render(base)                (raycaster → IMG_BUF)
+            ├─ mandel_new / mandel_render / mandel_zoom_at             (fractal → IMG_BUF)
+            ├─ nbody_new / nbody_step / nbody_spawn                    (gravity → STATE_BUF)
+            ├─ boids_new / boids_step / boids_mouse                    (flock → STATE_BUF)
+            ├─ sort_u32 (bench buffer) · fnv1a32_buf · analyze_text
+            ├─ json_tool · csv_tool · b64_encode / b64_decode          (tools lab)
+            ├─ image_filter · rle_encode / rle_decode                  (media lab)
+            └─ state_ptr/state_len · img_buf_ptr · text_buf_ptr · bench_ptr
+```
+
+**Shared-buffer rule:** `STATE_BUF` is one 16 KB buffer reused by every engine
+that publishes JSON state. Always `readState()` *immediately* after the step
+call that published it, in the same synchronous JS block — never across an
+`await`. Pixel buffers (`IMG_BUF`, `RLE_BUF`, `TEXT_BUF`, `BENCH_BUF`) are
+separate statics; JS copies out of them synchronously in the same task.
+
+**Singleton rule:** `loadWasm()` must return the memoized promise. Two
+concurrent calls once created two module instances and the flock was created
+in an orphaned instance (the live loop stepped an empty one). Don't refactor
+this away.
+
+## Native binary
+
+`src/main.rs` dispatches a `Command` enum (`cli.rs`). Heavy work goes through
+`util::parallel_map`: generic over item/closure, scoped threads borrowing the
+input slice, dynamic work-stealing via `AtomicUsize`. `serve.rs` is a
+hand-rolled HTTP/1.1 server (thread per connection) whose game sessions live
+in `AppState` mutex maps. The native snake is grid-stepped (`games.rs`); the
+browser snake is the smooth simulation (`wasm-snake`) — same game concept,
+two implementations, both tested.
+
+## How to add a Rust tool (the standard recipe)
+
+1. **Rust:** add a section to `wasm-snake/src/lib.rs` — pure `fn` core +
+   `#[no_mangle] pub extern "C"` exports + a `#[cfg(test)]` unit test.
+2. **Build:** `(cd wasm-snake && cargo test && cargo build --release --target wasm32-unknown-unknown)`
+   then copy `target/wasm32-unknown-unknown/release/rustrush_wasm.wasm` to `docs/`.
+3. **Node test:** add `wasm-snake/tests-node/test-<name>.mjs` exercising the
+   exported ABI (paths are repo-root-relative).
+4. **UI:** add a Lab tab button (`data-labtab="<name>"`) + panel
+   (`id="lab-<name>"`) in `docs/index.html`. Gate any rAF loop on
+   `panel.classList.contains('active')` so hidden panels cost ~0 CPU.
+5. **Ship as one batch commit** (engine + UI + tests together), push, then
+   `vercel deploy --prod` from the repo root.
+
+## How to add a native feature
+
+Mirror it in `src/`: handler in the owning module, route/arg in
+`cli.rs`/`serve.rs`, unit test in-module, integration test in `tests/cli.rs`.
+Shared logic used by both CLI and web belongs in a `collect()`-style core
+function (see `stats::collect`, `dupes::find`) with thin CLI/web adapters.
+
+## Verify everything
+
+```bash
+./scripts/verify.sh   # cargo fmt check + both cargo test suites + all Node ABI tests
+```
+
+Node tests must run **from the repo root** (they read `docs/...` relatively).
+
+## Deployment
+
+- **Vercel (primary):** `vercel deploy --prod` from repo root (`vercel.json` → `docs/`).
+- **GitHub Pages:** automatic from `main:/docs` on every push.
+- **Local native:** `cargo run --release -- serve --port 8080`.
+
+## Commit conventions
+
+Batches, not fragments: one commit = one complete feature (engine + UI +
+tests), verified before committing. Fix commits name the root cause.
