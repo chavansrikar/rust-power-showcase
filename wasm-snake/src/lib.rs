@@ -728,7 +728,7 @@ fn boids_step_once(h: f32) {
             let dx = b.x - o.x;
             let dy = b.y - o.y;
             let d2 = dx * dx + dy * dy;
-            if d2 < 25.0 {
+            if d2 < 64.0 {
                 neighbours += 1;
                 avx += o.vx; avy += o.vy;
                 apx += o.x; apy += o.y;
@@ -743,7 +743,7 @@ fn boids_step_once(h: f32) {
             steer_toward(&mut ax, &mut ay, sx, sy, b.vx, b.vy, 1.8);
             let inv = 1.0 / neighbours as f32;
             steer_toward(&mut ax, &mut ay, avx * inv, avy * inv, b.vx, b.vy, 1.0);
-            steer_toward(&mut ax, &mut ay, apx * inv - b.x, apy * inv - b.y, b.vx, b.vy, 0.7);
+            steer_toward(&mut ax, &mut ay, apx * inv - b.x, apy * inv - b.y, b.vx, b.vy, 1.25);
         }
         if let Some(rng) = rng_opt.as_deref_mut() {
             ax += ((rng.below(1000) as f32) / 1000.0 - 0.5) * 7.0;
