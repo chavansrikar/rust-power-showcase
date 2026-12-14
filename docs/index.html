@@ -70,7 +70,7 @@
   .mono { font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; }
   /* ASCII studio — the one warm "screen" inset on a light page */
   #asciiStage { font-size:16px; min-height:230px; cursor:pointer; transition:transform .18s ease-out; overflow:hidden; white-space:pre; width:100%;
-    background:#2B201A; color:#FFB37A; border-color:#5B4632; }
+    background:linear-gradient(180deg,#FFF6E9,#FFEDD6); color:#C2410C; border-color:#F0D9BE; }
   #asciiStage.hop { transform:translateY(-14px); }
   .sceneBtn.active, .filterChip.active, .labTab.active, .sysBtn.active { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; border-color:transparent; }
   .swatch { width:34px; height:34px; border-radius:50%; padding:0; border:3px solid transparent; }
@@ -170,6 +170,14 @@
     .h-snake { border-left:0; border-top:1px solid var(--line); }
   }
   /* tour path + editor edit mode + media dropzone */
+  .skip-link { position:absolute; left:-9999px; top:0; background:#C2410C; color:#fff; padding:10px 16px; z-index:200; border-radius:0 0 10px 0; font-weight:700; text-decoration:none; }
+  .skip-link:focus { left:0; }
+  #topProgress { position:fixed; top:0; left:0; height:3px; width:0%; background:linear-gradient(90deg,#F74C00,#FFB020); z-index:80; }
+  .site-footer { margin-top:52px; border-top:1px solid var(--line); padding:22px 4px 8px; display:flex; flex-wrap:wrap; gap:10px 22px; justify-content:space-between; align-items:center; color:var(--mut); font-size:13.5px; }
+  .site-footer nav { display:flex; gap:14px; flex-wrap:wrap; }
+  html, body { overflow-x:clip; }
+  .tourstep.done { background:#E7F6F0; border-color:#A7E3C8; color:#065F46; }
+  #tourCount { font-weight:800; color:var(--rust); }
   .tourpath { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:16px 0 2px; }
   .tourstep { background:#FFFFFF; border:1px solid var(--line); color:var(--txt); text-decoration:none; border-radius:999px; padding:8px 14px; font-size:13.5px; font-weight:600; }
   .tourstep:hover { border-color:var(--brand); }
@@ -219,17 +227,22 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<div id="topProgress" role="progressbar" aria-label="Page progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+<header>
 <nav class="topnav" aria-label="Sections">
   <a href="#play">▶️ Play</a><a href="#systems">🏗️ How Systems Work</a><a href="#studio">🎬 ASCII Studio</a><a href="#lab">🧪 Live Lab</a><a href="#heavy">🚀 Heavy Jobs</a><a href="#why">⚡ Why Rust</a><a href="#docs">📚 Docs</a>
 </nav>
-<main>
+</header>
+<main id="main" tabindex="-1">
   <span class="livebadge"><span class="dot">●</span> LIVE — Rust compiled to WebAssembly runs in YOUR browser. No install, no local files, nothing uploaded.</span>
   <div class="tourpath" aria-label="Guided tour">
-    <a class="tourstep" href="#harnessSec">💻 1 · Open the code</a><span class="tourarrow">→</span>
-    <a class="tourstep" href="#play">🐍 2 · Play the snake</a><span class="tourarrow">→</span>
-    <a class="tourstep" href="#systems">🏗️ 3 · How systems work</a><span class="tourarrow">→</span>
-    <a class="tourstep" href="#lab">🧪 4 · Race, upload &amp; encode</a><span class="tourarrow">→</span>
-    <a class="tourstep" href="#docs">📚 5 · Learn Rust</a>
+    <a class="tourstep" href="#harnessSec" data-tour="switch">💻 1 · Open the code</a><span class="tourarrow">→</span>
+    <a class="tourstep" href="#play" data-tour="play">🐍 2 · Play the snake</a><span class="tourarrow">→</span>
+    <a class="tourstep" href="#systems" data-tour="systems">🏗️ 3 · How systems work</a><span class="tourarrow">→</span>
+    <a class="tourstep" href="#lab" data-tour="lab">🧪 4 · Race, upload &amp; encode</a><span class="tourarrow">→</span>
+    <a class="tourstep" href="#docs" data-tour="learn">📚 5 · Learn Rust</a>
+    <span class="chip mono" id="tourCount" style="margin-left:auto">Tour 0/5</span>
   </div>
 
   <!-- ============ CLOUD CODE HARNESS ============ -->
@@ -385,10 +398,10 @@
         <div><label>Speed: <b id="speedVal">5</b></label><input type="range" id="speedRange" min="1" max="10" value="5"></div>
         <div><label>Size: <b id="sizeVal">16</b>px</label><input type="range" id="sizeRange" min="10" max="26" value="16"></div>
         <div><label>Theme</label>
-          <button class="swatch active" data-color="#FFB37A" style="background:#F74C00" aria-label="Rust orange"></button>
-          <button class="swatch" data-color="#5EEAD4" style="background:#0F766E" aria-label="Teal"></button>
-          <button class="swatch" data-color="#C4B5FD" style="background:#6D28D9" aria-label="Violet"></button>
-          <button class="swatch" data-color="#86EFAC" style="background:#15803D" aria-label="Green"></button>
+          <button class="swatch active" data-color="#C2410C" style="background:#F74C00" aria-label="Rust orange"></button>
+          <button class="swatch" data-color="#0F766E" style="background:#0F766E" aria-label="Teal"></button>
+          <button class="swatch" data-color="#6D28D9" style="background:#6D28D9" aria-label="Violet"></button>
+          <button class="swatch" data-color="#15803D" style="background:#15803D" aria-label="Green"></button>
         </div>
         <button id="studioPlay" class="secondary">⏸️ Pause</button>
         <span class="muted" id="waveCount"></span>
@@ -663,6 +676,15 @@ cargo test                                               # 42 tests + 5 WASM-cra
       <p>One zero-dependency Rust binary = CLI + web server + game server. The games on this page are the same Rust logic compiled to WebAssembly (<code>wasm-snake/</code>). <a href="https://github.com/chavansrikar/rust-power-showcase" target="_blank" rel="noopener">Source on GitHub ↗</a></p>
     </div>
   </section>
+  <footer class="site-footer">
+    <div><b>🦀 RustRush</b> — Built to be played, not just seen. Poke everything.</div>
+    <nav aria-label="Footer">
+      <a href="#harnessSec">Harness</a><a href="#lab">Live Lab</a><a href="#docs">Docs</a>
+      <a href="https://github.com/chavansrikar/rust-power-showcase" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="#main">Back to top ↑</a>
+    </nav>
+    <div>Snake, races, codec &amp; editor run compiled Rust (WebAssembly) in your browser · Terminal = simulated shell</div>
+  </footer>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
@@ -723,7 +745,7 @@ function renderCloud(i) {
   $('cloudDesc').textContent = CLOUD[i].desc;
   $('cloudRust').textContent = CLOUD[i].rust;
 }
-document.querySelectorAll('.layerBtn').forEach(b => b.onclick = () => renderCloud(parseInt(b.dataset.cloud, 10)));
+document.querySelectorAll('.layerBtn').forEach(b => b.onclick = () => { renderCloud(parseInt(b.dataset.cloud, 10)); complete('systems'); });
 renderCloud(0);
 
 /* ---------- Systems explorer: LLM ---------- */
@@ -753,7 +775,7 @@ function renderLlm(popTokens) {
   }
 }
 $('llmPrev').onclick = () => { if (llmStep > 0) { llmStep--; renderLlm(false); } };
-$('llmNext').onclick = () => { if (llmStep < LLM_STAGES.length - 1) { llmStep++; renderLlm(true); } };
+$('llmNext').onclick = () => { if (llmStep < LLM_STAGES.length - 1) { llmStep++; renderLlm(true); complete('systems'); } };
 renderLlm(false);
 
 document.querySelectorAll('.sysBtn').forEach(b => b.onclick = () => {
@@ -852,11 +874,11 @@ $('snakeAuto').onclick = async () => {
   autopilot = true; $('snakeAuto').textContent = '⏹️ Stop autopilot';
   snakeTimer = setInterval(autopilotStep, reduced ? 400 : 150);
 };
-document.querySelectorAll('.dpad button').forEach(b => b.onclick = async () => { snakeUserDriven = true; await loadWasm(); stopAutopilot(); snakeTick(parseInt(b.dataset.dir, 10)); });
+document.querySelectorAll('.dpad button').forEach(b => b.onclick = async () => { snakeUserDriven = true; complete('play'); await loadWasm(); stopAutopilot(); snakeTick(parseInt(b.dataset.dir, 10)); });
 document.addEventListener('keydown', async e => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
   const map = {ArrowUp:1, ArrowDown:2, ArrowLeft:3, ArrowRight:4, w:1, s:2, a:3, d:4, W:1, S:2, A:3, D:4};
-  if (map[e.key] !== undefined) { e.preventDefault(); snakeUserDriven = true; await loadWasm(); stopAutopilot(); snakeTick(map[e.key]); }
+  if (map[e.key] !== undefined) { e.preventDefault(); snakeUserDriven = true; complete('play'); await loadWasm(); stopAutopilot(); snakeTick(map[e.key]); }
 });
 
 /* ---------- ASCII Motion Studio (responsive, rAF clock) ---------- */
@@ -889,6 +911,7 @@ $('heroBanner').textContent = BANNER;
 
 let studioScene = 'walk', studioPlaying = !reduced, studioTick = 0, waveClicks = 0;
 let demoSnake = null, demoFood = [28, 4], demoDir = 0;
+let jumpUntil = 0;
 const DEMO_DIRS = [[1,0],[0,1],[-1,0],[0,-1]];
 function stageCols() {
   const st = $('asciiStage');
@@ -896,14 +919,74 @@ function stageCols() {
   const w = st.clientWidth || 900;
   return Math.max(24, Math.min(120, Math.floor((w - 24) / (fs * 0.6))));
 }
+function drawClaw(x, y, open, put) {
+  const rowsC = open
+    ? [' ██  ', '█   █', '█    ', ' ███ ']
+    : ['█████', '█   █', '█   █', ' ███ '];
+  rowsC.forEach((r, i) => put(x, y + i, r));
+}
 function renderWalk() {
-  const frame = (Math.floor(studioTick / 4) % 2 === 0 ? CRAB_A : CRAB_B).split('\n');
-  const frameW = Math.max(...frame.map(l => l.length));
-  const maxOff = Math.max(0, stageCols() - frameW);
-  const span = maxOff * 2;
-  const pos = span ? studioTick % span : 0;
+  const cols = stageCols();
+  const fs = parseFloat(getComputedStyle($('asciiStage')).fontSize) || 16;
+  const rows = Math.max(12, Math.min(18, Math.floor(250 / (fs * 1.15))));
+  const U = Math.max(0.55, Math.min(1, (rows - 2) / 15, cols / 34));
+  const R = n => Math.max(1, Math.round(n * U));
+  const grid = Array.from({length: rows}, () => Array(cols).fill(' '));
+  const put = (x, y, s) => { for (let i = 0; i < s.length; i++) { const xx = x + i; if (xx >= 0 && xx < cols && y >= 0 && y < rows) grid[y][xx] = s[i]; } };
+  const seg = (x0, y0, x1, y1, ch) => {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    for (let i = 0; i <= steps; i++) {
+      const x = Math.round(x0 + (x1 - x0) * i / steps), y = Math.round(y0 + (y1 - y0) * i / steps);
+      if (x >= 0 && x < cols && y >= 0 && y < rows) grid[y][x] = ch;
+    }
+  };
+  const crabW = R(34);
+  const maxOff = Math.max(0, cols - crabW);
+  const span = Math.max(1, maxOff * 2);
+  const pos = studioTick % span;
   const off = pos <= maxOff ? pos : span - pos;
-  return frame.map(l => ' '.repeat(off) + l).join('\n');
+  const cx = off + Math.floor(crabW / 2);
+  const groundY = rows - 2;
+  const hopP = (jumpUntil && performance.now() < jumpUntil) ? 1 - (jumpUntil - performance.now()) / 700 : 0;
+  const hop = hopP > 0 ? Math.round(R(3) * Math.sin(Math.PI * Math.min(1, Math.max(0, hopP)))) : 0;
+  const bob = hop ? 0 : (U >= 0.8 ? Math.round(Math.sin(studioTick * 0.45)) : 0);
+  const baseY = groundY - R(7) - hop + bob;
+  const phase = Math.floor(studioTick / 3) % 4;
+  const footOffs = [0, 1, 0, -1];
+  // ground shadow (shrinks while hopping)
+  const shW = Math.max(6, R(18) - hop * 2);
+  put(cx - Math.floor(shW / 2), groundY, '.'.repeat(shW));
+  // legs: hip -> knee -> foot, alternating tripod phases
+  for (const side of [-1, 1]) {
+    for (let leg = 0; leg < 3; leg++) {
+      const tripod = (leg % 2 === 0) ? 0 : 2;
+      const fo = footOffs[(phase + tripod) % 4];
+      const hipX = cx + side * R(7 + leg * 2), hipY = baseY - 1 + leg;
+      const kneeX = cx + side * R(12 + leg * 2), kneeY = baseY + 1;
+      const tuck = hop > 0;
+      const footX = kneeX + side * (R(2) + fo) - (tuck ? side : 0);
+      const footY = tuck ? groundY - R(2) : groundY;
+      seg(hipX, hipY, kneeX, kneeY, side < 0 ? '/' : '\\');
+      seg(kneeX, kneeY, footX, footY, side < 0 ? '\\' : '/');
+      put(footX, footY, '_');
+    }
+  }
+  // claws alternate snap
+  const snap = Math.floor(studioTick / 6) % 2;
+  drawClaw(cx - R(18) - 2, baseY - R(4), snap === 0, put);
+  drawClaw(cx + R(13), baseY - R(4), snap === 1, put);
+  // filled shell dome
+  [5, 9, 12, 12, 10, 7].map(R).forEach((half, i) => {
+    put(cx - half, baseY - R(5) + i, (i === 0 ? '▓' : '█').repeat(half * 2));
+  });
+  // eye stalks + blink
+  const eyeY = baseY - R(7);
+  const eye = (studioTick % 48 >= 45) ? '-' : 'o';
+  put(cx - R(4), eyeY, eye); put(cx - R(4), eyeY + 1, '|');
+  put(cx + R(3), eyeY, eye); put(cx + R(3), eyeY + 1, '|');
+  // smile
+  put(cx - 1, baseY - 1, '‿');
+  return grid.map(r => r.join('')).join('\n');
 }
 function renderBanner() {
   const under = Array.from({length: stageCols()}, (_, i) => ((i + studioTick) % 6 < 3 ? '~' : '·')).join('');
@@ -992,7 +1075,9 @@ $('studioPlay').onclick = () => {
 $('asciiStage').onclick = () => {
   waveClicks++;
   $('waveCount').textContent = `Ferris waves 👋 ×${waveClicks} — click again!`;
-  if (window.anime) {
+  if (studioScene === 'walk') {
+    jumpUntil = Date.now() + 700;
+  } else if (window.anime) {
     anime({
       targets: '#asciiStage',
       keyframes: [
@@ -1020,6 +1105,7 @@ function median3(a) { return [...a].sort((x, y) => x - y)[1]; }
 $('raceBtn').onclick = async () => {
   try {
     await loadWasm();
+    complete('lab');
     const N = parseInt($('raceSize').value, 10);
     const btn = $('raceBtn'); btn.disabled = true; btn.textContent = 'Racing…';
     const rustTimes = [], jsTimes = [];
@@ -1412,6 +1498,7 @@ document.querySelectorAll('.fileBtn').forEach(b => b.onclick = () => {
   const f = FILES[b.dataset.file];
   const ll = {rust:'Rust', toml:'TOML', md:'Markdown', html:'HTML'}[f.lang] || f.lang;
   termLine('switched → ' + f.status + ' [' + ll + ']', 'term-dim');
+  complete('switch');
 });
 openFile('main', false);
 $('editorCode').addEventListener('click', e => {
@@ -1534,6 +1621,7 @@ async function runEditorCmd() {
   const f = FILES[currentFile];
   const langLabel = {rust:'Rust', toml:'TOML', md:'Markdown', html:'HTML'}[f.lang] || f.lang;
   const editing = $('harness').classList.contains('editing');
+  complete('lab');
   const code = editing ? $('editorEdit').value : f.code;
   termLine(`   Compiling (simulated) ${f.status} [${langLabel}]…`, 'term-dim');
   await sleep(280);
@@ -1705,6 +1793,7 @@ function showMediaErr(msg) {
 $('mediaFile').addEventListener('change', () => {
   const file = $('mediaFile').files && $('mediaFile').files[0];
   if (!file) return;
+  complete('lab');
   const url = URL.createObjectURL(file);
   $('mediaInfo').textContent = `${file.name} · ${(file.size / 1024).toFixed(0)} KB — 🔒 stays on your device, processed at 640px in your browser`;
   $('mediaErr').style.display = 'none';
@@ -1781,6 +1870,57 @@ if (window.anime && !reduced) {
     });
   }, { threshold: 0.08 });
   document.querySelectorAll('section .card, section h2, .hero3d').forEach(el => revealIO.observe(el));
+}
+
+/* ---------- guided tour progression + scroll progress ---------- */
+let tourDone = {};
+try { tourDone = JSON.parse(localStorage.getItem('tour-v1') || '{}'); } catch (_) { tourDone = {}; }
+const TOUR_IDS = ['switch', 'play', 'systems', 'lab', 'learn'];
+function renderTour() {
+  let n = 0;
+  document.querySelectorAll('.tourstep').forEach(a => {
+    const done = !!tourDone[a.dataset.tour];
+    a.classList.toggle('done', done);
+    if (done) n++;
+  });
+  const tc = $('tourCount');
+  if (tc) tc.textContent = n === TOUR_IDS.length ? '🏆 Tour 100%' : `Tour ${n}/5`;
+  return n;
+}
+function complete(id) {
+  if (!TOUR_IDS.includes(id) || tourDone[id]) return;
+  tourDone[id] = 1;
+  try { localStorage.setItem('tour-v1', JSON.stringify(tourDone)); } catch (_) {}
+  const n = renderTour();
+  const msgs = {
+    switch: 'Explorer — there was more than one file.',
+    play: 'Snake started — chase 5 points.',
+    systems: 'Systems understood — the journey is the product.',
+    lab: 'Lab counted — race, upload or run something.',
+    learn: 'Docs unlocked — your next 3 steps are below.'
+  };
+  showToast(n === TOUR_IDS.length ? '🏆 100% tour complete — you explored Rust like a builder!' : `${msgs[id]} ${n}/5`);
+  if (window.anime && !reduced) anime({ targets: '#tourCount', scale: [1.25, 1], duration: 500, easing: 'easeOutBack(2)' });
+}
+renderTour();
+const docsIO = new IntersectionObserver(es => {
+  if (es[0].isIntersecting) { complete('learn'); docsIO.disconnect(); }
+}, { threshold: 0.25 });
+if ($('docs')) docsIO.observe($('docs'));
+const progEl = $('topProgress');
+if (progEl) {
+  let progTicking = false;
+  addEventListener('scroll', () => {
+    if (progTicking) return; progTicking = true;
+    requestAnimationFrame(() => {
+      const h = document.documentElement;
+      const max = h.scrollHeight - h.clientHeight;
+      const pct = max > 0 ? (h.scrollTop / max * 100) : 0;
+      progEl.style.width = pct + '%';
+      progEl.setAttribute('aria-valuenow', String(Math.round(pct)));
+      progTicking = false;
+    });
+  }, { passive: true });
 }
 
 /* ---------- boot ---------- */
