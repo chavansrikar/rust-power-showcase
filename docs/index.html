@@ -2757,7 +2757,7 @@ function showView(name, anchorId, push = true) {
   }
 }
 function viewFromHash() {
-  const h = (location.hash || '').replace(/^#\/?/, '');
+  const h = (location.hash || '').replace(/^#\/?/, '').split('?')[0];
   const view = VIEW_MAP[h] || (document.getElementById('view-' + h) ? h : null);
   return { id: h, view };
 }
@@ -2789,7 +2789,8 @@ try { history.scrollRestoration = 'manual'; } catch (_) {}
 
 /* ---------- deep-link a lab tab: ?tab=maze / ?tab=mandel ---------- */
 try {
-  const tabParam = new URLSearchParams(location.search).get('tab');
+  let tabParam = new URLSearchParams(location.search).get('tab');
+  if (!tabParam && location.hash.includes('?')) tabParam = new URLSearchParams(location.hash.split('?')[1]).get('tab');
   const tabBtn = tabParam && document.querySelector('[data-labtab="' + tabParam + '"]');
   if (tabBtn) { showView('lab', 'lab', false); tabBtn.click(); }
 } catch (_) {}
