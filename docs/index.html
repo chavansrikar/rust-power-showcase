@@ -319,12 +319,12 @@
               </div>
             </div>
             <div class="h-snake">
-              <h4>▶ Preview · same Rust game</h4>
-              <canvas id="snakeMini" width="260" height="260" aria-label="Mini snake preview, same game as the big board below"></canvas>
-              <p class="scorebar" style="font-size:15px;margin:6px 0">Score: <b id="snakeScore2">0</b></p>
-              <button class="secondary" id="snakeNew2" style="padding:6px 14px">🆕 New</button>
-              <button class="secondary" id="snakeAuto2" style="padding:6px 14px">🤖 Autoplay</button>
-              <p class="muted" style="font-size:12px;margin:6px 0 0">Live-synced with the big board — play either one.</p>
+              <h4>▶ Preview · Rust flocking simulation</h4>
+              <canvas id="simCanvas" width="260" height="260" style="width:100%;max-width:260px;height:auto;display:block;margin:0 auto;background:#FFFBF5;border:1px solid var(--line);border-radius:10px;touch-action:none" aria-label="Flocking simulation: hundreds of Rust-simulated particles following separation, alignment and cohesion. Move your pointer over it to attract the flock."></canvas>
+              <p class="scorebar" style="font-size:15px;margin:6px 0">🐟 <b id="simCount">0</b> boids · Rust physics</p>
+              <button class="secondary" id="simNew" style="padding:6px 14px">🆕 New flock</button>
+              <button class="secondary" id="simPause" style="padding:6px 14px">⏸️ Pause</button>
+              <p class="muted" style="font-size:12px;margin:6px 0 0">Move your pointer over the flock — they swarm toward it. The playable snake is below.</p>
             </div>
           </div>
         </div>
@@ -1702,8 +1702,80 @@ $('editorEdit').addEventListener('input', () => {
   updateCaret();
 });
 ['keyup', 'click', 'select'].forEach(ev => $('editorEdit').addEventListener(ev, updateCaret));
-$('snakeNew2').onclick = () => { snakeUserDriven = true; snakeNew(); };
-$('snakeAuto2').onclick = () => $('snakeAuto').click();
+/* ---------- flocking simulation preview (Rust/WASM, replaces mini snake) ---------- */
+const simCanvas = $('simCanvas');
+const simCtx = simCanvas ? simCanvas.getContext('2d') : null;
+let simRunning = true, simStarted = false, simLast = 0, simPrev = [];
+async function simNew() {
+  try {
+    await loadWasm();
+    if (!wasm.boids_new) return;
+    const now = Date.now();
+    wasm.boids_new(now >>> 0, Math.floor(now / 4294967296) >>> 0, 260);
+    simStarted = true;
+    simPrev = [];
+    const sc = $('simCount');
+    if (sc) sc.textContent = '260';
+  } catch (_) {}
+}
+function drawBoids(boids) {
+  if (!simCtx) return;
+  const S = 260;
+  simCtx.fillStyle = 'rgba(255,251,245,0.30)';
+  simCtx.fillRect(0, 0, S, S);
+  const cols3 = ['#E4571D', '#0F766E', '#6D28D9'];
+  for (let i = 0; i < boids.length; i++) {
+    const x = boids[i][0] / 100 * S, y = boids[i][1] / 100 * S;
+    const prev = simPrev[i];
+    if (prev) {
+      simCtx.strokeStyle = 'rgba(194,65,12,.20)';
+      simCtx.lineWidth = 1.4;
+      simCtx.beginPath();
+      simCtx.moveTo(prev[0] / 100 * S, prev[1] / 100 * S);
+      simCtx.lineTo(x, y);
+      simCtx.stroke();
+    }
+    simCtx.fillStyle = cols3[i % 3];
+    simCtx.beginPath(); simCtx.arc(x, y, 2.3, 0, Math.PI * 2); simCtx.fill();
+  }
+  simPrev = boids.map(p => [p[0], p[1]]);
+}
+function simLoop(ts) {
+  requestAnimationFrame(simLoop);
+  if (!wasm || !simStarted || document.hidden) { simLast = ts; return; }
+  const dt = simLast ? Math.min(50, ts - simLast) : 16.7;
+  simLast = ts;
+  if (simRunning) {
+    wasm.boids_step(dt);
+    const st = readState();
+    if (st && st.boids) drawBoids(st.boids);
+  }
+}
+if (simCanvas) {
+  const toWorld = e => {
+    const r = simCanvas.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100];
+  };
+  simCanvas.addEventListener('pointermove', e => {
+    if (!wasm || !simStarted) return;
+    const [x, y] = toWorld(e);
+    wasm.boids_mouse(x, y, 1);
+    awardXP(5, 'Touched the flock', 'sim-first');
+  }, { passive: true });
+  simCanvas.addEventListener('pointerdown', e => {
+    if (!wasm || !simStarted) return;
+    const [x, y] = toWorld(e);
+    wasm.boids_mouse(x, y, 1.6);
+  });
+  simCanvas.addEventListener('pointerleave', () => { if (wasm && simStarted) wasm.boids_mouse(50, 50, 0); });
+  $('simNew').onclick = () => simNew();
+  $('simPause').onclick = () => {
+    simRunning = !simRunning;
+    $('simPause').textContent = simRunning ? '⏸️ Pause' : '▶️ Resume';
+  };
+  simNew();
+  requestAnimationFrame(simLoop);
+}
 
 /* ---------- mini Rust interpreter (simulated, honestly labelled) ---------- */
 function evalExpr(expr, env) {
@@ -1772,7 +1844,12 @@ function runEditorCode(code) {
     if (!t || t.startsWith('//')) continue;
     try {
       const letM = /^let\s+(?:mut\s+)?([A-Za-z_]\w*)\s*(?::[^=]+)?=\s*(.+?);?\s*$/.exec(t);
-      if (letM) { env[letM[1]] = evalExpr(letM[2], env); continue; }
+      if (letM) {
+        const ex = letM[2];
+        const simple = !ex.includes('::') && !/\w\.\w/.test(ex) && !/[A-Za-z_]\w*\s*\(/.test(ex);
+        if (simple) env[letM[1]] = evalExpr(ex, env);
+        continue;
+      }
       if (t.startsWith('println!')) {
         const inner = t.slice(t.indexOf('(') + 1, t.lastIndexOf(')'));
         const strM = /"((?:\\.|[^"\\])*)"/.exec(inner);
@@ -1801,7 +1878,10 @@ async function runEditorCmd() {
     const outs = runEditorCode(code);
     if (outs.length) { await printLines(outs, 'term-ok'); awardXP(20, 'Your code ran', 'run-first'); }
     else await printLines([
-      f.lang === 'rust' ? '(no println! output) — add a line like: println!("Hello, Rust!"); then ▶ Run again.' : `(${langLabel} in the mini interpreter = preview only — open a .rs file and press ▶ Run)`,
+      f.lang === 'rust' ? '(no println! output) — this file reads arguments but never prints. Try ✏️ Edit: add println!("Hello, Rust!"); then ▶ Run again.'
+        : f.lang === 'toml' ? 'Not runnable — project configuration, not code. Open a .rs file and press ▶ Run.'
+        : f.lang === 'md' ? 'Not runnable — documentation. Open a .rs file and press ▶ Run.'
+        : 'HTML preview only — open a .rs file and press ▶ Run.',
       'Real rustc: https://play.rust-lang.org/'
     ], 'term-dim');
     await printLines(['— simulation finished (no binary produced)'], 'term-dim');

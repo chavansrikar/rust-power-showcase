@@ -624,6 +624,164 @@ pub extern "C" fn fnv1a32_buf(ptr: u32, len: u32) -> u32 {
     fnv1a32(slice)
 }
 
+// ---------------------------------------------------------------------------
+// Flocking simulation (boids) — preview-pane demo, std only.
+// World 0..100 x 0..100, Jacobi velocity update, soft boundaries.
+// ---------------------------------------------------------------------------
+#[derive(Clone, Copy, Debug)]
+struct Boid {
+    x: f32,
+    y: f32,
+    vx: f32,
+    vy: f32,
+}
+static mut BOIDS: Vec<Boid> = Vec::new();
+static mut BOID_RNG: Option<Rng> = None;
+static mut MOUSE: (f32, f32, f32) = (50.0, 50.0, 0.0);
+
+fn publish_boids() -> u32 {
+    #[allow(static_mut_refs)]
+    let json = unsafe {
+        let cells: Vec<String> = BOIDS.iter().map(|b| format!("[{:.1},{:.1}]", b.x, b.y)).collect();
+        format!("{{\"boids\":[{}],\"count\":{}}}", cells.join(","), BOIDS.len())
+    };
+    publish(&json);
+    json.len().min(16384) as u32
+}
+
+#[no_mangle]
+pub extern "C" fn boids_new(seed_lo: u32, seed_hi: u32, count: u32) -> u32 {
+    let mut rng = Rng::new((seed_lo as u64) | ((seed_hi as u64) << 32));
+    let n = count.clamp(40, 600) as usize;
+    let mut flock = Vec::with_capacity(n);
+    for _ in 0..n {
+        let ang = (rng.below(6283) as f32) / 1000.0;
+        let sp = 8.0 + rng.below(9) as f32;
+        flock.push(Boid {
+            x: 8.0 + rng.below(84) as f32,
+            y: 8.0 + rng.below(84) as f32,
+            vx: ang.cos() * sp,
+            vy: ang.sin() * sp,
+        });
+    }
+    #[allow(static_mut_refs)]
+    unsafe {
+        BOIDS = flock;
+        BOID_RNG = Some(rng);
+        MOUSE = (50.0, 50.0, 0.0);
+    }
+    publish_boids()
+}
+
+#[no_mangle]
+pub extern "C" fn boids_mouse(x: f32, y: f32, strength: f32) {
+    #[allow(static_mut_refs)]
+    unsafe {
+        MOUSE = (x, y, strength.clamp(0.0, 1.6));
+    }
+}
+
+fn steer_toward(ax: &mut f32, ay: &mut f32, dx: f32, dy: f32, vx: f32, vy: f32, weight: f32) {
+    let len = (dx * dx + dy * dy).sqrt();
+    if len < 0.001 { return; }
+    let sx = dx / len * 14.0 - vx;
+    let sy = dy / len * 14.0 - vy;
+    let sl = (sx * sx + sy * sy).sqrt();
+    let cap = 35.0f32;
+    let f = if sl > cap { cap / sl } else { 1.0 };
+    *ax += sx * f * weight;
+    *ay += sy * f * weight;
+}
+
+fn boids_step_once(h: f32) {
+    #[allow(static_mut_refs)]
+    let (n, mouse) = unsafe { (BOIDS.len(), MOUSE) };
+    if n == 0 { return; }
+    let mut next_v: Vec<(f32, f32)> = Vec::with_capacity(n);
+    #[allow(static_mut_refs)]
+    let snapshot = unsafe { BOIDS.clone() };
+    let mut rng_opt = unsafe { BOID_RNG.as_mut() };
+    for i in 0..n {
+        let b = snapshot[i];
+        let (mut sx, mut sy) = (0.0f32, 0.0f32);
+        let (mut avx, mut avy) = (0.0f32, 0.0f32);
+        let (mut apx, mut apy) = (0.0f32, 0.0f32);
+        let mut neighbours = 0usize;
+        for j in 0..n {
+            if j == i { continue; }
+            let o = snapshot[j];
+            let dx = b.x - o.x;
+            let dy = b.y - o.y;
+            let d2 = dx * dx + dy * dy;
+            if d2 < 25.0 {
+                neighbours += 1;
+                avx += o.vx; avy += o.vy;
+                apx += o.x; apy += o.y;
+                if d2 < 4.84 {
+                    let w = 1.0 / d2.max(0.1);
+                    sx += dx * w; sy += dy * w;
+                }
+            }
+        }
+        let (mut ax, mut ay) = (0.0f32, 0.0f32);
+        if neighbours > 0 {
+            steer_toward(&mut ax, &mut ay, sx, sy, b.vx, b.vy, 1.8);
+            let inv = 1.0 / neighbours as f32;
+            steer_toward(&mut ax, &mut ay, avx * inv, avy * inv, b.vx, b.vy, 1.0);
+            steer_toward(&mut ax, &mut ay, apx * inv - b.x, apy * inv - b.y, b.vx, b.vy, 0.7);
+        }
+        if let Some(rng) = rng_opt.as_deref_mut() {
+            ax += ((rng.below(1000) as f32) / 1000.0 - 0.5) * 7.0;
+            ay += ((rng.below(1000) as f32) / 1000.0 - 0.5) * 7.0;
+        }
+        // soft boundary steering (quadratic ramp within 12 units)
+        let m = 12.0f32;
+        if b.x < m { ax += 30.0 * (1.0 - b.x / m).powi(2); }
+        if b.x > 100.0 - m { ax -= 30.0 * (1.0 - (100.0 - b.x) / m).powi(2); }
+        if b.y < m { ay += 30.0 * (1.0 - b.y / m).powi(2); }
+        if b.y > 100.0 - m { ay -= 30.0 * (1.0 - (100.0 - b.y) / m).powi(2); }
+        // pointer attractor with tangential swirl
+        if mouse.2 > 0.0 {
+            let dx = mouse.0 - b.x;
+            let dy = mouse.1 - b.y;
+            let d = (dx * dx + dy * dy).sqrt();
+            if d > 0.5 && d < 28.0 {
+                let fall = (1.0 - d / 28.0).powi(2) * 55.0 * mouse.2;
+                ax += dx / d * fall + (-dy / d) * fall * 0.35;
+                ay += dy / d * fall + (dx / d) * fall * 0.35;
+            }
+        }
+        let mut nvx = b.vx + ax * h;
+        let mut nvy = b.vy + ay * h;
+        let sp = (nvx * nvx + nvy * nvy).sqrt();
+        if sp < 8.0 && sp > 0.001 {
+            nvx *= 8.0 / sp; nvy *= 8.0 / sp;
+        } else if sp >= 20.0 {
+            nvx *= 20.0 / sp; nvy *= 20.0 / sp;
+        }
+        next_v.push((nvx, nvy));
+    }
+    #[allow(static_mut_refs)]
+    unsafe {
+        for (i, b) in BOIDS.iter_mut().enumerate() {
+            b.vx = next_v[i].0;
+            b.vy = next_v[i].1;
+            b.x += b.vx * h;
+            b.y += b.vy * h;
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn boids_step(dt_ms: f32) -> u32 {
+    let dt = (dt_ms / 1000.0).min(0.05);
+    if dt > 0.0 {
+        boids_step_once(dt / 2.0);
+        boids_step_once(dt / 2.0);
+    }
+    publish_boids()
+}
+
 fn escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for ch in s.chars() {
@@ -666,6 +824,21 @@ mod tests {
         assert_eq!(e.target, 0.0);
         e.set_dir_code(2); // down is fine
         assert!(e.target > 1.0);
+    }
+
+    #[test]
+    fn boids_new_and_step_stay_bounded() {
+        boids_new(42, 0, 120);
+        for _ in 0..10 {
+            boids_step(50.0);
+            #[allow(static_mut_refs)]
+            let flock = unsafe { &BOIDS };
+            assert_eq!(flock.len(), 120);
+            for b in flock.iter() {
+                assert!(b.x.is_finite() && b.y.is_finite());
+                assert!(b.x > -10.0 && b.x < 110.0 && b.y > -10.0 && b.y < 110.0, "escaped: {b:?}");
+            }
+        }
     }
 
     #[test]
