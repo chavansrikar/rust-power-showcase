@@ -83,7 +83,7 @@ fn dist(a: (f32, f32), b: (f32, f32)) -> f32 {
 impl Engine {
     fn new(rng: Rng) -> Self {
         let mut trail = VecDeque::new();
-        for i in 0..30 {
+        for i in 0..48 {
             trail.push_back((9.5 - i as f32 * 0.08, 10.0));
         }
         let mut e = Engine {
@@ -92,7 +92,7 @@ impl Engine {
             target: 0.0,
             speed: 6.0,
             trail,
-            length: 2.2,
+            length: 3.4,
             pending: 0.0,
             food: (15.0, 10.0),
             score: 0,
@@ -319,6 +319,21 @@ pub extern "C" fn snake_move(dir_code: u32) -> u32 {
         match GAME.as_mut() {
             Some(g) => g.set_dir_code(dir_code),
             None => GAME = Some(Engine::new(Rng::new(1))),
+        }
+    }
+    publish_game()
+}
+
+/// Steer toward an absolute heading (radians); near-reversals rejected.
+#[no_mangle]
+pub extern "C" fn snake_set_angle(rad: f32) -> u32 {
+    #[allow(static_mut_refs)]
+    unsafe {
+        if let Some(g) = GAME.as_mut() {
+            let d = wrap_angle(rad - g.angle);
+            if d.abs() < 2.5 {
+                g.target = g.angle + d;
+            }
         }
     }
     publish_game()
@@ -839,6 +854,18 @@ mod tests {
                 assert!(b.x > -10.0 && b.x < 110.0 && b.y > -10.0 && b.y < 110.0, "escaped: {b:?}");
             }
         }
+    }
+
+    #[test]
+    fn engine_angle_steering_turns_down() {
+        snake_new(7, 0);
+        snake_set_angle(std::f32::consts::FRAC_PI_2);
+        let y0 = unsafe { GAME.as_ref().unwrap().pos.1 };
+        for _ in 0..3 {
+            snake_step(50.0);
+        }
+        let y1 = unsafe { GAME.as_ref().unwrap().pos.1 };
+        assert!(y1 > y0 + 0.3, "y {y0} -> {y1}");
     }
 
     #[test]

@@ -259,13 +259,44 @@
 <main id="main" tabindex="-1">
   <span class="livebadge"><span class="dot">●</span> LIVE — Rust compiled to WebAssembly runs in YOUR browser. No install, no local files, nothing uploaded.</span>
   <div class="tourpath" aria-label="Guided tour">
-    <a class="tourstep" href="#harnessSec" data-tour="switch">💻 1 · Open the code</a><span class="tourarrow">→</span>
-    <a class="tourstep" href="#play" data-tour="play">🐍 2 · Play the snake</a><span class="tourarrow">→</span>
+    <a class="tourstep" href="#play" data-tour="play">🐍 1 · Play the snake</a><span class="tourarrow">→</span>
+    <a class="tourstep" href="#harnessSec" data-tour="switch">💻 2 · Open the code</a><span class="tourarrow">→</span>
     <a class="tourstep" href="#systems" data-tour="systems">🏗️ 3 · How systems work</a><span class="tourarrow">→</span>
     <a class="tourstep" href="#lab" data-tour="lab">🧪 4 · Race, upload &amp; encode</a><span class="tourarrow">→</span>
     <a class="tourstep" href="#docs" data-tour="learn">📚 5 · Learn Rust</a>
     <span class="chip mono" id="tourCount" style="margin-left:auto">Tour 0/5</span>
     <span class="xphud mono" id="xpHud" title="Earn XP by playing, switching files, running code, racing and uploading. Levels: Sprout → Explorer → Builder → Systems Thinker → Rustacean">⭐ <b id="xpLevel">Lv.1 Sprout</b> <span class="xptrack"><span id="xpFill"></span></span> <b id="xpText">0 XP</b></span>
+  </div>
+
+  <div class="hero">
+    <div>
+      <h1>🦀 <span class="rust">Rust</span>, in simple words.</h1>
+      <p id="tagline" style="font-size:18px;color:var(--rust);font-weight:600;min-height:26px;margin:4px 0">…</p>
+      <p class="sub"><b>Simply put:</b> Rust is a language for building the fast, reliable software that other software depends on — the engines inside browsers, games, servers and operating systems — and its special trick is that it proves your program's memory is safe <i>before</i> it ever runs, without needing a garbage collector to clean up afterwards, so programs stay both fast and unusually crash-resistant.</p>
+      <p class="sub"><b>For programmers:</b> memory safety without a garbage collector, fearless concurrency, zero-cost abstractions, at C++ speed.</p>
+      <pre class="ascii" id="heroBanner" style="font-size:11px" aria-label="RUST in ASCII letters"></pre>
+      <div class="row">
+        <button onclick="document.getElementById('play').scrollIntoView({behavior:'smooth'})">▶️ Play the Rust snake</button>
+        <button class="secondary" onclick="document.getElementById('systems').scrollIntoView({behavior:'smooth'})">🏗️ See how big systems work</button>
+      </div>
+      <p><span class="chip">🦊 Firefox</span><span class="chip">💬 Discord</span><span class="chip">☁️ Cloudflare</span><span class="chip">🪟 Windows</span><span class="chip">🤖 Android</span><span class="chip">🐧 Linux kernel</span></p>
+    </div>
+
+    <div class="card" id="play">
+      <h3>🐍 Snake — logic in Rust 🦀</h3>
+      <p class="scorebar">Score: <b id="snakeScore">0</b> · <span id="snakeStatus">Loading Rust…</span></p>
+      <canvas id="snakeCv" width="400" height="400" tabindex="0" aria-label="Snake game board. Arrow keys or buttons to steer."></canvas>
+      <div class="proof" id="wasmProof">Rust → WebAssembly: loading rust-snake.wasm…</div>
+      <div class="row">
+        <button id="snakeNew">🆕 New game</button>
+        <button class="secondary" id="snakeAuto">🤖 Watch Rust autopilot</button>
+      </div>
+      <div class="dpad">
+        <span></span><button data-dir="1">⬆️</button><span></span>
+        <button data-dir="3">⬅️</button><button data-dir="2">⬇️</button><button data-dir="4">➡️</button>
+      </div>
+      <p class="muted">Arrows / WASD / swipe — or let the autopilot play. Movement, collisions &amp; food: computed in Rust.</p>
+    </div>
   </div>
 
   <!-- ============ CLOUD CODE HARNESS ============ -->
@@ -334,37 +365,6 @@
       </div>
     </div>
   </section>
-
-  <div class="hero">
-    <div>
-      <h1>🦀 <span class="rust">Rust</span>, in simple words.</h1>
-      <p id="tagline" style="font-size:18px;color:var(--rust);font-weight:600;min-height:26px;margin:4px 0">…</p>
-      <p class="sub"><b>Simply put:</b> Rust is a language for building the fast, reliable software that other software depends on — the engines inside browsers, games, servers and operating systems — and its special trick is that it proves your program's memory is safe <i>before</i> it ever runs, without needing a garbage collector to clean up afterwards, so programs stay both fast and unusually crash-resistant, which is exactly why the world's busiest systems keep choosing it for their most demanding parts.</p>
-      <p class="sub"><b>For programmers:</b> memory safety without a garbage collector, fearless concurrency, zero-cost abstractions, at C++ speed.</p>
-      <pre class="ascii" id="heroBanner" style="font-size:11px" aria-label="RUST in ASCII letters"></pre>
-      <div class="row">
-        <button onclick="document.getElementById('play').scrollIntoView({behavior:'smooth'})">▶️ Play the Rust snake</button>
-        <button class="secondary" onclick="document.getElementById('systems').scrollIntoView({behavior:'smooth'})">🏗️ See how big systems work</button>
-      </div>
-      <p><span class="chip">🦊 Firefox</span><span class="chip">💬 Discord</span><span class="chip">☁️ Cloudflare</span><span class="chip">🪟 Windows</span><span class="chip">🤖 Android</span><span class="chip">🐧 Linux kernel</span></p>
-    </div>
-
-    <div class="card" id="play">
-      <h3>🐍 Snake — logic in Rust 🦀</h3>
-      <p class="scorebar">Score: <b id="snakeScore">0</b> · <span id="snakeStatus">Loading Rust…</span></p>
-      <canvas id="snakeCv" width="400" height="400" tabindex="0" aria-label="Snake game board. Arrow keys or buttons to steer."></canvas>
-      <div class="proof" id="wasmProof">Rust → WebAssembly: loading rust-snake.wasm…</div>
-      <div class="row">
-        <button id="snakeNew">🆕 New game</button>
-        <button class="secondary" id="snakeAuto">🤖 Watch Rust autopilot</button>
-      </div>
-      <div class="dpad">
-        <span></span><button data-dir="1">⬆️</button><span></span>
-        <button data-dir="3">⬅️</button><button data-dir="2">⬇️</button><button data-dir="4">➡️</button>
-      </div>
-      <p class="muted">Keys: arrows / WASD. The browser only <i>draws</i> — movement, collisions, the reversing-guard, food and score are computed by Rust (<code>wasm-snake/src/lib.rs</code>).</p>
-    </div>
-  </div>
 
   <div class="card hero3d" id="orbit">
     <canvas id="bg3d" aria-label="Interactive Three.js 3D wireframe shape with particles. Drag to rotate."></canvas>
@@ -625,8 +625,8 @@ panic = "abort"</pre>
       <div class="card"><h3>💬 Chat at planet scale — Discord</h3><p><b>Heavy:</b> billions of messages, latency spikes = laggy apps.<br><b>Others struggle:</b> garbage-collector pauses made response times unpredictable.<br><b>Rust proof:</b> Discord rewrote its hot read path in Rust (2020) for GC-free, deterministic performance.</p></div>
       <div class="card"><h3>🔍 Searching giant codebases — ripgrep</h3><p><b>Heavy:</b> scanning millions of files without melting the CPU.<br><b>Others struggle:</b> single-threaded regex engines can't keep up.<br><b>Rust proof:</b> ripgrep's parallel walker + SIMD search — the developer world's default.</p></div>
       <div class="card"><h3>🔐 Cryptography — ring &amp; Rustls</h3><p><b>Heavy:</b> one buffer-overflow bug = a catastrophic security hole.<br><b>Others struggle:</b> decades of memory-unsafe TLS parsers prove it.<br><b>Rust proof:</b> ring powers Rustls and ships in Firefox &amp; Cloudflare — auditable, memory-safe primitives.</p></div>
-      <div class="card"><h3>🤖 AI data pipelines — tokenizers</h3><p><b>Heavy:</b> chopping gigabytes of text into tokens for training.<br><b>Others struggle:</b> pure-Python loops choke on large corpora.<br><b>Rust proof:</b> Hugging Face's tokenizers crate (Rust core, parallel) with fast Python/Node/Wasm bindings. <i>See the LLM explorer ↑</i></p></div>
-      <div class="card"><h3>🎮 Game engines &amp; physics</h3><p><b>Heavy:</b> fixed 60 fps physics for thousands of objects, every frame.<br><b>Others struggle:</b> GC hitches freeze frames; manual memory invites crashes.<br><b>Rust proof:</b> the Bevy engine and production games — plus the Rust snake you just played.</p></div>
+      <div class="card"><h3>🤖 AI data pipelines — tokenizers</h3><p>Chopping gigabytes of text into tokens, in parallel — the Rust core of Hugging Face's tokenizers. <a href="#systems">See how LLMs use tokens ↑</a></p></div>
+      <div class="card"><h3>🎮 Game engines &amp; physics</h3><p>Fixed 60 fps physics for thousands of objects — the Bevy engine runs on Rust. <a href="#play">Play the Rust snake ↑</a></p></div>
     </div>
   </section>
 
@@ -655,12 +655,7 @@ panic = "abort"</pre>
       <div class="card"><h3>4️⃣ The compiler is a strict, early teacher</h3><p>Think of the Rust compiler as a strict teacher who checks every student's homework before the class is allowed to begin, because its ownership and borrowing rules guarantee — before a single line runs — that two threads can never secretly corrupt each other's data and that a piece of memory can never be used after it has been freed, which means whole families of crashes and security holes are simply impossible to ship, and the mistakes that slip through in other languages as midnight production failures are caught calmly, privately, and cheaply while you are still typing.</p></div>
     </div>
 
-    <div class="grid">
-      <div class="card"><h3>🛡️ Safety without GC pauses</h3><p>Ownership proves memory safety at compile time — freed instantly, never collected later.</p></div>
-      <div class="card"><h3>🧵 Fearless concurrency</h3><p>Safe parallelism by design: the compiler rejects data races before the program runs.</p></div>
-      <div class="card"><h3>🐛 Fewer bugs &amp; holes shipped</h3><p>Use-after-free, double-free and null-pointer bugs cannot occur in safe Rust.</p></div>
-      <div class="card"><h3>🌍 Cross-platform</h3><p>Windows, macOS, Linux, ARM, and WebAssembly (this page!) from one codebase.</p></div>
-    </div>
+    <!-- advantage cards removed in dedup pass: the story cards above and the table below each carry these points exactly once -->
     <table>
       <tr><th></th><th>🦀 Rust</th><th>🐍 Python / 🌐 JS</th><th>💻 C++</th></tr>
       <tr><td><b>Speed</b></td><td>Native, near-C++</td><td>10–100× slower</td><td>Native</td></tr>
@@ -695,7 +690,7 @@ THREADS         MATCHES         TIME    SPEEDUP
       <h3>🌍 Industry impact</h3>
       <ul>
         <li><b>Security:</b> memory-unsafety causes most serious C/C++ vulnerabilities — eliminating that class is why governments &amp; big tech push Rust for critical code.</li>
-        <li><b>Platforms:</b> Google prefers Rust for new Android native code; Microsoft ships Rust in Windows; AWS runs Firecracker in Rust.</li>
+        <li><b>Platforms:</b> browsers, chat, cloud edge and kernels already run Rust in their hottest paths — the receipts are in Heavy Jobs above.</li>
         <li><b>Careers:</b> consistently among the most-loved, fastest-growing languages — browsers, cloud, games, fintech all hire Rust engineers.</li>
       </ul>
     </div>
@@ -779,8 +774,7 @@ document.querySelectorAll('.swCopy').forEach(b => b.onclick = () => copyText(b.d
 const taglines = [
   '“No garbage collector. No data races. No segfaults.”',
   '“C++ speed, with a compiler that proves your code is safe.”',
-  '“The snake above is Rust — compiled to WebAssembly, in your browser.”',
-  '“Used by Firefox, Discord, Cloudflare, Windows & the Linux kernel.”'
+  '“The snake above is Rust — compiled to WebAssembly, in your browser.”'
 ];
 let tagI = 0; $('tagline').textContent = taglines[0];
 if (!reduced) setInterval(() => { tagI = (tagI + 1) % taglines.length; $('tagline').textContent = taglines[tagI]; }, 3600);
@@ -927,14 +921,22 @@ function drawSnake(st) {
 function snakeTick(dirCode) {
   if (wasm) wasm.snake_move(dirCode);
 }
-function autopilotCode(st) {
-  const head = st.snake[0], food = st.food;
-  const dx = food[0] - head[0], dy = food[1] - head[1];
-  const horiz = dx > 0 ? 4 : dx < 0 ? 3 : 0;
-  const vert = dy > 0 ? 2 : dy < 0 ? 1 : 0;
-  const primary = Math.abs(dx) >= Math.abs(dy) ? horiz : vert;
-  const secondary = primary === horiz ? vert : horiz;
-  return primary && DIR_NAME[primary] !== OPPOSITE[st.dir] ? primary : (secondary && DIR_NAME[secondary] !== OPPOSITE[st.dir] ? secondary : 0);
+function autopilotAngle(st) {
+  const h = st.snake[0], f = st.food, nk = st.snake[1] || h;
+  let sx = f[0] - h[0], sy = f[1] - h[1];
+  const l = Math.hypot(sx, sy) || 1; sx /= l; sy /= l;
+  const D = 3, q = d => d < D ? 3 * ((D - d) / D) ** 2 : 0;
+  sx += q(h[0]) - q(20 - h[0]);
+  sy += q(h[1]) - q(20 - h[1]);
+  let nx = nk[0] - h[0], ny = nk[1] - h[1];
+  const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+  const back = sx * nx + sy * ny;
+  if (back > 0) {
+    sx -= back * nx; sy -= back * ny;
+    const k = (sx * ny - sy * nx) >= 0 ? 1 : -1;
+    sx += ny * k * 0.6; sy -= nx * k * 0.6;
+  }
+  return Math.atan2(sy, sx);
 }
 let snakeStarted = false, snakeLoopStarted = false, snakeVisible = true, snakeLastTs = 0;
 function snakeLoop(ts) {
@@ -944,7 +946,15 @@ function snakeLoop(ts) {
   snakeLastTs = ts;
   if (autopilot) {
     const st0 = readState();
-    if (st0 && st0.snake && st0.snake.length) wasm.snake_move(autopilotCode(st0));
+    if (st0 && st0.snake && st0.snake.length) {
+      if (!st0.alive && !st0.won) {
+        if (!window.__snakeRestartAt) window.__snakeRestartAt = performance.now() + 1200;
+        if (performance.now() >= window.__snakeRestartAt) { window.__snakeRestartAt = 0; snakeNew(); }
+      } else {
+        window.__snakeRestartAt = 0;
+        if (wasm.snake_set_angle) wasm.snake_set_angle(autopilotAngle(st0));
+      }
+    }
   }
   wasm.snake_step(dt);
   drawSnake(readState());
@@ -992,6 +1002,8 @@ $('snakeAuto').onclick = async () => {
   await loadWasm();
   if (autopilot) { stopAutopilot(); return; }
   autopilot = true; $('snakeAuto').textContent = '⏹️ Stop autopilot';
+  const cur0 = readState();
+  if (!cur0 || !cur0.alive) await snakeNew();
   snakeTimer = null; // snakeLoop (rAF) steers + steps every frame
 };
 document.querySelectorAll('.dpad button').forEach(b => b.onclick = async () => { snakeUserDriven = true; complete('play'); awardXP(10, 'First snake move', 'play-first'); await loadWasm(); stopAutopilot(); snakeTick(parseInt(b.dataset.dir, 10)); });
@@ -1941,8 +1953,7 @@ async function execCmd(raw) {
       for (let p = 0; p <= 100; p += 20) { bar.textContent = `bench ${'█'.repeat(p / 10)}${'░'.repeat(10 - p / 10)} ${p}%`; await sleep(130); }
       await printLines([
         '600 matches · identical results on 1 and 12 threads',
-        '1 thread: 18.7ms   →   12 threads: 3.6ms   ≈ 5.2×',
-        '(measured with the native binary — details in “Why Rust” below)'
+        '(full native numbers live in the Why Rust bench below ↓)'
       ], 'term-ok');
       break;
     }
