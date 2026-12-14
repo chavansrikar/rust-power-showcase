@@ -545,6 +545,7 @@
     <h2>🧪 Live Lab — test Rust yourself, right here</h2>
     <p class="sub">Eight hands-on tabs. Each one runs real Rust in your browser. Numbers are computed <b>twice on identical data</b> — once by Rust, once by JavaScript. The checksums must match. Nothing you type leaves this page.</p>
     <div class="labtabs" role="tablist" aria-label="Live lab demos">
+      <button class="labTab" data-labtab="nbody" role="tab">🪐 Gravity</button>
       <button class="labTab" data-labtab="maze" role="tab">🎮 3D Maze</button>
       <button class="labTab" data-labtab="mandel" role="tab">🌀 Fractal</button>
       <button class="labTab" data-labtab="snake" role="tab">🐍 Snake</button>
@@ -557,7 +558,18 @@
       <button class="labTab" data-labtab="assets" role="tab">🎁 Assets</button>
     </div>
 
-        <div class="card labpanel" id="lab-maze">
+        <div class="card labpanel" id="lab-nbody">
+      <h3>🪐 Gravity Sandbox — a mini universe in Rust</h3>
+      <p>220 planets orbit one sun. Every step, Rust calculates the gravity between <b>every pair</b> of bodies — about 24,000 calculations per frame. Drag and flick to launch a new planet. Watch it swing around the sun.</p>
+      <canvas id="nbodyCv" width="520" height="360" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#FFFBF5;touch-action:none" aria-label="Gravity simulation. Drag and release to launch a planet."></canvas>
+      <div class="row">
+        <button id="nbodyNew">🆕 New universe</button>
+        <button class="secondary" id="nbodyPause">⏸️ Pause</button>
+        <span class="muted">🪐 <b id="nbodyCount">0</b> bodies · flick the canvas to add one</span>
+      </div>
+    </div>
+
+    <div class="card labpanel" id="lab-maze">
       <h3>🎮 3D Maze — a raycaster written in Rust</h3>
       <p>Every frame, Rust casts 480 rays through a grid maze. Walk with <b>WASD</b> or arrow keys. Drag the view to look around. No GPU, no WebGL, no game engine — just Rust math.</p>
       <canvas id="mazeCv" width="480" height="320" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#FFEDD5;touch-action:none" aria-label="3D maze first-person view. Use WASD or arrow keys to walk."></canvas>
@@ -2579,6 +2591,102 @@ $('mandelCv').addEventListener('click', async e => {
 $('mandelReset').onclick = async () => { await loadWasm(); wasm.mandel_reset(); renderMandel(); };
 $('mandelIter').onchange = renderMandel;
 renderMandel();
+
+/* ---------- N-body gravity sandbox (Rust/WASM) ---------- */
+let nbodyRunning = true, nbodyStarted = false, nbodyLast = 0, nbodyPrev = [];
+const nbodyCv = $('nbodyCv');
+async function nbodyNew() {
+  try {
+    await loadWasm();
+    if (!wasm.nbody_new) return;
+    const now = Date.now();
+    wasm.nbody_new(now >>> 0, Math.floor(now / 4294967296) >>> 0, 220);
+    nbodyStarted = true;
+    nbodyPrev = [];
+    const c = $('nbodyCount');
+    if (c) c.textContent = '221';
+  } catch (_) {}
+}
+function drawNbody(bodies) {
+  if (!nbodyCv) return;
+  const x = nbodyCv.getContext('2d');
+  const W = 520, H = 360;
+  x.fillStyle = 'rgba(255,251,245,0.30)';
+  x.fillRect(0, 0, W, H);
+  const cols3 = ['#0F766E', '#6D28D9', '#E4571D'];
+  for (let i = 0; i < bodies.length; i++) {
+    const px = bodies[i][0] / 100 * W, py = bodies[i][1] / 69.23 * H;
+    const prev = nbodyPrev[i];
+    if (prev) {
+      x.strokeStyle = 'rgba(194,65,12,.18)';
+      x.lineWidth = 1.2;
+      x.beginPath();
+      x.moveTo(prev[0] / 100 * W, prev[1] / 69.23 * H);
+      x.lineTo(px, py);
+      x.stroke();
+    }
+    const m = bodies[i][2];
+    if (m > 100) {
+      const g = x.createRadialGradient(px, py, 0, px, py, 24);
+      g.addColorStop(0, 'rgba(247,115,22,.55)');
+      g.addColorStop(1, 'rgba(247,115,22,0)');
+      x.fillStyle = g;
+      x.beginPath(); x.arc(px, py, 24, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#F97316';
+      x.beginPath(); x.arc(px, py, 7, 0, Math.PI * 2); x.fill();
+    } else {
+      x.fillStyle = cols3[i % 3];
+      x.beginPath(); x.arc(px, py, 1.6 + Math.sqrt(m), 0, Math.PI * 2); x.fill();
+    }
+  }
+  nbodyPrev = bodies.map(p => [p[0], p[1]]);
+  const c = $('nbodyCount');
+  if (c) c.textContent = String(bodies.length);
+}
+function nbodyLoop(ts) {
+  requestAnimationFrame(nbodyLoop);
+  if (!wasm || !nbodyStarted || document.hidden) { nbodyLast = ts; return; }
+  const panel = $('lab-nbody');
+  if (!panel || !panel.classList.contains('active')) { nbodyLast = ts; return; }
+  const dt = nbodyLast ? Math.min(50, ts - nbodyLast) : 16.7;
+  nbodyLast = ts;
+  if (nbodyRunning) {
+    wasm.nbody_step(dt);
+    const st = readState();
+    if (st && st.bodies) drawNbody(st.bodies);
+  }
+}
+if (nbodyCv) {
+  let dragStart = null;
+  const toWorld = e => {
+    const r = nbodyCv.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 69.23];
+  };
+  nbodyCv.addEventListener('pointerdown', e => {
+    dragStart = toWorld(e);
+    try { nbodyCv.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  nbodyCv.addEventListener('pointerup', e => {
+    if (!dragStart || !wasm || !nbodyStarted) return;
+    const [x1, y1] = dragStart;
+    const [x2, y2] = toWorld(e);
+    dragStart = null;
+    let vx = (x2 - x1) / 0.35, vy = (y2 - y1) / 0.35;
+    const sp = Math.hypot(vx, vy);
+    if (sp > 30) { vx *= 30 / sp; vy *= 30 / sp; }
+    wasm.nbody_spawn(x1, y1, vx, vy);
+    const st = readState();
+    if (st && st.bodies) drawNbody(st.bodies);
+    awardXP(10, 'Launched a planet', 'nbody-first');
+  });
+  $('nbodyNew').onclick = () => nbodyNew();
+  $('nbodyPause').onclick = () => {
+    nbodyRunning = !nbodyRunning;
+    $('nbodyPause').textContent = nbodyRunning ? '⏸️ Pause' : '▶️ Resume';
+  };
+  nbodyNew();
+  requestAnimationFrame(nbodyLoop);
+}
 
 /* ---------- Anime.js entrances (guarded) ---------- */
 if (window.anime && !reduced) {

@@ -69,8 +69,12 @@ struct Engine {
 
 fn wrap_angle(a: f32) -> f32 {
     let mut a = a % (2.0 * std::f32::consts::PI);
-    if a > std::f32::consts::PI { a -= 2.0 * std::f32::consts::PI; }
-    if a < -std::f32::consts::PI { a += 2.0 * std::f32::consts::PI; }
+    if a > std::f32::consts::PI {
+        a -= 2.0 * std::f32::consts::PI;
+    }
+    if a < -std::f32::consts::PI {
+        a += 2.0 * std::f32::consts::PI;
+    }
     a
 }
 
@@ -151,9 +155,14 @@ impl Engine {
         for (i, p) in self.trail.iter().enumerate() {
             cum += dist(prev, *p);
             prev = *p;
-            if cum > limit { keep = i + 1; break; }
+            if cum > limit {
+                keep = i + 1;
+                break;
+            }
         }
-        while self.trail.len() > keep { self.trail.pop_back(); }
+        while self.trail.len() > keep {
+            self.trail.pop_back();
+        }
     }
 
     fn hit_self(&self) -> bool {
@@ -162,25 +171,35 @@ impl Engine {
         for p in self.trail.iter() {
             cum += dist(prev, *p);
             prev = *p;
-            if cum > 1.65 && dist(self.pos, *p) < 0.62 { return true; }
+            if cum > 1.65 && dist(self.pos, *p) < 0.62 {
+                return true;
+            }
         }
         false
     }
 
     fn step_dt(&mut self, dt_ms: f32) {
-        if !self.alive || self.won { return; }
+        if !self.alive || self.won {
+            return;
+        }
         let dt = (dt_ms / 1000.0).min(0.05);
-        if dt <= 0.0 { return; }
+        if dt <= 0.0 {
+            return;
+        }
         let n = ((dt / 0.008).ceil() as u32).max(1);
         let h = dt / n as f32;
         for _ in 0..n {
-            if !self.alive { break; }
+            if !self.alive {
+                break;
+            }
             let d = wrap_angle(self.target - self.angle);
             self.angle += d * (1.0 - (-12.0 * h).exp());
             self.pos.0 += self.angle.cos() * self.speed * h;
             self.pos.1 += self.angle.sin() * self.speed * h;
             if let Some(front) = self.trail.front() {
-                if dist(self.pos, *front) >= 0.08 { self.trail.push_front(self.pos); }
+                if dist(self.pos, *front) >= 0.08 {
+                    self.trail.push_front(self.pos);
+                }
             }
             let g = self.pending.min(3.0 * h);
             self.pending -= g;
@@ -196,7 +215,10 @@ impl Engine {
                 self.alive = false;
                 break;
             }
-            if self.hit_self() { self.alive = false; break; }
+            if self.hit_self() {
+                self.alive = false;
+                break;
+            }
         }
     }
 
@@ -210,13 +232,19 @@ impl Engine {
         for p in self.trail.iter() {
             let seg = dist(prev, *p);
             while cum + seg >= next_at && next_at <= self.length {
-                let t = if seg > 0.0 { (next_at - cum) / seg } else { 0.0 };
+                let t = if seg > 0.0 {
+                    (next_at - cum) / seg
+                } else {
+                    0.0
+                };
                 out.push((prev.0 + (p.0 - prev.0) * t, prev.1 + (p.1 - prev.1) * t));
                 next_at += 0.55;
             }
             cum += seg;
             prev = *p;
-            if cum >= self.length + 0.55 { break; }
+            if cum >= self.length + 0.55 {
+                break;
+            }
         }
         out
     }
@@ -224,14 +252,20 @@ impl Engine {
     fn dir_name(&self) -> &'static str {
         let a = wrap_angle(self.angle);
         let h = std::f32::consts::FRAC_PI_2;
-        if a.abs() < h / 2.0 { "right" }
-        else if a > h / 2.0 && a < 3.0 * h / 2.0 { "down" }
-        else if a < -h / 2.0 && a > -3.0 * h / 2.0 { "up" }
-        else { "left" }
+        if a.abs() < h / 2.0 {
+            "right"
+        } else if a > h / 2.0 && a < 3.0 * h / 2.0 {
+            "down"
+        } else if a < -h / 2.0 && a > -3.0 * h / 2.0 {
+            "up"
+        } else {
+            "left"
+        }
     }
 
     fn to_json(&self) -> String {
-        let cells: Vec<String> = self.sample_body()
+        let cells: Vec<String> = self
+            .sample_body()
             .iter()
             .map(|(x, y)| format!("[{x:.2},{y:.2}]"))
             .collect();
@@ -267,11 +301,7 @@ static mut RLE_BUF: [u8; 1024 * 1024 * 4] = [0; 1024 * 1024 * 4];
 fn publish(s: &str) {
     let n = s.len().min(16384);
     unsafe {
-        std::ptr::copy_nonoverlapping(
-            s.as_bytes().as_ptr(),
-            STATE_BUF.as_mut_ptr(),
-            n,
-        );
+        std::ptr::copy_nonoverlapping(s.as_bytes().as_ptr(), STATE_BUF.as_mut_ptr(), n);
         STATE_LEN = n;
     }
 }
@@ -372,8 +402,7 @@ pub extern "C" fn bench_ptr() -> *mut u32 {
 /// Rust sort produced exactly the same result as its own sort).
 #[no_mangle]
 pub extern "C" fn sort_u32(ptr: u32, len: u32) -> u32 {
-    let slice =
-        unsafe { std::slice::from_raw_parts_mut(ptr as *mut u32, len as usize) };
+    let slice = unsafe { std::slice::from_raw_parts_mut(ptr as *mut u32, len as usize) };
     slice.sort_unstable();
     let mut h: u32 = 0;
     for (i, v) in slice.iter().enumerate() {
@@ -535,16 +564,8 @@ pub extern "C" fn img_buf_ptr() -> *mut u8 {
 /// Filters RGBA pixels at byte offset `ptr` in place; returns a
 /// wrapping byte-sum checksum of the result for JS to verify against.
 #[no_mangle]
-pub extern "C" fn image_filter(
-    ptr: u32,
-    len: u32,
-    w: u32,
-    h: u32,
-    mode: u32,
-    radius: u32,
-) -> u32 {
-    let slice =
-        unsafe { std::slice::from_raw_parts_mut(ptr as *mut u8, len as usize) };
+pub extern "C" fn image_filter(ptr: u32, len: u32, w: u32, h: u32, mode: u32, radius: u32) -> u32 {
+    let slice = unsafe { std::slice::from_raw_parts_mut(ptr as *mut u8, len as usize) };
     apply_filter(slice, w as usize, h as usize, mode, radius);
     slice
         .iter()
@@ -657,8 +678,15 @@ static mut MOUSE: (f32, f32, f32) = (50.0, 50.0, 0.0);
 fn publish_boids() -> u32 {
     #[allow(static_mut_refs)]
     let json = unsafe {
-        let cells: Vec<String> = BOIDS.iter().map(|b| format!("[{:.1},{:.1}]", b.x, b.y)).collect();
-        format!("{{\"boids\":[{}],\"count\":{}}}", cells.join(","), BOIDS.len())
+        let cells: Vec<String> = BOIDS
+            .iter()
+            .map(|b| format!("[{:.1},{:.1}]", b.x, b.y))
+            .collect();
+        format!(
+            "{{\"boids\":[{}],\"count\":{}}}",
+            cells.join(","),
+            BOIDS.len()
+        )
     };
     publish(&json);
     json.len().min(16384) as u32
@@ -698,7 +726,9 @@ pub extern "C" fn boids_mouse(x: f32, y: f32, strength: f32) {
 
 fn steer_toward(ax: &mut f32, ay: &mut f32, dx: f32, dy: f32, vx: f32, vy: f32, weight: f32) {
     let len = (dx * dx + dy * dy).sqrt();
-    if len < 0.001 { return; }
+    if len < 0.001 {
+        return;
+    }
     let sx = dx / len * 14.0 - vx;
     let sy = dy / len * 14.0 - vy;
     let sl = (sx * sx + sy * sy).sqrt();
@@ -711,7 +741,9 @@ fn steer_toward(ax: &mut f32, ay: &mut f32, dx: f32, dy: f32, vx: f32, vy: f32, 
 fn boids_step_once(h: f32) {
     #[allow(static_mut_refs)]
     let (n, mouse) = unsafe { (BOIDS.len(), MOUSE) };
-    if n == 0 { return; }
+    if n == 0 {
+        return;
+    }
     let mut next_v: Vec<(f32, f32)> = Vec::with_capacity(n);
     #[allow(static_mut_refs)]
     let snapshot = unsafe { BOIDS.clone() };
@@ -723,18 +755,23 @@ fn boids_step_once(h: f32) {
         let (mut apx, mut apy) = (0.0f32, 0.0f32);
         let mut neighbours = 0usize;
         for j in 0..n {
-            if j == i { continue; }
+            if j == i {
+                continue;
+            }
             let o = snapshot[j];
             let dx = b.x - o.x;
             let dy = b.y - o.y;
             let d2 = dx * dx + dy * dy;
             if d2 < 64.0 {
                 neighbours += 1;
-                avx += o.vx; avy += o.vy;
-                apx += o.x; apy += o.y;
+                avx += o.vx;
+                avy += o.vy;
+                apx += o.x;
+                apy += o.y;
                 if d2 < 4.84 {
                     let w = 1.0 / d2.max(0.1);
-                    sx += dx * w; sy += dy * w;
+                    sx += dx * w;
+                    sy += dy * w;
                 }
             }
         }
@@ -743,7 +780,15 @@ fn boids_step_once(h: f32) {
             steer_toward(&mut ax, &mut ay, sx, sy, b.vx, b.vy, 1.8);
             let inv = 1.0 / neighbours as f32;
             steer_toward(&mut ax, &mut ay, avx * inv, avy * inv, b.vx, b.vy, 1.2);
-            steer_toward(&mut ax, &mut ay, apx * inv - b.x, apy * inv - b.y, b.vx, b.vy, 2.2);
+            steer_toward(
+                &mut ax,
+                &mut ay,
+                apx * inv - b.x,
+                apy * inv - b.y,
+                b.vx,
+                b.vy,
+                2.2,
+            );
         }
         if let Some(rng) = rng_opt.as_deref_mut() {
             ax += ((rng.below(1000) as f32) / 1000.0 - 0.5) * 3.0;
@@ -751,10 +796,18 @@ fn boids_step_once(h: f32) {
         }
         // soft boundary steering (quadratic ramp within 12 units)
         let m = 12.0f32;
-        if b.x < m { ax += 30.0 * (1.0 - b.x / m).powi(2); }
-        if b.x > 100.0 - m { ax -= 30.0 * (1.0 - (100.0 - b.x) / m).powi(2); }
-        if b.y < m { ay += 30.0 * (1.0 - b.y / m).powi(2); }
-        if b.y > 100.0 - m { ay -= 30.0 * (1.0 - (100.0 - b.y) / m).powi(2); }
+        if b.x < m {
+            ax += 30.0 * (1.0 - b.x / m).powi(2);
+        }
+        if b.x > 100.0 - m {
+            ax -= 30.0 * (1.0 - (100.0 - b.x) / m).powi(2);
+        }
+        if b.y < m {
+            ay += 30.0 * (1.0 - b.y / m).powi(2);
+        }
+        if b.y > 100.0 - m {
+            ay -= 30.0 * (1.0 - (100.0 - b.y) / m).powi(2);
+        }
         // pointer attractor with tangential swirl
         if mouse.2 > 0.0 {
             let dx = mouse.0 - b.x;
@@ -770,9 +823,11 @@ fn boids_step_once(h: f32) {
         let mut nvy = b.vy + ay * h;
         let sp = (nvx * nvx + nvy * nvy).sqrt();
         if sp < 8.0 && sp > 0.001 {
-            nvx *= 8.0 / sp; nvy *= 8.0 / sp;
+            nvx *= 8.0 / sp;
+            nvy *= 8.0 / sp;
         } else if sp >= 20.0 {
-            nvx *= 20.0 / sp; nvy *= 20.0 / sp;
+            nvx *= 20.0 / sp;
+            nvy *= 20.0 / sp;
         }
         next_v.push((nvx, nvy));
     }
@@ -819,8 +874,14 @@ pub fn b64_encode_into(src: &[u8], dst: &mut [u8]) -> usize {
             if chunk.len() > 2 { n & 63 } else { 64 },
         ];
         for v in idx {
-            if written >= dst.len() { return written; }
-            dst[written] = if v == 64 { b'=' } else { B64_ALPHABET[v as usize] };
+            if written >= dst.len() {
+                return written;
+            }
+            dst[written] = if v == 64 {
+                b'='
+            } else {
+                B64_ALPHABET[v as usize]
+            };
             written += 1;
         }
     }
@@ -860,7 +921,9 @@ pub fn b64_decode_into(src: &[u8], dst: &mut [u8]) -> Result<usize, usize> {
                 }
             }
         }
-        if pad > 2 { return Err(base + 4 - pad); }
+        if pad > 2 {
+            return Err(base + 4 - pad);
+        }
         let n = (vals[0] << 18) | (vals[1] << 12) | (vals[2] << 6) | vals[3];
         let bytes = [
             ((n >> 16) & 255) as u8,
@@ -876,7 +939,9 @@ pub fn b64_decode_into(src: &[u8], dst: &mut [u8]) -> Result<usize, usize> {
             _ => return Err(base),
         };
         for &b in &bytes[..emit] {
-            if written >= dst.len() { return Ok(written); }
+            if written >= dst.len() {
+                return Ok(written);
+            }
             dst[written] = b;
             written += 1;
         }
@@ -887,7 +952,9 @@ pub fn b64_decode_into(src: &[u8], dst: &mut [u8]) -> Result<usize, usize> {
 #[no_mangle]
 pub extern "C" fn b64_error_pos() -> u32 {
     #[allow(static_mut_refs)]
-    unsafe { B64_ERR as u32 }
+    unsafe {
+        B64_ERR as u32
+    }
 }
 
 #[no_mangle]
@@ -915,7 +982,9 @@ pub extern "C" fn b64_decode(text_len: u32) -> i32 {
         Ok(n) => n as i32,
         Err(p) => {
             #[allow(static_mut_refs)]
-            unsafe { B64_ERR = p; }
+            unsafe {
+                B64_ERR = p;
+            }
             -1
         }
     }
@@ -982,24 +1051,38 @@ impl<'a> JParser<'a> {
     }
     fn number(&mut self, out: &mut String) -> JResult<()> {
         let start = self.i;
-        if self.peek() == Some(b'-') { self.i += 1; }
+        if self.peek() == Some(b'-') {
+            self.i += 1;
+        }
         match self.peek() {
             Some(b'0') => self.i += 1,
             Some(b'1'..=b'9') => {
-                while matches!(self.peek(), Some(b'0'..=b'9')) { self.i += 1; }
+                while matches!(self.peek(), Some(b'0'..=b'9')) {
+                    self.i += 1;
+                }
             }
             _ => return Err((self.i, "bad number".into())),
         }
         if self.peek() == Some(b'.') {
             self.i += 1;
-            if !matches!(self.peek(), Some(b'0'..=b'9')) { return Err((self.i, "bad fraction".into())); }
-            while matches!(self.peek(), Some(b'0'..=b'9')) { self.i += 1; }
+            if !matches!(self.peek(), Some(b'0'..=b'9')) {
+                return Err((self.i, "bad fraction".into()));
+            }
+            while matches!(self.peek(), Some(b'0'..=b'9')) {
+                self.i += 1;
+            }
         }
         if matches!(self.peek(), Some(b'e') | Some(b'E')) {
             self.i += 1;
-            if matches!(self.peek(), Some(b'+') | Some(b'-')) { self.i += 1; }
-            if !matches!(self.peek(), Some(b'0'..=b'9')) { return Err((self.i, "bad exponent".into())); }
-            while matches!(self.peek(), Some(b'0'..=b'9')) { self.i += 1; }
+            if matches!(self.peek(), Some(b'+') | Some(b'-')) {
+                self.i += 1;
+            }
+            if !matches!(self.peek(), Some(b'0'..=b'9')) {
+                return Err((self.i, "bad exponent".into()));
+            }
+            while matches!(self.peek(), Some(b'0'..=b'9')) {
+                self.i += 1;
+            }
         }
         out.push_str(std::str::from_utf8(&self.b[start..self.i]).unwrap_or(""));
         Ok(())
@@ -1020,7 +1103,9 @@ impl<'a> JParser<'a> {
         }
     }
     fn value(&mut self, out: &mut String, pretty: bool, depth: usize) -> JResult<()> {
-        if depth > 200 { return Err((self.i, "nesting too deep".into())); }
+        if depth > 200 {
+            return Err((self.i, "nesting too deep".into()));
+        }
         self.ws();
         match self.peek() {
             Some(b'{') => {
@@ -1038,11 +1123,16 @@ impl<'a> JParser<'a> {
                     self.ws();
                     self.expect(b':')?;
                     out.push(':');
-                    if pretty { out.push(' '); }
+                    if pretty {
+                        out.push(' ');
+                    }
                     self.value(out, pretty, depth + 1)?;
                     self.ws();
                     match self.peek() {
-                        Some(b',') => { self.i += 1; out.push(','); }
+                        Some(b',') => {
+                            self.i += 1;
+                            out.push(',');
+                        }
                         Some(b'}') => {
                             self.i += 1;
                             self.indent(out, pretty, depth);
@@ -1068,7 +1158,10 @@ impl<'a> JParser<'a> {
                     self.value(out, pretty, depth + 1)?;
                     self.ws();
                     match self.peek() {
-                        Some(b',') => { self.i += 1; out.push(','); }
+                        Some(b',') => {
+                            self.i += 1;
+                            out.push(',');
+                        }
                         Some(b']') => {
                             self.i += 1;
                             self.indent(out, pretty, depth);
@@ -1091,7 +1184,10 @@ impl<'a> JParser<'a> {
 }
 
 pub fn json_transform(text: &str, pretty: bool) -> Result<String, (usize, String)> {
-    let mut p = JParser { b: text.as_bytes(), i: 0 };
+    let mut p = JParser {
+        b: text.as_bytes(),
+        i: 0,
+    };
     let mut out = String::new();
     p.value(&mut out, pretty, 0)?;
     p.ws();
@@ -1163,9 +1259,16 @@ pub fn csv_to_json(text: &str) -> Result<String, String> {
     let mut objects: Vec<String> = Vec::new();
     for (ri, r) in rows.iter().enumerate().skip(1) {
         if r.len() != headers.len() {
-            return Err(format!("record {} has {} fields, expected {}", ri + 1, r.len(), headers.len()));
+            return Err(format!(
+                "record {} has {} fields, expected {}",
+                ri + 1,
+                r.len(),
+                headers.len()
+            ));
         }
-        let entries: Vec<String> = headers.iter().zip(r.iter())
+        let entries: Vec<String> = headers
+            .iter()
+            .zip(r.iter())
             .map(|(h, v)| format!("\"{}\": \"{}\"", escape(h), escape(v)))
             .collect();
         objects.push(format!("  {{\n    {}\n  }}", entries.join(",\n    ")));
@@ -1181,7 +1284,11 @@ fn publish_tool_result(ok: bool, output: &str, error: &str, pos: usize) -> u32 {
     let payload = if ok {
         format!("{{\"ok\":true,\"output\":\"{}\"}}", escape(output))
     } else {
-        format!("{{\"ok\":false,\"error\":\"{}\",\"pos\":{}}}", escape(error), pos)
+        format!(
+            "{{\"ok\":false,\"error\":\"{}\",\"pos\":{}}}",
+            escape(error),
+            pos
+        )
     };
     publish(&payload);
     payload.len().min(16384) as u32
@@ -1235,7 +1342,12 @@ static mut PLAYER: (f32, f32, f32) = (2.5, 7.5, 0.0); // x, y, angle
 
 fn maze_blocked(x: f32, y: f32) -> bool {
     let r = 0.2f32;
-    for (cx, cy) in [(x - r, y - r), (x + r, y - r), (x - r, y + r), (x + r, y + r)] {
+    for (cx, cy) in [
+        (x - r, y - r),
+        (x + r, y - r),
+        (x - r, y + r),
+        (x + r, y + r),
+    ] {
         if cx < 0.0 || cy < 0.0 || cx >= 16.0 || cy >= 16.0 {
             return true;
         }
@@ -1288,10 +1400,26 @@ fn maze_render_into(buf: &mut [u8]) {
         let rdy = diry + planey * cam;
         let mut mapx = px as i32;
         let mut mapy = py as i32;
-        let ddx = if rdx.abs() < 1e-6 { 1e30 } else { (1.0 / rdx).abs() };
-        let ddy = if rdy.abs() < 1e-6 { 1e30 } else { (1.0 / rdy).abs() };
-        let (stepx, sdx) = if rdx < 0.0 { (-1i32, (px - mapx as f32) * ddx) } else { (1i32, (mapx as f32 + 1.0 - px) * ddx) };
-        let (stepy, sdy) = if rdy < 0.0 { (-1i32, (py - mapy as f32) * ddy) } else { (1i32, (mapy as f32 + 1.0 - py) * ddy) };
+        let ddx = if rdx.abs() < 1e-6 {
+            1e30
+        } else {
+            (1.0 / rdx).abs()
+        };
+        let ddy = if rdy.abs() < 1e-6 {
+            1e30
+        } else {
+            (1.0 / rdy).abs()
+        };
+        let (stepx, sdx) = if rdx < 0.0 {
+            (-1i32, (px - mapx as f32) * ddx)
+        } else {
+            (1i32, (mapx as f32 + 1.0 - px) * ddx)
+        };
+        let (stepy, sdy) = if rdy < 0.0 {
+            (-1i32, (py - mapy as f32) * ddy)
+        } else {
+            (1i32, (mapy as f32 + 1.0 - py) * ddy)
+        };
         let (mut sdx, mut sdy) = (sdx, sdy);
         let mut side = 0i32;
         for _ in 0..64 {
@@ -1304,25 +1432,41 @@ fn maze_render_into(buf: &mut [u8]) {
                 mapy += stepy;
                 side = 1;
             }
-            if mapx < 0 || mapy < 0 || mapx >= 16 || mapy >= 16 { break; }
-            if MAP_STR[mapy as usize].as_bytes()[mapx as usize] == b'#' { break; }
+            if mapx < 0 || mapy < 0 || mapx >= 16 || mapy >= 16 {
+                break;
+            }
+            if MAP_STR[mapy as usize].as_bytes()[mapx as usize] == b'#' {
+                break;
+            }
         }
         let perp = if side == 0 {
             (sdx - ddx).max(0.0001)
         } else {
             (sdy - ddy).max(0.0001)
         };
-        let wallx = if side == 0 { py + perp * rdy } else { px + perp * rdx };
+        let wallx = if side == 0 {
+            py + perp * rdy
+        } else {
+            px + perp * rdx
+        };
         let frac = wallx - wallx.floor();
         let line = (MH as f32 / perp).min(MH as f32 * 2.0);
         let top = (((MH as f32 - line) / 2.0).max(0.0)) as i32;
         let bottom = (((MH as f32 + line) / 2.0).min(MH as f32)) as i32;
         let checker = if (mapx + mapy) & 1 == 0 { 1.0 } else { 0.82 };
-        let stripe = if (frac * 8.0) as i32 % 2 == 0 { 1.0 } else { 0.86 };
+        let stripe = if (frac * 8.0) as i32 % 2 == 0 {
+            1.0
+        } else {
+            0.86
+        };
         let fog = 1.0 / (1.0 + perp * 0.07);
         let side_f = if side == 1 { 0.76 } else { 1.0 };
         let shade = (checker * stripe * fog * side_f).min(1.0);
-        let (br, bg, bb) = if side == 0 { (216.0f32, 84.0f32, 20.0f32) } else { (146.0f32, 46.0f32, 10.0f32) };
+        let (br, bg, bb) = if side == 0 {
+            (216.0f32, 84.0f32, 20.0f32)
+        } else {
+            (146.0f32, 46.0f32, 10.0f32)
+        };
         let (r, g, b) = ((br * shade) as u8, (bg * shade) as u8, (bb * shade) as u8);
         for y in top..bottom {
             let i = (y as usize * MW + x) * 4;
@@ -1338,13 +1482,20 @@ fn maze_render_into(buf: &mut [u8]) {
 pub extern "C" fn maze_new() -> u32 {
     for (row, line) in MAP_STR.iter().enumerate() {
         if let Some(col) = line.find('S') {
-            unsafe { PLAYER = (col as f32 + 0.5, row as f32 + 0.5, 0.0); }
+            unsafe {
+                PLAYER = (col as f32 + 0.5, row as f32 + 0.5, 0.0);
+            }
             break;
         }
     }
     maze_publish_state();
     let map_joined = MAP_STR.join("/");
-    publish(&format!("{{\"map\":\"{}\",\"px\":{:.2},\"py\":{:.2},\"a\":0.0}}", map_joined, unsafe { PLAYER }.0, unsafe { PLAYER }.1));
+    publish(&format!(
+        "{{\"map\":\"{}\",\"px\":{:.2},\"py\":{:.2},\"a\":0.0}}",
+        map_joined,
+        unsafe { PLAYER }.0,
+        unsafe { PLAYER }.1
+    ));
     0
 }
 
@@ -1353,17 +1504,31 @@ pub extern "C" fn maze_step(dt_ms: f32, keys: u32, mouse_dx: f32) -> u32 {
     let dt = (dt_ms / 1000.0).clamp(0.0, 0.033);
     unsafe {
         let (mut px, mut py, mut ang) = PLAYER;
-        if keys & 4 != 0 { ang -= 2.5 * dt; }
-        if keys & 8 != 0 { ang += 2.5 * dt; }
+        if keys & 4 != 0 {
+            ang -= 2.5 * dt;
+        }
+        if keys & 8 != 0 {
+            ang += 2.5 * dt;
+        }
         ang += mouse_dx * 0.0028;
         let speed = 3.2 * dt;
         let (dx, dy) = (ang.cos(), ang.sin());
         let mut mx = 0.0f32;
         let mut my = 0.0f32;
-        if keys & 1 != 0 { mx += dx * speed; my += dy * speed; }
-        if keys & 2 != 0 { mx -= dx * speed; my -= dy * speed; }
-        if !maze_blocked(px + mx, py) { px += mx; }
-        if !maze_blocked(px, py + my) { py += my; }
+        if keys & 1 != 0 {
+            mx += dx * speed;
+            my += dy * speed;
+        }
+        if keys & 2 != 0 {
+            mx -= dx * speed;
+            my -= dy * speed;
+        }
+        if !maze_blocked(px + mx, py) {
+            px += mx;
+        }
+        if !maze_blocked(px, py + my) {
+            py += my;
+        }
         PLAYER = (px, py, ang);
     }
     // render into IMG_BUF
@@ -1439,7 +1604,9 @@ pub extern "C" fn mandel_reset() -> u32 {
 #[no_mangle]
 pub extern "C" fn mandel_span() -> f64 {
     #[allow(static_mut_refs)]
-    unsafe { VIEW_SPAN }
+    unsafe {
+        VIEW_SPAN
+    }
 }
 
 #[no_mangle]
@@ -1488,6 +1655,147 @@ pub extern "C" fn mandel_zoom_at(px: f64, py: f64, w: f64, h: f64, factor: f64) 
         VIEW_SPAN = ns;
     }
     0
+}
+
+// ---------------------------------------------------------------------------
+// N-body gravity sandbox — pairwise Newtonian gravity (softened), Jacobi
+// velocity update. World is 100 x 69.23 units (matches the 520x360 canvas
+// at a uniform 5.2 px/unit, so orbits stay circular on screen).
+// ---------------------------------------------------------------------------
+const NB_W: f32 = 100.0;
+const NB_H: f32 = 69.23;
+const NB_G: f32 = 6.0;
+
+#[derive(Clone, Copy)]
+struct Body {
+    x: f32,
+    y: f32,
+    vx: f32,
+    vy: f32,
+    m: f32,
+}
+static mut NB_BODIES: Vec<Body> = Vec::new();
+
+fn publish_nbody() -> u32 {
+    #[allow(static_mut_refs)]
+    let json = unsafe {
+        let cells: Vec<String> = NB_BODIES
+            .iter()
+            .map(|b| format!("[{:.1},{:.1},{:.1}]", b.x, b.y, b.m))
+            .collect();
+        format!(
+            "{{\"bodies\":[{}],\"count\":{}}}",
+            cells.join(","),
+            NB_BODIES.len()
+        )
+    };
+    publish(&json);
+    json.len().min(16384) as u32
+}
+
+#[no_mangle]
+pub extern "C" fn nbody_new(seed_lo: u32, seed_hi: u32, count: u32) -> u32 {
+    let mut rng = Rng::new((seed_lo as u64) | ((seed_hi as u64) << 32));
+    let n = count.clamp(20, 380) as usize;
+    let mut bodies: Vec<Body> = Vec::with_capacity(n + 1);
+    // Central sun.
+    bodies.push(Body {
+        x: 50.0,
+        y: NB_H / 2.0,
+        vx: 0.0,
+        vy: 0.0,
+        m: 800.0,
+    });
+    for _ in 0..n {
+        let ang = (rng.below(6283) as f32) / 1000.0;
+        let rad = 10.0 + rng.below(3200) as f32 / 100.0; // 10..42
+        let x = 50.0 + ang.cos() * rad;
+        let y = NB_H / 2.0 + ang.sin() * rad * 0.72;
+        let speed = (NB_G * 800.0 / rad).sqrt();
+        let dir_sign = if rng.below(10) < 8 { 1.0 } else { -1.0 };
+        // tangential velocity (counter-clockwise in screen coords)
+        let (tx, ty) = (-ang.sin() * dir_sign, ang.cos() * dir_sign);
+        bodies.push(Body {
+            x,
+            y,
+            vx: tx * speed * (0.92 + rng.below(16) as f32 / 100.0),
+            vy: ty * speed * (0.92 + rng.below(16) as f32 / 100.0),
+            m: 1.0 + rng.below(3) as f32,
+        });
+    }
+    #[allow(static_mut_refs)]
+    unsafe {
+        NB_BODIES = bodies;
+    }
+    publish_nbody()
+}
+
+#[no_mangle]
+pub extern "C" fn nbody_spawn(x: f32, y: f32, vx: f32, vy: f32) -> u32 {
+    #[allow(static_mut_refs)]
+    unsafe {
+        if NB_BODIES.len() < 400 {
+            NB_BODIES.push(Body {
+                x,
+                y,
+                vx,
+                vy,
+                m: 1.5,
+            });
+        }
+    }
+    publish_nbody()
+}
+
+#[no_mangle]
+pub extern "C" fn nbody_step(dt_ms: f32) -> u32 {
+    let dt = (dt_ms / 1000.0).clamp(0.0, 0.05);
+    if dt <= 0.0 {
+        return publish_nbody();
+    }
+    #[allow(static_mut_refs)]
+    let snapshot = unsafe { NB_BODIES.clone() };
+    let n = snapshot.len();
+    let mut acc = vec![(0.0f32, 0.0f32); n];
+    for i in 0..n {
+        for j in (i + 1)..n {
+            let a = snapshot[i];
+            let b = snapshot[j];
+            let dx = b.x - a.x;
+            let dy = b.y - a.y;
+            let d2 = dx * dx + dy * dy + 2.25; // softening
+            let inv = 1.0 / (d2 * d2.sqrt());
+            let fa = NB_G * b.m * inv;
+            let fb = NB_G * a.m * inv;
+            acc[i].0 += dx * fa;
+            acc[i].1 += dy * fa;
+            acc[j].0 -= dx * fb;
+            acc[j].1 -= dy * fb;
+        }
+    }
+    #[allow(static_mut_refs)]
+    unsafe {
+        for (idx, body) in NB_BODIES.iter_mut().enumerate() {
+            body.vx += acc[idx].0 * dt;
+            body.vy += acc[idx].1 * dt;
+            body.x += body.vx * dt;
+            body.y += body.vy * dt;
+            // soft containment: gentle pull back if a body escapes far away
+            if body.x < -20.0 {
+                body.vx += dt * 2.0;
+            }
+            if body.x > NB_W + 20.0 {
+                body.vx -= dt * 2.0;
+            }
+            if body.y < -20.0 {
+                body.vy += dt * 2.0;
+            }
+            if body.y > NB_H + 20.0 {
+                body.vy -= dt * 2.0;
+            }
+        }
+    }
+    publish_nbody()
 }
 
 fn escape(s: &str) -> String {
@@ -1544,7 +1852,10 @@ mod tests {
             assert_eq!(flock.len(), 120);
             for b in flock.iter() {
                 assert!(b.x.is_finite() && b.y.is_finite());
-                assert!(b.x > -10.0 && b.x < 110.0 && b.y > -10.0 && b.y < 110.0, "escaped: {b:?}");
+                assert!(
+                    b.x > -10.0 && b.x < 110.0 && b.y > -10.0 && b.y < 110.0,
+                    "escaped: {b:?}"
+                );
             }
         }
     }
@@ -1575,8 +1886,14 @@ mod tests {
 
     #[test]
     fn json_pretty_minify_and_errors() {
-        assert_eq!(json_transform("{\"a\":1}", true).unwrap(), "{\n  \"a\": 1\n}");
-        assert_eq!(json_transform("{ \"a\" : [1, 2] }", false).unwrap(), "{\"a\":[1,2]}");
+        assert_eq!(
+            json_transform("{\"a\":1}", true).unwrap(),
+            "{\n  \"a\": 1\n}"
+        );
+        assert_eq!(
+            json_transform("{ \"a\" : [1, 2] }", false).unwrap(),
+            "{\"a\":[1,2]}"
+        );
         assert!(json_transform("{\"a\":}", true).is_err());
         assert!(json_transform("[1,]", true).is_err());
         assert!(json_transform("{\"a\":1} x", true).is_err());
@@ -1622,6 +1939,24 @@ mod tests {
         assert!((mandel_span() - s0 * 0.5).abs() < 1e-9);
         let sum = mandel_render(64, 48, 120);
         assert_ne!(sum, 0);
+    }
+
+    #[test]
+    fn nbody_new_step_spawn() {
+        nbody_new(42, 0, 120);
+        assert_eq!(unsafe { NB_BODIES.len() }, 121); // sun + 120 planets
+        let before = unsafe { NB_BODIES[1] };
+        for _ in 0..20 {
+            nbody_step(50.0);
+        }
+        let after = unsafe { NB_BODIES[1] };
+        assert!(
+            before.x != after.x || before.y != after.y,
+            "planet should move"
+        );
+        assert!(unsafe { NB_BODIES.iter().all(|b| b.x.is_finite() && b.y.is_finite()) });
+        nbody_spawn(50.0, 30.0, 1.0, 0.0);
+        assert_eq!(unsafe { NB_BODIES.len() }, 122);
     }
 
     #[test]
