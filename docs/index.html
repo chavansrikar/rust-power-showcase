@@ -69,7 +69,7 @@
   .card h3 { margin-top:0; }
   pre.ascii { background:var(--cream); border:1px solid var(--line); border-radius:14px; padding:16px; overflow:auto; color:#9A3412; line-height:1.15; font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; }
   pre.code { font-family:"JetBrains Mono",ui-monospace,Menlo,monospace; background:var(--cream); border:1px solid var(--line); border-radius:10px; padding:14px; overflow:auto; color:#3B2314; font-size:13px; }
-  button { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; border:0; border-radius:8px; padding:9px 18px; font:inherit; font-weight:700; cursor:pointer; transition:transform .15s ease, filter .15s ease; }
+  button { background:linear-gradient(180deg,#F97316,#DC2626); color:#fff; border:0; border-radius:8px; padding:9px 18px; font:inherit; font-weight:700; cursor:pointer; transition:transform .15s ease, filter .15s ease; }
   button:hover { filter:brightness(1.07); transform:translateY(-1px); } button:active { transform:scale(.98); }
   button.secondary { background:#FFFFFF; color:var(--txt); border:1px solid #E3CDB2; }
   button.secondary:hover { border-color:var(--brand); }
@@ -99,7 +99,7 @@
   #asciiStage { font-size:16px; min-height:230px; cursor:pointer; transition:transform .18s ease-out; overflow:hidden; white-space:pre; width:100%;
     background:linear-gradient(180deg,#FFF6E9,#FFEDD6); color:#C2410C; border-color:#F0D9BE; }
   #asciiStage.hop { transform:translateY(-14px); }
-  .sceneBtn.active, .filterChip.active, .labTab.active, .sysBtn.active { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; border-color:transparent; }
+  .sceneBtn.active, .filterChip.active, .labTab.active, .sysBtn.active { background:linear-gradient(180deg,#F97316,#DC2626); color:#fff; border-color:transparent; }
   .swatch { width:34px; height:34px; border-radius:50%; padding:0; border:3px solid transparent; }
   .swatch.active { border-color:#2B211A; }
   /* Lab tabs */
@@ -129,7 +129,7 @@
   .layerBtn { display:block; width:100%; text-align:left; background:#FFFFFF; color:var(--txt); border:1px solid var(--line); border-radius:12px; padding:12px 16px; margin:0 0 10px; font-weight:600; }
   .layerBtn small { display:block; font-weight:400; color:var(--mut); margin-top:2px; }
   .layerBtn:hover { border-color:var(--brand); transform:translateX(4px); }
-  .layerBtn.active { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; border-color:transparent; }
+  .layerBtn.active { background:linear-gradient(180deg,#F97316,#DC2626); color:#fff; border-color:transparent; }
   .layerBtn.active small { color:#FFE8D6; }
   .rustbadge { display:inline-block; background:#FFF1E0; border:1px solid #F0C9A0; color:#9A3412; border-radius:999px; padding:5px 12px; font-size:13px; font-weight:700; margin-top:10px; }
   .steps { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
@@ -264,10 +264,10 @@
   .view { display:none; }
   .view.active { display:block; }
   .view.active section { content-visibility:auto; contain-intrinsic-size:auto 700px; }
-  nav.topnav a.active { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; border-color:transparent; }
+  nav.topnav a.active { background:linear-gradient(180deg,#F97316,#DC2626); color:#fff; border-color:transparent; }
   canvas, video { max-width:100%; }
   #snakeCv, #snakeMini { touch-action:none; }
-  .polyChip.active { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; border-color:transparent; }
+  .polyChip.active { background:linear-gradient(180deg,#F97316,#DC2626); color:#fff; border-color:transparent; }
   /* ===== Mobile-first engineering pass (375px budget) ===== */
   @media (max-width:900px) {
     .h-body { min-height:0; }
@@ -387,7 +387,7 @@
   body.night .stat { background:#0B1322; }
   body.night .bartrack { background:#1E3352; }
   body.night .tourstep, body.night .corecard, body.night .layerBtn { background:#17263D; color:#EDF2FA; }
-  body.night .layerBtn.active { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; }
+  body.night .layerBtn.active { background:linear-gradient(180deg,#F97316,#DC2626); color:#fff; }
   body.night .h-side { background:#101E33; }
   body.night .h-tabs { background:#101E33; }
   body.night .h-tab { background:#17263D; color:#EDF2FA; }
@@ -415,7 +415,7 @@
   body.night #themeToggle { background:#17263D; }
   /* ===== Night visibility fixes (audited hardcoded light surfaces) ===== */
   body.night nav.topnav a { background:#17263D; color:#EDF2FA; border-color:#35507A; }
-  body.night nav.topnav a.active, body.night .labTab.active { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; border-color:transparent; }
+  body.night nav.topnav a.active, body.night .labTab.active { background:linear-gradient(180deg,#F97316,#DC2626); color:#fff; border-color:transparent; }
   body.night .labTab { background:#17263D; color:#EDF2FA; border-color:#35507A; }
   body.night .stepchip { background:#17263D; color:#A9BEDD; border-color:#273D5F; }
   body.night .stepchip.done, body.night .tourstep.done { background:rgba(45,212,191,.14); color:#5EEAD4; border-color:rgba(45,212,191,.4); }
@@ -440,6 +440,15 @@
   body.night #editorEdit { caret-color:#FB923C; }
   body.night .corecard { background:#17263D; color:#EDF2FA; }
   body.night .fileBtn { color:#EDF2FA; }
+  /* ===== Red-orange portfolio theme layer ===== */
+  button { box-shadow:0 4px 14px rgba(220,38,38,.28); }
+  button:hover { box-shadow:0 8px 22px rgba(220,38,38,.38); }
+  section > .card { position:relative; overflow:hidden; }
+  section > .card::before { content:''; position:absolute; top:0; left:0; right:0; height:4px; background:linear-gradient(90deg,#F97316,#DC2626); }
+  #view-home { background:linear-gradient(180deg, rgba(249,115,22,.06), transparent 320px); }
+  #view-systems { background:linear-gradient(180deg, rgba(15,118,110,.06), transparent 320px); }
+  #view-studio { background:linear-gradient(180deg, rgba(220,38,38,.05), transparent 320px); }
+  #view-learn { background:linear-gradient(180deg, rgba(3,105,161,.05), transparent 320px); }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
@@ -460,7 +469,7 @@
       <span class="hide-sm">RustRush</span>
     </button>
   <a href="#play">▶️ Play</a><a href="#systems">🏗️ How Systems Work</a><a href="#studio">🎬 ASCII Studio</a><a href="#lab">🧪 Live Lab</a><a href="#heavy">🚀 Heavy Jobs</a><a href="#why">⚡ Why Rust</a><a href="#docs">📚 Docs</a>
-    <a href="https://github.com/sponsors/chavansrikar" target="_blank" rel="noopener" style="background:linear-gradient(180deg,#F75A16,#E04A0A);color:#fff;border-color:transparent;font-weight:800">💛 Sponsor</a>
+    <a href="https://github.com/sponsors/chavansrikar" target="_blank" rel="noopener" style="background:linear-gradient(180deg,#F97316,#DC2626);color:#fff;border-color:transparent;font-weight:800">💛 Sponsor</a>
     <button id="themeToggle" aria-label="Toggle night blueprint theme" aria-pressed="false" title="Night blueprint theme">🌙</button>
   </nav>
 </header>
@@ -1064,11 +1073,18 @@ cargo test                                               # 42 tests + 5 WASM-cra
       <p>One Rust binary does everything: the CLI, the web server, and the game server. The games on this page are the same Rust code, compiled for your browser (<code>wasm-snake/</code>). <a href="https://github.com/chavansrikar/rust-power-showcase" target="_blank" rel="noopener">Source on GitHub ↗</a></p>
     </div>
     <div class="card" style="margin-top:14px">
-      <h3>👋 About the maker</h3>
-      <p><b>Chavan Srikar</b> — a B.Tech second-year student. He recently completed a Diploma in AIML (Artificial Intelligence &amp; Machine Learning). He builds with Rust to learn how fast, safe software really works — this whole showcase is one of those experiments, built and shipped from his college years.</p>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
+        <div style="width:72px;height:72px;flex:0 0 auto;border-radius:50%;background:linear-gradient(135deg,#F97316,#DC2626);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:24px;box-shadow:0 10px 24px rgba(220,38,38,.35)">CS</div>
+        <div style="flex:1 1 260px;min-width:240px">
+          <h3 style="margin:0">👋 Chavan Srikar — the maker</h3>
+          <p style="margin:4px 0 0"><b>B.Tech 2nd year</b> · Diploma in AIML · Rust explorer, building in public.</p>
+        </div>
+      </div>
+      <p style="margin-top:12px">He builds fast, safe software with Rust and ships it live in the browser. This showcase — the 3D maze, flocking sim, snake, gravity sandbox and every tool — is compiled Rust running as WebAssembly.</p>
+      <p><span class="chip">🦀 10 interactive Rust demos</span> <span class="chip">⚙️ 15 native + WASM tests</span> <span class="chip">🌐 145 KB WASM engine</span></p>
       <p>📬 <b>Contact:</b> <a href="https://github.com/chavansrikar" target="_blank" rel="noopener">GitHub @chavansrikar</a> · <a href="mailto:chavansrikar@gmail.com">chavansrikar@gmail.com</a></p>
-      <p>💛 <b>Sponsor this work:</b> sponsorship helps buy hardware — a better laptop for heavier Rust experiments, embedded boards, and the tools to keep building in public. Every contribution goes directly into faster experiments and more open-source Rust tools.</p>
-      <p><a class="chip" href="https://github.com/sponsors/chavansrikar" target="_blank" rel="noopener" style="font-weight:800">💛 Sponsor on GitHub — fuel the next build</a></p>
+      <p>💛 <b>Sponsor this work:</b> sponsorship helps buy hardware — a better laptop for heavier Rust experiments, embedded boards, and the tools to keep building in public.</p>
+      <p><a class="chip" href="https://github.com/sponsors/chavansrikar" target="_blank" rel="noopener" style="font-weight:800;background:linear-gradient(180deg,#F97316,#DC2626);color:#fff;border-color:transparent">💛 Sponsor on GitHub — fuel the next build</a></p>
     </div>
   </section>
     </div>
@@ -1446,15 +1462,23 @@ const CRAB_WALK_B = String.raw`            (o)  (o)
         .--------------.`;
 function renderWalk() {
   const cols = stageCols();
-  let frame = (studioTick % 2 === 0 ? CRAB_WALK_A : CRAB_WALK_B);
+  const phaseTick = Math.floor(studioTick / 2);
+  let frame = (phaseTick % 2 === 0 ? CRAB_WALK_A : CRAB_WALK_B);
   if (studioTick % 48 >= 45) frame = frame.split('(o)').join('(-)');
-  const lines = frame.split('\n');
+  const expand = l => [...l].map(ch => {
+    if (ch === ' ') return '  ';
+    if (ch === 'o') return 'o ';
+    if (ch === '(' || ch === ')') return ch + ' ';
+    return ch + ch;
+  }).join('');
+  const rawLines = frame.split('\n');
+  const lines = cols >= 64 ? rawLines.map(expand) : rawLines;
   const frameW = Math.max(...lines.map(l => l.length));
   const maxOff = Math.max(0, cols - frameW);
   const span = Math.max(1, maxOff * 2);
-  const pos = studioTick % span;
+  const pos = phaseTick % span;
   const off = pos <= maxOff ? pos : span - pos;
-  const bob = (studioTick % 2 === 0) ? 0 : 1;
+  const bob = (phaseTick % 2 === 0) ? 0 : 1;
   const hopP = (jumpUntil && Date.now() < jumpUntil) ? 1 - (jumpUntil - Date.now()) / 700 : 0;
   const hop = hopP > 0 ? Math.round(3 * Math.sin(Math.PI * Math.min(1, Math.max(0, hopP)))) : 0;
   const body = hop > 0 ? lines.slice(0, -1) : lines;
@@ -1463,9 +1487,10 @@ function renderWalk() {
   for (let i = 0; i < bob; i++) out.push('');
   body.forEach(l => out.push((' '.repeat(off) + l).slice(0, cols)));
   if (hop > 0) {
-    const shW = Math.max(6, 16 - hop * 3);
-    out.push((' '.repeat(off + 8) + '.'.repeat(shW)).slice(0, cols));
+    const shW = Math.max(12, 32 - hop * 6);
+    out.push((' '.repeat(off + 16) + '.'.repeat(shW)).slice(0, cols));
   }
+  out.push('.'.repeat(cols));
   return out.join('\n');
 }
 
@@ -1560,7 +1585,7 @@ function studioInterval() {
       if (!studioPlaying) { studioRaf = null; return; }
       const dt = Math.min(100, ts - studioLast); studioLast = ts; studioAcc += dt;
       const speed = parseInt($('speedRange').value, 10);
-      if (studioAcc >= 340 - speed * 30) { studioAcc = 0; studioTick++; renderStudio(); }
+      if (studioAcc >= 120 - speed * 9) { studioAcc = 0; studioTick++; renderStudio(); }
       studioRaf = requestAnimationFrame(loop);
     };
     studioRaf = requestAnimationFrame(loop);

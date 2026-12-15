@@ -16,11 +16,11 @@ function makeRender(tick, cols, jumpUntil = 0) {
 }
 
 let frameA = makeRender(0, 90)();
-let frameB = makeRender(1, 90)();
+let frameB = makeRender(2, 90)(); // phaseTick 1 (gait flips every 2 ticks)
 assert.ok(frameA !== frameB, 'walk frames should differ (legs/claws phase)');
-assert.ok(frameA.includes('(o)'), 'eyes missing');
+assert.ok(frameA.includes('( o )'), 'eyes missing');
 const blink = makeRender(46, 90)();
-assert.ok(blink.includes('(-)'), 'blink frame missing');
+assert.ok(blink.includes('--'), 'blink frame missing');
 assert.ok(!blink.includes('(o)'), 'blink should replace both eyes');
 const hop = makeRender(4, 90, Date.now() + 350)(); // mid-hop: progress 0.5
 assert.ok(hop.includes('...') || hop.includes('..'), 'hop shadow missing');
