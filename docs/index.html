@@ -609,7 +609,7 @@
         <button id="studioPlay" class="secondary">⏸️ Pause</button>
         <span class="muted" id="waveCount"></span>
       </div>
-      <pre class="ascii" id="asciiStage" style="font-size:16px" role="img" aria-label="Animated ASCII scene. Click to make Ferris jump."></pre>
+      <canvas id="asciiStage" width="960" height="300" style="width:100%;height:auto;display:block;border-radius:12px;cursor:pointer;background:linear-gradient(180deg,#FFF6E9,#FFEDD6);border:1px solid var(--line)" role="img" aria-label="Animated ASCII scene. Click to make Ferris jump."></canvas>
       <p class="muted">One smooth <code>requestAnimationFrame</code> clock renders every scene, sized to this stage — no overflow, ever. (The playable snake lives in the Live Lab; this studio is page animation you control.)</p>
     </div>
   </section>
@@ -1360,9 +1360,8 @@ let demoSnake = null, demoFood = [28, 4], demoDir = 0;
 let jumpUntil = 0;
 const DEMO_DIRS = [[1,0],[0,1],[-1,0],[0,-1]];
 function stageCols() {
-  const st = $('asciiStage');
-  const fs = parseFloat(getComputedStyle(st).fontSize) || 16;
-  const w = st.clientWidth || 900;
+  const fs = parseInt($('sizeRange').value, 10) || 16;
+  const w = $('asciiStage').clientWidth || 900;
   return Math.max(24, Math.min(120, Math.floor((w - 24) / (fs * 0.6))));
 }
 const CRAB_WALK_A = String.raw`            (o)  (o)
@@ -1421,7 +1420,7 @@ function renderBanner() {
   return off + BANNER.split('\n').join('\n' + off) + '\n' + off + under + '\n\n' + crab;
 }
 function renderWave() {
-  const fs = parseFloat(getComputedStyle($('asciiStage')).fontSize) || 16;
+  const fs = parseInt($('sizeRange').value, 10) || 16;
   const cols = stageCols();
   const rows = Math.max(8, Math.min(16, Math.floor(230 / (fs * 1.1))));
   const lines = [];
@@ -1461,11 +1460,41 @@ function renderDemoSnake() {
   demoSnake.forEach((s, i) => { grid[s[1]][s[0]] = i === 0 ? '@' : 'o'; });
   return grid.map(r => r.join('')).join('\n');
 }
+let studioColor = '#C2410C';
 function renderStudio() {
-  $('asciiStage').textContent =
-    studioScene === 'walk' ? renderWalk() :
+  const cv = $('asciiStage');
+  if (!cv) return;
+  const frame = studioScene === 'walk' ? renderWalk() :
     studioScene === 'banner' ? renderBanner() :
     studioScene === 'wave' ? renderWave() : renderDemoSnake();
+  const lines = frame.split('\n');
+  const fs = parseInt($('sizeRange').value, 10) || 16;
+  const lh = fs * 1.15;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cssW = cv.clientWidth || 900;
+  const cssH = Math.max(180, lines.length * lh + 16);
+  if (cv.width !== Math.round(cssW * dpr) || cv.height !== Math.round(cssH * dpr)) {
+    cv.width = Math.round(cssW * dpr);
+    cv.height = Math.round(cssH * dpr);
+    cv.style.height = cssH + 'px';
+  }
+  const x = cv.getContext('2d');
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const night = document.body.classList.contains('night');
+  const grad = x.createLinearGradient(0, 0, 0, cssH);
+  grad.addColorStop(0, night ? '#101E33' : '#FFF6E9');
+  grad.addColorStop(1, night ? '#0B1322' : '#FFEDD6');
+  x.fillStyle = grad;
+  x.fillRect(0, 0, cssW, cssH);
+  x.font = `${fs}px "JetBrains Mono", ui-monospace, monospace`;
+  x.fillStyle = studioColor;
+  x.textBaseline = 'top';
+  lines.forEach((line, row) => {
+    for (let c = 0; c < line.length; c++) {
+      const ch = line[c];
+      if (ch !== ' ') x.fillText(ch, 12 + c * fs * 0.6, 8 + row * lh);
+    }
+  });
 }
 let studioRaf = null, studioLast = 0, studioAcc = 0;
 function studioInterval() {
@@ -1488,10 +1517,11 @@ document.querySelectorAll('.sceneBtn').forEach(b => b.onclick = () => {
   studioScene = b.dataset.scene; studioTick = 0; renderStudio();
 });
 $('speedRange').oninput = e => { $('speedVal').textContent = e.target.value; };
-$('sizeRange').oninput = e => { $('sizeVal').textContent = e.target.value; $('asciiStage').style.fontSize = e.target.value + 'px'; renderStudio(); };
+$('sizeRange').oninput = e => { $('sizeVal').textContent = e.target.value; renderStudio(); };
 document.querySelectorAll('.swatch').forEach(b => b.onclick = () => {
   document.querySelectorAll('.swatch').forEach(x => x.classList.toggle('active', x === b));
-  $('asciiStage').style.color = b.dataset.color;
+  studioColor = b.dataset.color;
+  renderStudio();
 });
 $('studioPlay').onclick = () => {
   studioPlaying = !studioPlaying;
@@ -1519,6 +1549,7 @@ $('asciiStage').onclick = () => {
 };
 if (reduced) $('studioPlay').textContent = '▶️ Play';
 renderStudio(); studioInterval();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderStudio());
 
 /* ---------- Lab tabs ---------- */
 document.querySelectorAll('.labTab').forEach(b => b.onclick = () => {
