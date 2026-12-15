@@ -1457,6 +1457,7 @@ body.night .dash-ticker { background: rgba(255, 255, 255, .03); }
   .dash-tile::after { display: none; }
   .dash-spark path { stroke-dashoffset: 0; }
   .dash-ring .ring-fg { stroke-dashoffset: 0; }
+  .hero h1 .grad-text, .section-head .grad-text { background-image: linear-gradient(100deg, #C2410C 0%, #FF5A1F 45%, #C2410C 100%); }
   .dash-ticker-toggle { display: none; }
   .dash-ticker-viewport { -webkit-mask-image: none; mask-image: none; overflow: visible; padding: 6px 10px; }
   .dash-ticker-track { flex-wrap: wrap; white-space: normal; width: auto; }
@@ -1467,3 +1468,4 @@ html.rr-reduced .dash-ticker-track { animation: none !important; flex-wrap: wrap
 html.rr-reduced .dash-ticker-track > :nth-child(n+13),
 html.rr-reduced .dash-ticker-toggle { display: none; }
 html.rr-reduced .dash-ticker-viewport { -webkit-mask-image: none; mask-image: none; overflow: visible; padding: 6px 10px; }
+html.rr-reduced .hero h1 .grad-text, html.rr-reduced .section-head .grad-text { background-image: linear-gradient(100deg, #C2410C 0%, #FF5A1F 45%, #C2410C 100%); }
