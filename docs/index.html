@@ -7,9 +7,15 @@
 <style>
   :root {
     color-scheme: light;
-    --bg:#FFFBF5; --panel:#FFFFFF; --line:#EADBC8; --txt:#2B211A; --mut:#7A5C48;
+    --bg:#FFFBF3; --panel:#FFFFFF; --panel2:#FFFEF9; --line:#EADCCB; --line2:#D9C4A8; --txt:#271C14; --mut:#7D6A5C;
     --rust:#C2410C; --brand:#F74C00; --teal:#0F766E; --violet:#6D28D9; --sky:#0369A1; --green:#15803D;
-    --cream:#FFF3E6; --sand:#F7E8D2;
+    --cream:#FFF3E6; --sand:#F7E8D2; --shadow:0 1px 2px rgba(90,55,20,.05), 0 10px 28px rgba(90,55,20,.07);
+  }
+  body.night {
+    color-scheme: dark;
+    --bg:#0E1626; --panel:#17263D; --panel2:#1C2F4C; --line:#273D5F; --line2:#35507A; --txt:#EDF2FA; --mut:#A9BEDD;
+    --rust:#FB923C; --brand:#F97316; --teal:#2DD4BF; --violet:#C4B5FD; --sky:#7DD3FC; --green:#4ADE80;
+    --cream:#0A111F; --sand:#1E3352; --shadow:0 12px 32px rgba(2,6,16,.45);
   }
   * { box-sizing:border-box; }
   html { scroll-behavior:smooth; }
@@ -338,6 +344,54 @@
     .h-tabs { gap:6px; }
     .h-tab { padding:6px 8px; }
   }
+  /* ===== Theme v2: refined light + optional night blueprint ===== */
+  body { background-image:
+    radial-gradient(rgba(74,52,32,.09) 1px, transparent 1px),
+    radial-gradient(1100px 620px at 12% -6%, rgba(194,65,12,.14), transparent 60%),
+    radial-gradient(950px 540px at 92% 8%, rgba(15,118,110,.13), transparent 55%),
+    radial-gradient(800px 500px at 55% 110%, rgba(124,58,237,.10), transparent 60%);
+    background-size:22px 22px, auto, auto, auto; }
+  .card { box-shadow:var(--shadow); }
+  body.night { background:
+    radial-gradient(rgba(125,211,252,.055) 1px, transparent 1px) 0 0/28px 28px,
+    radial-gradient(1100px 620px at 12% -6%, rgba(56,130,246,.16), transparent 60%),
+    radial-gradient(950px 540px at 92% 8%, rgba(45,212,191,.10), transparent 55%),
+    #0E1626; }
+  body.night .card { background:linear-gradient(160deg,#17263D,#121E33); box-shadow:var(--shadow); }
+  body.night nav.topnav { background:rgba(14,22,38,.82); border-bottom-color:#273D5F; }
+  body.night header { background:rgba(14,22,38,.88); }
+  body.night input, body.night select, body.night textarea { background:#0B1322; border-color:#2A405F; color:#EDF2FA; }
+  body.night pre.code { background:#0A111F; color:#DCE7F5; border-color:#273D5F; }
+  body.night .chip, body.night .rustbadge { background:rgba(251,146,60,.14); color:#FDBA74; border-color:rgba(251,146,60,.35); }
+  body.night .stat { background:#0B1322; }
+  body.night .bartrack { background:#1E3352; }
+  body.night .tourstep, body.night .corecard, body.night .layerBtn { background:#17263D; color:#EDF2FA; }
+  body.night .layerBtn.active { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; }
+  body.night .h-side { background:#101E33; }
+  body.night .h-tabs { background:#101E33; }
+  body.night .h-tab { background:#17263D; color:#EDF2FA; }
+  body.night .editorScroll { background:#101E33; }
+  body.night #editorCode { color:#E6EDF7; }
+  body.night #editorEdit { color:#E6EDF7; }
+  body.night .gutter { background:#0B1322; color:#7E97BD; border-color:#273D5F; }
+  body.night .tk-k { color:#FCA5A5; } body.night .tk-s { color:#86EFAC; } body.night .tk-c { color:#8FA3BF; }
+  body.night .tk-n { color:#FBBF24; } body.night .tk-t { color:#C4B5FD; } body.night .tk-f { color:#7DD3FC; }
+  body.night .h-statusbar { background:#0B1322; color:#A9BEDD; }
+  body.night .livebadge { background:rgba(45,212,191,.12); border-color:rgba(45,212,191,.4); color:#5EEAD4; }
+  body.night .xphud { background:rgba(251,146,60,.12); border-color:rgba(251,146,60,.35); }
+  body.night .dropzone { background:#101E33; border-color:#35507A; color:#FDBA74; }
+  body.night .fileBtn.active { background:#273D5F; }
+  body.night .fileBtn:hover { background:#1E3352; }
+  body.night .pnode { background:#17263D; }
+  body.night .ptrack { background:#273D5F; }
+  body.night th, body.night td { border-bottom-color:#273D5F; }
+  body.night button.secondary { background:#17263D; color:#EDF2FA; border-color:#35507A; }
+  .logoBtn { display:inline-flex; align-items:center; gap:8px; background:none; border:0; padding:4px 6px; cursor:pointer; color:var(--txt); font-weight:800; font-size:15px; min-height:40px; flex:0 0 auto; }
+  .logoOrbit { display:inline-block; animation:spinSlow 14s linear infinite; }
+  @keyframes spinSlow { to { transform:rotate(360deg); } }
+  .logoMark { display:inline-block; will-change:transform; }
+  #themeToggle { width:38px; height:38px; min-height:38px; border-radius:50%; padding:0; background:#FFFFFF; border:1px solid var(--line); color:var(--txt); font-size:16px; flex:0 0 auto; }
+  body.night #themeToggle { background:#17263D; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
@@ -353,8 +407,13 @@
 <div id="topProgress" role="progressbar" aria-label="Page progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
 <header>
 <nav class="topnav" aria-label="Sections">
+    <button class="logoBtn" id="logoBtn" aria-label="RustRush home — click to spin the logo">
+      <span class="logoOrbit"><span class="logoMark" id="logoMark"><svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><g stroke="#E4571D" stroke-width="5" stroke-linecap="round"><line x1="24" y1="7" x2="24" y2="41"/><line x1="24" y1="7" x2="24" y2="41" transform="rotate(30 24 24)"/><line x1="24" y1="7" x2="24" y2="41" transform="rotate(60 24 24)"/><line x1="24" y1="7" x2="24" y2="41" transform="rotate(90 24 24)"/><line x1="24" y1="7" x2="24" y2="41" transform="rotate(120 24 24)"/><line x1="24" y1="7" x2="24" y2="41" transform="rotate(150 24 24)"/></g></svg></span></span>
+      <span class="hide-sm">RustRush</span>
+    </button>
   <a href="#play">▶️ Play</a><a href="#systems">🏗️ How Systems Work</a><a href="#studio">🎬 ASCII Studio</a><a href="#lab">🧪 Live Lab</a><a href="#heavy">🚀 Heavy Jobs</a><a href="#why">⚡ Why Rust</a><a href="#docs">📚 Docs</a>
-</nav>
+    <button id="themeToggle" aria-label="Toggle night blueprint theme" aria-pressed="false" title="Night blueprint theme">🌙</button>
+  </nav>
 </header>
 <main id="main" tabindex="-1">
   <span class="livebadge"><span class="dot">●</span> LIVE — Real Rust runs in your browser. Nothing is uploaded.</span>
@@ -376,7 +435,7 @@
 <div class="hero">
     <div>
       <h1>🦀 <span class="rust">Rust</span>, in simple words.</h1>
-      <p id="tagline" style="font-size:18px;color:var(--rust);font-weight:600;min-height:26px;margin:4px 0">…</p>
+      <p id="tagline" style="font-size:18px;color:var(--rust);font-weight:600;min-height:26px;margin:4px 0">Fast like C++. Safe by design. No garbage collector.</p>
       <p class="sub"><b>Simply put:</b> Rust builds fast, reliable software. Browsers, games, servers and operating systems use it for their hardest parts. Its trick: it proves your program's memory is safe <i>before</i> it runs. There is no garbage collector. So programs stay fast. And they rarely crash.</p>
       <p class="sub"><b>For programmers:</b> memory safety without a garbage collector. Safe concurrency. Speed close to C++.</p>
       <pre class="ascii" id="heroBanner" style="font-size:11px" aria-label="RUST in ASCII letters"></pre>
@@ -1005,13 +1064,7 @@ document.querySelectorAll('.copyCmd').forEach(b => b.onclick = () => copyText(b.
 document.querySelectorAll('.swCopy').forEach(b => b.onclick = () => copyText(b.dataset.hex, b.dataset.hex));
 
 /* ---------- taglines ---------- */
-const taglines = [
-  '“Fast like C++. Safe by design. No garbage collector.”',
-  '“The compiler catches mistakes before your program runs.”',
-  '“The flock beside this text is Rust, running in your browser.”'
-];
-let tagI = 0; $('tagline').textContent = taglines[0];
-if (!reduced) setInterval(() => { tagI = (tagI + 1) % taglines.length; $('tagline').textContent = taglines[tagI]; }, 3600);
+/* tagline is static by design — calm, no rotating text */
 
 /* ---------- Systems explorer: Cloud ---------- */
 const CLOUD = [
@@ -2920,6 +2973,30 @@ try {
   const tabBtn = tabParam && document.querySelector('[data-labtab="' + tabParam + '"]');
   if (tabBtn) { showView('lab', 'lab', false); tabBtn.click(); }
 } catch (_) {}
+
+/* ---------- logo spin + theme toggle (persisted) ---------- */
+let logoRot = 0;
+$('logoBtn').onclick = () => {
+  logoRot += 180;
+  if (window.anime && !reduced) anime({ targets: '#logoMark', rotate: logoRot, duration: 700, easing: 'easeOutBack(1.4)' });
+  showToast('🦀 Ferris says hi! Click the flock, run code, earn XP ✦');
+  awardXP(5, 'Ferris high-five', 'logo-first');
+};
+function applyTheme(night) {
+  document.body.classList.toggle('night', night);
+  const t = $('themeToggle');
+  if (t) { t.textContent = night ? '☀️' : '🌙'; t.setAttribute('aria-pressed', String(night)); }
+  if (window.renderStudio) renderStudio();
+}
+let startNight = window.matchMedia('(prefers-color-scheme: dark)').matches;
+try { const savedTheme = localStorage.getItem('rust-theme'); if (savedTheme) startNight = savedTheme === 'night'; } catch (_) {}
+applyTheme(startNight);
+$('themeToggle').onclick = () => {
+  const night = !document.body.classList.contains('night');
+  applyTheme(night);
+  try { localStorage.setItem('rust-theme', night ? 'night' : 'light'); } catch (_) {}
+  showToast(night ? '🌙 Night blueprint on' : '☀️ Paper light on');
+};
 
 /* ---------- boot ---------- */
 snakeNew().then(() => {
