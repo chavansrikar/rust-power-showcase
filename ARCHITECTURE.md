@@ -64,7 +64,8 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
   function), counters, capability filter (`[data-filter]` only), rust-ramp
   confetti.
 - Third-party ESM via import map: Three.js 0.187.0 (jsDelivr), Motion 15.0.3,
-  canvas-confetti 1.9.4; legacy anime.js 3.2.2 + PrismJS.
+  canvas-confetti 1.9.4; legacy anime.js 3.2.2 micro-interactions.
+- Home dashboard (`redesign.css` ~1282-1440, `motion-layer.js`): `.dash-strip` inside `.hero` (DOM order copy → dashboard → reactor on mobile), KPI tiles + ticker with pause button, `data-anim-idle`/`body[data-doc-hidden]` pause rules, reduced-motion static list. `#view-home` is pre-marked `.active` and a tiny pre-paint script sets `body[data-view]` + `html.rr-route-pending` on deep links so Home never flashes before deferred JS boots.
 
 Performance/thermal policy: ambient 3D runs at 24 fps on <700 px viewports and
 30 fps above; DPR capped at 1 (mobile) / 1.5 (desktop); MSAA only >=700 px;

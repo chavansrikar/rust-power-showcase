@@ -50,10 +50,11 @@
       el.dataset.counted = '1';
       const target = Number(el.dataset.count);
       if (!Number.isFinite(target)) return;
-      const start = performance.now();
+      /* Hold briefly so count-ups are visible after the strip's entrance. */
+      const start = performance.now() + 360;
       const duration = 1100;
       const tick = now => {
-        const p = Math.min(1, (now - start) / duration);
+        const p = Math.max(0, Math.min(1, (now - start) / duration));
         el.textContent = String(Math.round(target * easeOut(p)));
         if (p < 1) requestAnimationFrame(tick);
         else el.textContent = String(target);
@@ -73,16 +74,16 @@
     const revealTargets = $$('[data-reveal], .section-head, .learn-hero, .lesson-shell, .ownership-lab, .quiz-shell, .live-demo, .manifesto, .statband, .trust-card');
     revealTargets.forEach(el => {
       el.style.opacity = '0';
-      el.style.transform = 'translateY(18px)';
+      el.style.transform = 'translateY(24px)';
       el.style.willChange = 'transform, opacity';
     });
     Motion.inView(revealTargets, (el, entry) => {
-      if (!entry.isIntersecting) return;
+      if (!entry.isIntersecting || reduced) return;
       if (el.dataset.revealed === '1') return;
       el.dataset.revealed = '1';
-      Motion.animate(el, { opacity: [0, 1], transform: ['translateY(18px)', 'translateY(0px)'] }, {
-        duration: .62,
-        delay: Math.min(.12, (revealTargets.indexOf(el) % 5) * .035),
+      Motion.animate(el, { opacity: [0, 1], transform: ['translateY(24px)', 'translateY(0px)'] }, {
+        duration: .68,
+        delay: Math.min(.2, (revealTargets.indexOf(el) % 6) * .04),
         easing: [.22, 1, .36, 1]
       }).finished.then(() => { el.style.willChange = ''; });
     }, { amount: .12 });
@@ -140,6 +141,32 @@
     }
   });
 
+  /* ---------- ticker pause/play control (WCAG 2.2.2) ---------- */
+  const ticker = document.querySelector('.dash-ticker');
+  const tickerToggle = ticker && ticker.querySelector('.dash-ticker-toggle');
+  if (ticker && tickerToggle) {
+    tickerToggle.addEventListener('click', () => {
+      const paused = ticker.classList.toggle('is-paused');
+      tickerToggle.setAttribute('aria-pressed', String(paused));
+      tickerToggle.textContent = paused ? '▶' : '❚❚';
+      tickerToggle.setAttribute('aria-label', paused ? 'Play highlights ticker' : 'Pause highlights ticker');
+      tickerToggle.title = paused ? 'Play highlights' : 'Pause highlights';
+    });
+  }
+
+  /* ---------- dashboard ambient motion: pause when off-screen or tab hidden ---------- */
+  const dashStrip = document.querySelector('.dash-strip');
+  if (dashStrip) {
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(entries => {
+        entries.forEach(en => { dashStrip.dataset.animIdle = en.isIntersecting ? '0' : '1'; });
+      }, { rootMargin: '80px' }).observe(dashStrip);
+    }
+    const syncHidden = () => { document.body.dataset.docHidden = document.hidden ? '1' : '0'; };
+    document.addEventListener('visibilitychange', syncHidden);
+    syncHidden();
+  }
+
   /* ---------- XP celebration (level-up confetti; ordinary XP stays quiet) ---------- */
   window.addEventListener('rustrush:xp', e => {
     const d = e.detail || {};
@@ -164,6 +191,7 @@
       $$('[data-reveal], .section-head, .learn-hero, .lesson-shell, .ownership-lab, .quiz-shell, .live-demo, .manifesto, .statband, .trust-card').forEach(el => {
         el.style.opacity = '';
         el.style.transform = '';
+        el.style.willChange = '';
       });
     }
   };

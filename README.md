@@ -1,11 +1,11 @@
 # RustRush 🦀
 
-> **🌐 Live:** [Vercel — RustRush 2.0](https://rust-power-showcase.vercel.app) · [GitHub Pages](https://chavansrikar.github.io/rust-power-showcase/) · **Docs:** [PROJECT.md](PROJECT.md) (complete feature + QA guide) · [ARCHITECTURE.md](ARCHITECTURE.md) (module map)
+> **🌐 Live:** [Vercel — RustRush 2.0](https://rust-power-showcase.vercel.app) · [GitHub repo](https://github.com/chavansrikar/rust-power-showcase) · [GitHub Pages](https://chavansrikar.github.io/rust-power-showcase/) · **Docs:** [PROJECT.md](PROJECT.md) (complete feature + QA guide) · [ARCHITECTURE.md](ARCHITECTURE.md) (module map)
 
 **RustRush 2.0** is a mobile-first Rust learning showcase on a warm paper-light theme with an optional deep-navy night blueprint:
 
 - **Learn Rust** — a six-chapter interactive course: ownership, borrowing, mutability, lifetimes, thread safety, plus a live borrow-checker playground, 3D ownership engine and quiz.
-- **Ferris Reactor (Home)** — a real-time Three.js hero scene: a sculpted, PBR-lit Ferris crab (glossy clearcoat shell, hinged pincers, four pairs of jointed legs, eyestalks, antennae) on an obsidian turntable with studio lighting, PMREM reflections, drag-to-orbit, and Ignite/Pause.
+- **Ferris Reactor + live dashboard (Home)** — a real-time Three.js hero scene with a sculpted, PBR-lit Ferris crab (glossy clearcoat shell, hinged pincers, four pairs of jointed legs, eyestalks, antennae) on an obsidian turntable with studio lighting, PMREM reflections, drag-to-orbit, and Ignite/Pause. In the hero sits an animated KPI dashboard strip — four live tiles (WASM size, reactor equalizer + sparkline, Learn Rust ring, Live Lab) plus a scrolling highlights ticker with a pause/play button — with staggered entrance motion, count-ups, off-screen/tab-hidden pause and reduced-motion fallbacks.
 - **Live Lab** — real Rust compiled to WebAssembly (`wasm-snake/` → `docs/rust-snake.wasm`): playable smooth Snake, raycaster Maze, Mandelbrot, N-body gravity, 260 Rust boids flocking, Rust-vs-JS sorting & image-filter races with checksum proofs, text analyzer, JSON/Base64/CSV tools, upload→encode/decode media lab, and a polyglot comparison. The cloud-harness editor and terminal are honestly labelled as simulated.
 - **Systems, Studio, Code, Why Rust, Docs** — cloud request-lifecycle explorer + real-world Rust case studies, customizable ASCII Motion Studio, mini Rust interpreter harness, capability deep-dives, and copyable assets.
 - **Monochrome motion** — all core 3D/motion uses one rust-orange hue ramp + ink/chrome; **performance/thermal policy** caps ambient 3D at 24 fps mobile / 30 fps desktop, DPR 1/1.5, stops loops off-screen/inactive/hidden, and lazily boots scenes.

@@ -491,6 +491,7 @@
      roughly halves CPU+GPU work and heat with no visible loss for orbit motion. */
   let frameMs = 1000 / (window.innerWidth < 700 ? 24 : 30);
   let dprCap = window.innerWidth < 700 ? 1 : 1.5;
+  let shedPixels = false;
 
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -498,8 +499,11 @@
     const w = stage.clientWidth;
     const h = stage.clientHeight;
     if (!w || !h) return;
-    dprCap = w < 700 ? 1 : 1.5;
-    frameMs = 1000 / (w < 700 ? 24 : 30);
+    /* Device class follows the viewport, not the stage width — desktop keeps
+       30 fps / DPR 1.5 even though the hero canvas is only ~520 px wide. */
+    const mobile = window.innerWidth < 700;
+    frameMs = 1000 / (mobile ? 24 : 30);
+    dprCap = (mobile || shedPixels) ? 1 : 1.5;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -579,7 +583,7 @@
       fpsEl.textContent = `THREE.JS · 0.187 · ${fps} FPS`;
       /* If a low-power device is still struggling, shed pixels before frames. */
       if (fps > 0 && fps < 20 && dprCap > 1) {
-        dprCap = 1;
+        shedPixels = true;
         size();
       }
       frames = 0;

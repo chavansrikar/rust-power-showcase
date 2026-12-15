@@ -1942,6 +1942,7 @@ function showView(name, anchorId, push = true) {
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   document.body.dataset.view = name;
+  document.documentElement.classList.remove('rr-route-pending');
   if (push) { try { history.pushState(null, '', '#/' + name); } catch (_) {} }
   if (anchorId) {
     requestAnimationFrame(() => {

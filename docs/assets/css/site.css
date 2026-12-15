@@ -235,7 +235,7 @@
   @media (max-width:640px) { .xphud { justify-content:center; } }
   .view { display:none; }
   .view.active { display:block; }
-  .view.active section { content-visibility:auto; contain-intrinsic-size:auto 700px; }
+  .view.active > section { content-visibility:auto; contain-intrinsic-size:auto 700px; }
   nav.topnav a.active { background:linear-gradient(180deg,#F97316,#DC2626); color:#fff; border-color:transparent; }
   canvas, video { max-width:100%; }
   #snakeCv, #snakeMini { touch-action:none; }

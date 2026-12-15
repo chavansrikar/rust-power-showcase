@@ -27,7 +27,7 @@ static files. Real Rust logic runs in the browser through
 
 | Route | View | What it does |
 |---|---|---|
-| `#/home` | **Home** | Hero with the live Three.js **Ferris Reactor** (sculpted crab on an obsidian turntable), capability cards with category filters, stats, guided tour path (XP, levels). |
+| `#/home` | **Home** | Hero with the live Three.js **Ferris Reactor** (sculpted crab on an obsidian turntable) and an animated **KPI dashboard strip** in the hero (4 live tiles + pausable highlights ticker), capability cards with category filters, stats, guided tour path (XP, levels). |
 | `#/learn` | **Learn Rust** | Six-chapter interactive course (ownership, borrowing, mutability, lifetimes, thread safety), live 3D ownership engine, borrow-checker state machine, quiz with explanations, progress tracking. |
 | `#/lab` | **Live Lab** | Real Rust/WASM demos: playable Snake (smooth simulation), raycaster Maze, Mandelbrot explorer, N-body gravity, boids flocking, polyglot comparison, Rust-vs-JS sorting/image-filter races, text analyzer, JSON/Base64/CSV tools, upload → encode/decode media lab, squishy ASCII physics. |
 | `#/systems` | **Systems** | Interactive cloud / request-lifecycle explorer (CDN → edge → origin) and real-world heavy-job case studies (rav1e, Discord, ripgrep, Cloudflare, Firefox). |
@@ -138,7 +138,8 @@ pedestals `a` and `b`:
   filters `[data-mode]`), hero micro-motion.
 - **canvas-confetti 1.9.4** with a rust-orange monochrome palette for quiz and
   level-up moments.
-- Legacy sections keep **anime.js 3.2.2** and PrismJS.
+- Home dashboard motion: `.dash-strip` entrance/count-ups plus ticker/equalizer/sheen/live-pill pause via `IntersectionObserver` (`data-anim-idle`) and `visibilitychange` (`body[data-doc-hidden]`); ticker has a keyboard pause/play button (WCAG 2.2.2); `prefers-reduced-motion` disables all landing motion and wraps the ticker as a static list.
+- Legacy sections keep **anime.js 3.2.2** micro-interactions.
 
 ### 3.4 Learning engine — `docs/assets/js/learn.js`
 
@@ -224,7 +225,7 @@ Headless Chromium CDP runs against `python3 -m http.server 8099 --directory docs
 - Learn: 6 chapters, chapter switching, ownership initial log, move, reset →
   shared borrow, mutable-while-shared conflict blocked, drop, 3D scene state
   sync, quiz completion.
-- Home: 10 capability cards, category filter (systems → 2 cards), confetti.
+- Home: animated KPI dashboard in hero (4 tiles, count-ups, pausable ticker, off-screen/tab-hidden pause), 10 capability cards, category filter (systems → 2 cards), confetti. `#view-home` ships `.view.active` so Home renders with JS disabled; other views need JS.
 - Responsive: no horizontal overflow at 320 / 375 / 768 / 1280 on Home and
   Learn; footer full-bleed width matches viewport (1280 at 1280).
 - Theme: fresh load light → toggle night → toggle light, persisted.
