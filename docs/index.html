@@ -449,6 +449,13 @@
   #view-systems { background:linear-gradient(180deg, rgba(15,118,110,.06), transparent 320px); }
   #view-studio { background:linear-gradient(180deg, rgba(220,38,38,.05), transparent 320px); }
   #view-learn { background:linear-gradient(180deg, rgba(3,105,161,.05), transparent 320px); }
+  @media (max-width:640px) {
+    #view-studio .card { display:flex; flex-direction:column; }
+    #view-studio .card > div:nth-of-type(1) { order:1; }
+    #view-studio canvas#asciiStage { order:2; margin:10px 0; }
+    #view-studio .card > div:nth-of-type(2) { order:3; }
+    #view-studio .card > p { order:4; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
