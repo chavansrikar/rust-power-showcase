@@ -122,6 +122,7 @@ experiments, built and shipped during his college years.
 Sponsorship helps buy hardware — a better laptop for heavier Rust
 experiments, embedded boards, and the tools to keep building in public.
 Every contribution goes directly into faster experiments and more
-open-source Rust tools.
+open-source Rust tools. **I'm open to any kind of sponsorship** — monthly,
+one-time, hardware, cloud/dev-tool credits, or brand partnerships.
 
-**[💛 Sponsor on GitHub](https://github.com/sponsors/chavansrikar)**
+**[💛 Sponsor on GitHub](https://github.com/sponsors/chavansrikar)** · **[Full sponsorship details & hardware wishlist → SPONSOR.md](SPONSOR.md)**
