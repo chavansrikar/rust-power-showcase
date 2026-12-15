@@ -2039,6 +2039,45 @@ $('themeToggle').onclick = () => {
   showToast(night ? '🌙 Night blueprint on' : '☀️ Paper light on');
 };
 
+/* ---------- footer share ---------- */
+(function initFooterShare() {
+  const liveUrl = 'https://rust-power-showcase.vercel.app/';
+  const repoUrl = 'https://github.com/chavansrikar/rust-power-showcase';
+  const sponsorUrl = 'https://github.com/sponsors/chavansrikar';
+  const blurb = 'RustRush 2.0 — learn Rust interactively, see ownership in 3D, and play real Rust/WASM demos.';
+  const wa = document.querySelector('[data-share="whatsapp"]');
+  if (wa) {
+    wa.href = 'https://wa.me/?text=' + encodeURIComponent(blurb + '\n' + liveUrl + '\nStar: ' + repoUrl + '\nSponsor: ' + sponsorUrl);
+  }
+  const x = document.querySelector('[data-share="x"]');
+  if (x) {
+    x.href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(blurb) + '&url=' + encodeURIComponent(liveUrl);
+  }
+  const copy = document.querySelector('[data-share="copy"]');
+  if (copy) {
+    copy.addEventListener('click', async () => {
+      const shareUrl = liveUrl;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('🔗 Link copied — share RustRush!');
+      } catch (_) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = shareUrl;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('🔗 Link copied — share RustRush!');
+        } catch (__) { showToast(shareUrl); }
+      }
+    });
+  }
+})();
+
 /* ---------- keyboard: 1-8 switch views (when not typing) ---------- */
 addEventListener('keydown', e => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
