@@ -1,10 +1,22 @@
 # RustRush 🦀
 
-> **🌐 Live demos:** [Vercel — interactive Rust→WebAssembly game + lab](https://rust-power-showcase.vercel.app) · [GitHub Pages](https://chavansrikar.github.io/rust-power-showcase/) · The browser runs real Rust code (`wasm-snake/`, 145 KB WASM): a flocking-simulation hero (260 Rust boids) plus a smooth-simulation playable Snake in the Lab, a polyglot same-logic-in-5-languages lab, Rust-vs-JS sorting & image-filter races with checksum proofs, a text lab, real-life heavy-job showcases (rav1e, Discord, ripgrep…), an interactive cloud/LLM systems explorer, a mobile-first guided tour path, an editable cloud-harness editor whose ▶ Run executes your code in a mini Rust interpreter, an upload→encode/decode media lab, JSON/Base64/CSV tools in Rust, a copyable assets tab, and a customizable ASCII Motion Studio with a complete-body animated crab — all on a warm light theme, mobile-first with a gamified XP tour (Sprout → Rustacean levels, snake milestones, magnetic/spotlight/cursor-ring proximity motion) that pays out as you play, switch, run, race and learn — no install, no local files, no server.
+> **🌐 Live:** [Vercel — RustRush 2.0](https://rust-power-showcase.vercel.app) · [GitHub Pages](https://chavansrikar.github.io/rust-power-showcase/) · **Docs:** [PROJECT.md](PROJECT.md) (complete feature + QA guide) · [ARCHITECTURE.md](ARCHITECTURE.md) (module map)
 
-A blazing-fast parallel code search & codebase analyzer — **written in pure Rust,
-standard library only. Zero external crates.** One 674K binary, no dependencies,
-builds offline anywhere. It exists to show the power of the Rust language:
+**RustRush 2.0** is a mobile-first Rust learning showcase on a warm paper-light theme with an optional deep-navy night blueprint:
+
+- **Learn Rust** — a six-chapter interactive course: ownership, borrowing, mutability, lifetimes, thread safety, plus a live borrow-checker playground, 3D ownership engine and quiz.
+- **Ferris Reactor (Home)** — a real-time Three.js hero scene: a sculpted, PBR-lit Ferris crab (glossy clearcoat shell, hinged pincers, four pairs of jointed legs, eyestalks, antennae) on an obsidian turntable with studio lighting, PMREM reflections, drag-to-orbit, and Ignite/Pause.
+- **Live Lab** — real Rust compiled to WebAssembly (`wasm-snake/` → `docs/rust-snake.wasm`): playable smooth Snake, raycaster Maze, Mandelbrot, N-body gravity, 260 Rust boids flocking, Rust-vs-JS sorting & image-filter races with checksum proofs, text analyzer, JSON/Base64/CSV tools, upload→encode/decode media lab, and a polyglot comparison. The cloud-harness editor and terminal are honestly labelled as simulated.
+- **Systems, Studio, Code, Why Rust, Docs** — cloud request-lifecycle explorer + real-world Rust case studies, customizable ASCII Motion Studio, mini Rust interpreter harness, capability deep-dives, and copyable assets.
+- **Monochrome motion** — all core 3D/motion uses one rust-orange hue ramp + ink/chrome; **performance/thermal policy** caps ambient 3D at 24 fps mobile / 30 fps desktop, DPR 1/1.5, stops loops off-screen/inactive/hidden, and lazily boots scenes.
+- **Ferris brand** — vector crab logo (`docs/assets/img/ferris-logo.svg` + 1024/180/32 PNGs) and regenerated 1200×630 OG card.
+- **Sponsor/founder:** Chavan Srikar (`chavansrikar`) — B.Tech 2nd year, Diploma in AIML, chavansrikar@gmail.com · [Sponsor hardware](https://github.com/sponsors/chavansrikar).
+
+No install, no uploads, works on mobile 320–1280 with graceful fallbacks if JS, WebGL or CDNs fail.
+
+---
+
+The repo also ships a blazing-fast parallel code search & codebase analyzer — **written in pure Rust, standard library only. Zero external crates.** One 674K binary, no dependencies, builds offline anywhere. It exists to show the power of the Rust language:
 C-like speed, memory safety guaranteed by the compiler, and fearless concurrency.
 
 ```
@@ -72,7 +84,7 @@ rustrush serve --port 8080 --path .   # showcase UI + games at http://127.0.0.1:
 ## Architecture
 
 ```
-src/
+src/                       native crate (rustrush CLI + std-only HTTP server)
   main.rs      entry point: parse -> dispatch on Command enum -> exit code
   cli.rs       hand-rolled argument parsing into typed enums (no crates)
   walker.rs    recursive file collection (explicit stack, sorted, skips hidden dirs)

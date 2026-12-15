@@ -23,9 +23,18 @@ tests/cli.rs                integration tests driving the compiled binary
 wasm-snake/                 WebAssembly crate (cdylib, panic=abort, LTO)
   src/lib.rs                ALL browser-side Rust engines (see exports below)
   tests-node/               Node tests for the WASM ABI (run from repo root)
-docs/
-  index.html                the live site (single file: CSS + JS + panels)
-  rust-snake.wasm           built artifact loaded by docs/index.html (145 KB)
+docs/                       deployed static site (Vercel root + GitHub Pages)
+  index.html                single HTML shell: metadata, 8 views, header/footer
+  rust-snake.wasm           compiled Rust/WASM engines loaded by the page
+  og.svg / og.png           1200x630 Open Graph share card
+  assets/css/site.css       legacy base styles
+  assets/css/redesign.css   2.0 theme: warm paper light + night blueprint
+  assets/js/app.js          router, theme toggle, lab tabs, legacy demos, studio
+  assets/js/learn.js        Rust course, ownership state machine, quiz
+  assets/js/motion-layer.js Motion 15 reveals/counters/filter + confetti
+  assets/js/three-reactor.js Ferris Reactor hero scene (Three.js 0.187)
+  assets/js/three-ownership.js lazy 3D ownership visualizer
+  assets/img/ferris-logo*   Ferris crab vector + 1024/180/32 PNGs
 scripts/
   demo.sh                   guided tour of the native CLI
   verify.sh                 full verification: fmt + cargo tests + Node ABI tests
@@ -34,8 +43,42 @@ vercel.json                 Vercel outputs docs/   (GitHub Pages serves docs/ to
 
 ## Runtime architecture (browser)
 
+Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
+
+- `app.js` — legacy app + hash router (`showView`). 8 routes: `#/home`,
+  `#/learn`, `#/lab`, `#/systems`, `#/studio`, `#/code`, `#/why`, `#/docs`.
+  On view change it dispatches `rustrush:view` `{detail:{name}}`; non-route
+  fragments (e.g. `#ownershipLab`) infer their parent view. Theme toggle
+  `applyTheme(night)` toggles `body.night`, persists `rust-theme` in
+  localStorage, dispatches `rustrush:theme`.
+- `learn.js` — 6-chapter course, ownership state machine, quiz. Emits
+  `rustrush:ownership`; exposes `window.RustLearn.ownershipState()`.
+- `three-reactor.js` — Home hero Three.js scene. Sculpted procedural Ferris
+  crab (organic carapace, clearcoat PBR shell, hinged pincers, 4 leg pairs,
+  eyestalks, antennae) on a pedestal with orbit rings and studio lights +
+  PMREM `RoomEnvironment`. Waits for `rustrush:view` = home if not the initial
+  view before importing Three. Exposes `window.RustReactor.state()`.
+- `three-ownership.js` — lazy Three.js ownership scene loaded only when Learn
+  opens. Exposes `window.RustOwnershipScene.status()` / `.apply()`.
+- `motion-layer.js` — Motion 15 scroll reveals (`Motion.inView` is a
+  function), counters, capability filter (`[data-filter]` only), rust-ramp
+  confetti.
+- Third-party ESM via import map: Three.js 0.187.0 (jsDelivr), Motion 15.0.3,
+  canvas-confetti 1.9.4; legacy anime.js 3.2.2 + PrismJS.
+
+Performance/thermal policy: ambient 3D runs at 24 fps on <700 px viewports and
+30 fps above; DPR capped at 1 (mobile) / 1.5 (desktop); MSAA only >=700 px;
+adaptive DPR drop below 20 fps; loops stop when stage not intersecting, view
+inactive, document hidden, reduced-motion, or WebGL context lost; reduced
+motion renders one static frame; stages use `contain: layout paint` and no
+backdrop blur; motes scale with `hardwareConcurrency`. Core motion uses a
+single rust-orange hue ramp (#FF5A1F/#FF8A4F/#FFC29E/#C2410C/#7A2A0C) plus
+ink/chrome — no teal/violet/blue/pink in 3D/motion.
+
+See `PROJECT.md` for the complete feature + QA documentation.
+
 ```
-docs/index.html
+docs/rust-snake.wasm       (wasm-snake/src/lib.rs)
   └─ loadWasm()  (memoized promise — exactly ONE instance, see gotcha below)
        └─ docs/rust-snake.wasm  (wasm-snake/src/lib.rs)
             ├─ snake_new / snake_move / snake_set_angle / snake_step  (smooth sim)

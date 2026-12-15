@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF9F1"/>
+      <stop offset=".55" stop-color="#FFF3E6"/>
+      <stop offset="1" stop-color="#FFE8D6"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0" cy="0" r="1" gradientTransform="translate(914 330) rotate(90) scale(330)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFB27A" stop-opacity=".55"/>
+      <stop offset=".62" stop-color="#FF8A4F" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#FF8A4F" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#C2410C" opacity=".13"/>
+    </pattern>
+    <clipPath id="round"><rect width="1200" height="630" rx="0"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#round)">
+    <rect width="1200" height="630" fill="url(#paper)"/>
+    <rect width="1200" height="630" fill="url(#dots)"/>
+    <circle cx="914" cy="330" r="330" fill="url(#halo)"/>
+
+    <!-- orbit rings: one rust family, no rainbow -->
+    <g fill="none" stroke="#C2410C" opacity=".34">
+      <ellipse cx="900" cy="330" rx="286" ry="128" stroke-width="2" transform="rotate(-18 900 330)"/>
+      <ellipse cx="900" cy="330" rx="238" ry="238" stroke-width="1.6" opacity=".55"/>
+      <circle cx="662" cy="238" r="5" fill="#FF5A1F" stroke="none"/>
+      <circle cx="1136" cy="390" r="4" fill="#C2410C" stroke="none"/>
+      <circle cx="905" cy="92" r="3.5" fill="#FF8A4F" stroke="none"/>
+    </g>
+
+    <!-- crab mascot, high-resolution vector raster -->
+    <image href="assets/img/ferris-logo-1024.png" x="760" y="66" width="380" height="380"/>
+
+    <!-- copy -->
+    <text x="78" y="122" font-family="Inter, sans-serif" font-size="24" font-weight="700" letter-spacing="5" fill="#C2410C">RUST POWER LAB</text>
+    <text x="74" y="238" font-family="Inter, sans-serif" font-size="108" font-weight="800" letter-spacing="-5" fill="#1C120C">RustRush</text>
+    <text x="78" y="314" font-family="Inter, sans-serif" font-size="42" font-weight="700" letter-spacing="-1.2" fill="#2A1A11">Learn the trust model.</text>
+    <text x="78" y="366" font-family="Inter, sans-serif" font-size="42" font-weight="700" letter-spacing="-1.2" fill="#C2410C">Play real Rust.</text>
+
+    <g font-family="Inter, sans-serif" font-size="25" font-weight="600" fill="#6D5A4D">
+      <text x="80" y="476">Ownership explained in 3D</text>
+      <text x="445" y="476" fill="#C2410C">·</text>
+      <text x="470" y="476">Playable Rust/WASM</text>
+      <text x="745" y="476" fill="#C2410C">·</text>
+      <text x="770" y="476">Zero install</text>
+    </g>
+
+    <rect x="78" y="514" width="1044" height="1.5" fill="#C2410C" opacity=".22"/>
+    <text x="78" y="572" font-family="Inter, sans-serif" font-size="24" font-weight="700" fill="#8A3A16">github.com/chavansrikar/rust-power-showcase</text>
+    <text x="1122" y="572" text-anchor="end" font-family="Inter, sans-serif" font-size="20" font-weight="600" fill="#A08A79">Rust → WebAssembly</text>
+  </g>
+</svg>

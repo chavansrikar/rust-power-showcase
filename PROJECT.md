@@ -1,0 +1,318 @@
+# RustRush 2.0 — Complete Project Documentation
+
+RustRush is a showcase that teaches Rust by letting you touch it. It combines a
+warm, editorial **"forge"** interface, a visual Rust course, two real-time
+Three.js scenes, and playable demos powered by **real Rust compiled to
+WebAssembly** — wrapped around a pure-std native Rust CLI/server project.
+
+| | |
+|---|---|
+| **Production site** | https://rust-power-showcase.vercel.app |
+| **GitHub repo (public)** | https://github.com/chavansrikar/rust-power-showcase |
+| **GitHub Pages mirror** | https://chavansrikar.github.io/rust-power-showcase/ |
+| **Founder** | Chavan Srikar ([@chavansrikar](https://github.com/chavansrikar)) |
+| **Contact** | chavansrikar@gmail.com |
+| **Sponsor** | https://github.com/sponsors/chavansrikar |
+
+---
+
+## 1. What the site is
+
+A static, mobile-first single-page experience (`docs/index.html`) with eight
+hash-routed views. No framework, no build step for the frontend; it deploys as
+static files. Real Rust logic runs in the browser through
+`docs/rust-snake.wasm` (built from `wasm-snake/`).
+
+### Views
+
+| Route | View | What it does |
+|---|---|---|
+| `#/home` | **Home** | Hero with the live Three.js **Ferris Reactor** (sculpted crab on an obsidian turntable), capability cards with category filters, stats, guided tour path (XP, levels). |
+| `#/learn` | **Learn Rust** | Six-chapter interactive course (ownership, borrowing, mutability, lifetimes, thread safety), live 3D ownership engine, borrow-checker state machine, quiz with explanations, progress tracking. |
+| `#/lab` | **Live Lab** | Real Rust/WASM demos: playable Snake (smooth simulation), raycaster Maze, Mandelbrot explorer, N-body gravity, boids flocking, polyglot comparison, Rust-vs-JS sorting/image-filter races, text analyzer, JSON/Base64/CSV tools, upload → encode/decode media lab, squishy ASCII physics. |
+| `#/systems` | **Systems** | Interactive cloud / request-lifecycle explorer (CDN → edge → origin) and real-world heavy-job case studies (rav1e, Discord, ripgrep, Cloudflare, Firefox). |
+| `#/studio` | **Studio** | Customizable ASCII Motion Studio with an animated crab built from glyphs; editable scene parameters. |
+| `#/code` | **Code** | Cloud-harness code editor with a mini Rust interpreter whose ▶ Run executes your code locally. **Labelled as simulated.** |
+| `#/why` | **Why Rust** | Capability deep-dives, heavy workloads, memory-safety and concurrency comparisons. |
+| `#/docs` | **Docs** | Copyable project assets, quick reference cards, sponsor/founder section. |
+
+Non-route fragments such as `#ownershipLab` infer their parent view (`learn`)
+and survive page reloads.
+
+---
+
+## 2. Brand identity
+
+- **Ferris crab mark** — hand-drawn vector source at
+  `docs/assets/img/ferris-logo.svg`, rasterized to `ferris-logo-1024.png`
+  (high-resolution master), `ferris-logo-180.png` (apple-touch) and
+  `ferris-logo-32.png` (favicon fallback). Used in the header, footer and
+  `<link rel="icon">`.
+- **Share card** — `docs/og.svg` → `docs/og.png` (1200×630, RGB PNG) with the
+  crab, rust-only accents and the "Learn the trust model. Play real Rust."
+  message. Full Open Graph + Twitter `summary_large_image` metadata, canonical
+  URL, theme-color.
+- **Title/description** — "RustRush 🦀 — Learn Rust, Play Real WebAssembly".
+
+### Visual system
+
+- **Default theme:** warm paper light (`--rr-bg: #FFF7EE`).
+- **Optional theme:** deep-navy **night blueprint** (`body.night`), toggled by
+  the header moon/sun button, persisted in `localStorage` (`rust-theme`).
+  Theme changes dispatch `rustrush:theme` so 3D scenes adjust environment and
+  fog. Toggling was verified: fresh load light → click night → click light,
+  persisted across reload.
+- **Monochrome motion rule:** all core animations (3D scenes, legends, live
+  indicators, confetti) stay inside a **single rust-orange hue ramp** —
+  `#FF5A1F`, `#FF8A4F`, `#FFC29E`, `#C2410C`, `#7A2A0C` — plus neutral
+  ink/chrome. No teal, violet, blue, pink or rainbow in motion layers or 3D
+  stages.
+- Typography: Sora (display), Inter (body), JetBrains Mono (code) via Google
+  Fonts with system fallbacks.
+
+---
+
+## 3. Three.js scenes
+
+Three.js **0.187.0** is loaded through an ES module import map from jsDelivr
+(`three` + `three/addons/`), with `three.module.min.js` preloaded.
+
+### 3.1 Ferris Reactor — `docs/assets/js/three-reactor.js`
+
+The Home hero stage (`#reactorStage` / `#reactorCanvas`):
+
+- **Sculpted procedural Ferris crab** — not a primitive orb:
+  - Organic carapace: 64×40 sphere reshaped per-vertex into a wide, flattened,
+    rear-tapered shell with brow lobes, recomputed vertex normals and a
+    procedural speckle bump map.
+  - Glossy PBR materials: `MeshPhysicalMaterial` clearcoat shell, claws and
+    dark claw tips; standard PBR legs, pale joints, chrome/steel accents;
+    glossy black `MeshPhysicalMaterial` eyes.
+  - Anatomy: two eyestalks with obsidian eye beads, two antennae, mouth plates,
+    two chelipeds (shoulder → elbow → forearm → palm) ending in **hinged
+    pincers** (fixed lower finger + pivoting upper dactyl), and **four pairs of
+    jointed walking legs** (hip → knee → ankle → pointed tip) resting on the
+    turntable.
+  - Obsidian **turntable pedestal** with glowing rust rim, soft radial contact
+    shadow and faint floor grid.
+  - Three thin **orbital rings** (independent of crab rotation), device-scaled
+    motes (48–100 based on `hardwareConcurrency`), warm core glow sprite.
+  - Studio lighting: hemisphere + warm key directional + rust point rim +
+    fill directional, plus PMREM environment reflections from
+    `three/addons/environments/RoomEnvironment.js`, ACES filmic tone mapping.
+- **Interaction:** drag to orbit/tilt with inertia, **Ignite** burst (claw
+  raise, pincer open, brighter seam/rings, motes expand, camera lift),
+  **Pause/Resume**.
+- **Resilience:** if Three.js or WebGL is unavailable, or the context is lost,
+  the stage shows the readable fallback card (`#reactorFallback`); controls
+  disable gracefully. With `prefers-reduced-motion`, a single static frame is
+  rendered and the loop never starts.
+- **Lazy/deferred:** if the initial route is not Home, the module waits for the
+  `rustrush:view` `home` event before even importing Three.js.
+
+### 3.2 Ownership Engine — `docs/assets/js/three-ownership.js`
+
+Lazy-loaded only when the Learn view opens (`await import('three')` happens
+after the `learn` view event). Visualizes Rust's ownership rules on two
+pedestals `a` and `b`:
+
+- **Value** — glowing faceted icosahedron (heap `String`) with wireframe shell.
+- **Move** (`let b = a`) — the value arcs from pedestal `a` to `b`, old slot
+  dims; a use-after-move would be a compile error.
+- **Shared borrows** (`&a`) — pale orbiting rings and reader tokens; many may
+  coexist, none may mutate.
+- **Mutable borrow** (`&mut a`) — deeper-rust exclusive ring; the UI blocks
+  combining it with readers.
+- **Conflict** — shake + wireframe shield flash (~700 ms) when borrow rules are
+  violated.
+- **Drop** — value dissolves when released.
+- Exposes `window.RustOwnershipScene.status()` (`running`, `visible`,
+  `viewActive`, `reduced`, `lost`) and `.apply(state, step)`, with fallback and
+  reduced-motion support. Synced from `learn.js`'s ownership state machine via
+  `rustrush:ownership` events.
+
+### 3.3 Motion layer — `docs/assets/js/motion-layer.js`
+
+- **Motion 15.0.3** scroll reveals via `Motion.inView`, animated counters,
+  capability filter (`[data-filter]` scoped so it never touches image-mode
+  filters `[data-mode]`), hero micro-motion.
+- **canvas-confetti 1.9.4** with a rust-orange monochrome palette for quiz and
+  level-up moments.
+- Legacy sections keep **anime.js 3.2.2** and PrismJS.
+
+### 3.4 Learning engine — `docs/assets/js/learn.js`
+
+- Six chapters with reading time, takeaways, code snippets and progress.
+- Ownership playground state machine: `{ owner, shared, mutable, dropped,
+  error }`; actions move / shared borrow / mutable borrow / conflict / drop /
+  reset with a live compiler-style log and code line highlight.
+- Initial log message is present on load; reset clears state correctly.
+- Quiz with explanations and completion, awards XP via the tour system.
+- Exposes `window.RustLearn.ownershipState()`.
+
+---
+
+## 4. Performance & thermal policy
+
+The user reported high CPU temperatures, so the runtime is engineered to use
+CPU/GPU only when needed and to stop when idle:
+
+| Lever | Policy |
+|---|---|
+| Frame rate | Ambient 3D capped at **24 fps** below 700 px viewport width, **30 fps** at/above 700 px. |
+| Pixel ratio | Renderer DPR capped at **1 on mobile**, **1.5 on desktop** (via `setPixelRatio`), recalculated on resize. |
+| Antialiasing | MSAA only when viewport ≥ 700 px. |
+| Adaptive quality | If measured FPS stays below 20, pixel ratio drops to 1 (desktop) before shedding frames. |
+| Idle stop | Loops run only when the stage is **visible** (`IntersectionObserver`), the **view is active** (`rustrush:view`), the document is **not hidden**, not paused by the user, not reduced-motion, and the WebGL context is alive. |
+| Lazy scene boot | Ownership module defers Three.js import until Learn opens; reactor defers when the initial view isn't Home. |
+| Geometry/particles | Static molded geometry, shared materials (limit `MeshPhysicalMaterial` to shell/claws/eyes/platform), mote count scales with CPU cores (48–100), reduced light count, no dynamic shadow maps (baked radial contact shadow), no `backdrop-filter` over animating canvases (`contain: layout paint` on stages). |
+| Legacy loops | Lab/animation loops gate on `panel.active` so hidden panels cost ~0 CPU. |
+
+Verified idle states in headless QA:
+
+- Off Home: reactor `{running:false, visible:false, viewActive:false}`
+- Off Learn: ownership `{running:false, visible:false, viewActive:false}`
+- At boot on Home: ownership module `deferred` (not loaded)
+
+Note: local headless QA runs on SwiftShader (software WebGL), so measured FPS
+there (roughly 11–24) is not representative of real GPU hardware; the caps and
+adaptive DPR are the guarantees.
+
+---
+
+## 5. Real Rust / WebAssembly
+
+`docs/rust-snake.wasm` is built from the `wasm-snake/` crate (`cdylib`,
+`panic=abort`, LTO) and exposes the browser engines:
+
+- **Snake** — smooth simulation (`snake_new`, `snake_move`, `snake_set_angle`, `snake_step`).
+- **Maze** — raycaster rendered to pixel buffer (`maze_*`).
+- **Mandelbrot** — fractal explorer (`mandel_*`).
+- **N-body** gravity (`nbody_*`), **Boids** flocking (`boids_*`, also the hero count "Rust boids / frame").
+- **Benchmarks** — `sort_u32`, `fnv1a32_buf`, `analyze_text`.
+- **Tools** — `json_tool`, `csv_tool`, `b64_encode`, `b64_decode`.
+- **Media** — `image_filter`, `rle_encode`, `rle_decode`.
+
+Shared-buffer and singleton rules are documented in `ARCHITECTURE.md` (read
+`STATE_BUF` synchronously; `loadWasm()` is a memoized promise).
+
+**Honest labelling:** the terminal, cloud-harness code editor (mini Rust
+interpreter) and editor preview are labelled as simulated; the Rust/WASM
+engines above are real compiled Rust.
+
+---
+
+## 6. Accessibility & resilience
+
+- Skip link, labelled form controls, `aria-pressed`/`aria-selected`/`aria-expanded`
+  states, lab tabs use `role="tablist"` / `tab` / `tabpanel` with `hidden`.
+- 3D canvases carry `role="img"` and accessible names; stage controls have
+  visible text labels.
+- Content remains usable if JS, WebGL, or third-party CDNs fail: fallback
+  cards, `<noscript>` message, semantic HTML, content not gated behind motion.
+- `prefers-reduced-motion` disables animation loops and renders static 3D
+  frames.
+
+---
+
+## 7. QA checklist (verified)
+
+Headless Chromium CDP runs against `python3 -m http.server 8099 --directory docs`:
+
+- All 8 nav routes activate the right view; `#ownershipLab` deep link restores
+  Learn.
+- Learn: 6 chapters, chapter switching, ownership initial log, move, reset →
+  shared borrow, mutable-while-shared conflict blocked, drop, 3D scene state
+  sync, quiz completion.
+- Home: 10 capability cards, category filter (systems → 2 cards), confetti.
+- Responsive: no horizontal overflow at 320 / 375 / 768 / 1280 on Home and
+  Learn; footer full-bleed width matches viewport (1280 at 1280).
+- Theme: fresh load light → toggle night → toggle light, persisted.
+- Logo crab asset loads; `rust-snake.wasm` and `og.png` present.
+- Idle: reactor stopped off Home; ownership deferred at boot and stopped off
+  Learn; ownership ready on Learn.
+- `node --check` clean for every JS module; duplicate-ID and asset-reference
+  checks in CI/QA scripts.
+
+---
+
+## 8. Repository map
+
+```
+Cargo.toml / Cargo.lock      native Rust crate (rustrush CLI + server)
+src/                         CLI, parallel search/stats/dupes/bench, server, games
+tests/cli.rs                 end-to-end binary tests
+wasm-snake/                  Rust → WebAssembly crate (browser engines)
+docs/                        deployed static site (Vercel root)
+  index.html                 single HTML shell, metadata, 8 views, header/footer
+  rust-snake.wasm            compiled Rust WASM engines
+  og.svg / og.png            1200×630 share card
+  assets/css/site.css        legacy base styles
+  assets/css/redesign.css    2.0 "forge" theme (light + night blueprint)
+  assets/js/app.js           router, theme toggle, lab tabs, legacy demos, studio
+  assets/js/learn.js         course, ownership state machine, quiz
+  assets/js/motion-layer.js  Motion 15 reveals/counters/filter/confetti
+  assets/js/three-reactor.js Ferris Reactor hero (Three.js 0.187)
+  assets/js/three-ownership.js lazy 3D ownership engine
+  assets/img/ferris-logo*    Ferris crab vector + 1024/180/32 PNGs
+scripts/                     demo.sh, verify.sh
+.github/FUNDING.yml          GitHub Sponsors config
+vercel.json                  serves docs/
+ARCHITECTURE.md              developer module map and rules
+PROJECT.md                   this document
+```
+
+---
+
+## 9. Release & deployment
+
+```bash
+# 1. Static checks
+node --check docs/assets/js/*.js
+
+# 2. Commit + push (GitHub Pages publishes docs/ from main)
+git add -A && git commit -m "..." && git push origin main
+
+# 3. Vercel production
+timeout 300 vercel deploy --prod --yes
+
+# 4. Verify live
+curl -I https://rust-power-showcase.vercel.app/
+curl -I https://rust-power-showcase.vercel.app/og.png
+curl -I https://rust-power-showcase.vercel.app/assets/img/ferris-logo.svg
+```
+
+The local native `rustrush serve` on port 8080 is intentionally kept stopped.
+
+---
+
+## 10. Sponsor & founder
+
+**Chavan Srikar** — B.Tech 2nd-year student, Diploma in AIML (Artificial
+Intelligence & Machine Learning). Building Rust projects in public to learn how
+fast, safe systems actually work.
+
+- GitHub: [@chavansrikar](https://github.com/chavansrikar)
+- Email: chavansrikar@gmail.com
+- Sponsor hardware (better laptop, embedded boards, Rust experiments):
+  https://github.com/sponsors/chavansrikar
+  (also configured in `.github/FUNDING.yml` and the site footer/Why Rust CTA)
+
+---
+
+## 11. Change log (recent batches)
+
+- **2.0 Redesign (this batch):** mobile-first forge theme (light + night
+  blueprint); eight views with router rework (deep-link parent inference,
+  `#code` fix); Learn course + ownership 3D + quiz; Motion layer; capability
+  filters; three.js Ferris Reactor (now a fully sculpted realistic Ferris crab
+  on a turntable with PBR materials, hinged pincers, four leg pairs, studio
+  lighting + PMREM environment); lazy-loaded ownership 3D; performance/thermal
+  policy (24/30 fps caps, DPR 1/1.5, MSAA gating, idle stops, lazy boot);
+  monochrome rust ramp across motion; vector Ferris crab logo + favicons + new
+  OG card; footer restructure/full-bleed fix; a11y pass; honest simulated
+  labels.
+- **Earlier:** red-orange theme batch, WebGL fallback guard + inline favicon,
+  OG/Twitter cards, founder/sponsor + FUNDING, night button visibility, upload
+  media lab, keyboard view shortcuts, monochrome ASCII studio renderer, mobile
+  studio ordering.
