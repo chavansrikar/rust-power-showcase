@@ -93,3 +93,23 @@ tests/cli.rs   end-to-end tests driving the compiled binary
 Substring search only (no regex crate — that's the point of std-only),
 in-memory results per file, Unix-oriented paths. It demonstrates the
 language; ripgrep's author shows the same ideas taken much further.
+
+
+## About the author
+
+**Chavan Srikar** — B.Tech second-year student, recently completed a Diploma
+in AIML (Artificial Intelligence & Machine Learning). He builds with Rust to
+learn how fast, safe software really works; this showcase is one of those
+experiments, built and shipped during his college years.
+
+- GitHub: [@chavansrikar](https://github.com/chavansrikar)
+- Email: chavansrikar@gmail.com
+
+## Sponsor this work
+
+Sponsorship helps buy hardware — a better laptop for heavier Rust
+experiments, embedded boards, and the tools to keep building in public.
+Every contribution goes directly into faster experiments and more
+open-source Rust tools.
+
+**[💛 Sponsor on GitHub](https://github.com/sponsors/chavansrikar)**

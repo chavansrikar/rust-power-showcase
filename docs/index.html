@@ -3,7 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RustRush 🦀 — Discover Rust: Play, Explore Systems &amp; Race the Web</title>
+<title>RustRush 🦀 — Play &amp; Feel the Power of Rust (Live WebAssembly)</title>
+<meta name="description" content="Playable Rust in your browser: a 3D raycaster maze, flocking simulation, smooth snake game, sort races, JSON/Base64/CSV tools and a cloud IDE harness — all compiled from Rust to WebAssembly. No install, nothing uploaded.">
+<meta name="author" content="Chavan Srikar">
+<link rel="canonical" href="https://rust-power-showcase.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RustRush — Rust Power Showcase">
+<meta property="og:title" content="RustRush 🦀 — Play &amp; Feel the Power of Rust">
+<meta property="og:description" content="A 3D maze, flocking sim, snake game, benchmarks and developer tools — all compiled from Rust to WebAssembly and running live in your browser.">
+<meta property="og:url" content="https://rust-power-showcase.vercel.app/">
+<meta property="og:image" content="https://rust-power-showcase.vercel.app/og.png">
+<meta property="og:image:secure_url" content="https://rust-power-showcase.vercel.app/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="RustRush — Rust, in simple words. Fast like C++. Safe by design.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RustRush 🦀 — Play &amp; Feel the Power of Rust">
+<meta name="twitter:description" content="A 3D maze, flocking sim, snake game, benchmarks and developer tools — all compiled from Rust to WebAssembly and running live in your browser.">
+<meta name="twitter:image" content="https://rust-power-showcase.vercel.app/og.png">
+<meta name="twitter:image:alt" content="RustRush — Rust, in simple words. Fast like C++. Safe by design.">
+<meta name="theme-color" content="#FFFBF3">
 <style>
   :root {
     color-scheme: light;
@@ -392,6 +412,33 @@
   .logoMark { display:inline-block; will-change:transform; }
   #themeToggle { width:38px; height:38px; min-height:38px; border-radius:50%; padding:0; background:#FFFFFF; border:1px solid var(--line); color:var(--txt); font-size:16px; flex:0 0 auto; }
   body.night #themeToggle { background:#17263D; }
+  /* ===== Night visibility fixes (audited hardcoded light surfaces) ===== */
+  body.night nav.topnav a { background:#17263D; color:#EDF2FA; border-color:#35507A; }
+  body.night nav.topnav a.active, body.night .labTab.active { background:linear-gradient(180deg,#F75A16,#E04A0A); color:#fff; border-color:transparent; }
+  body.night .labTab { background:#17263D; color:#EDF2FA; border-color:#35507A; }
+  body.night .stepchip { background:#17263D; color:#A9BEDD; border-color:#273D5F; }
+  body.night .stepchip.done, body.night .tourstep.done { background:rgba(45,212,191,.14); color:#5EEAD4; border-color:rgba(45,212,191,.4); }
+  body.night .stepchip.now { background:#6D28D9; color:#fff; border-color:transparent; }
+  body.night .tokchip { background:rgba(196,181,253,.16); color:#DDD6FE; border-color:#35507A; }
+  body.night .copyrow { background:#0B1322; border-color:#273D5F; }
+  body.night code, body.night pre.ascii { color:#FDBA74; }
+  body.night .story p { color:#C9D6EA; }
+  body.night .err { color:#FCA5A5; }
+  body.night .h-titlebar, body.night .h-snake { background:#101E33; }
+  body.night .harness { box-shadow:0 24px 60px rgba(2,6,16,.45); }
+  body.night .h-tab { border-bottom-color:#101E33; }
+  body.night .dpad button { background:#1C2F4C; color:#EDF2FA; border-color:#35507A; }
+  body.night .swatch.active { border-color:#EDF2FA; }
+  body.night #cursorRing { border-color:rgba(251,146,60,.7); }
+  body.night .hero3d .cap { background:rgba(14,22,38,.9); color:#FDBA74; border-color:#273D5F; }
+  body.night #asciiStage { background:linear-gradient(180deg,#101E33,#0B1322); border-color:#273D5F; }
+  body.night canvas#snakeCv, body.night canvas.imgcv, body.night canvas[style] { background:#0B1322 !important; }
+  body.night input[type=range]::-webkit-slider-thumb { background:#F97316; border:2px solid #EDF2FA; }
+  body.night input[type=range]::-moz-range-thumb { background:#F97316; border:2px solid #EDF2FA; }
+  body.night input[type=range]::-moz-range-track { background:#35507A; }
+  body.night #editorEdit { caret-color:#FB923C; }
+  body.night .corecard { background:#17263D; color:#EDF2FA; }
+  body.night .fileBtn { color:#EDF2FA; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; }
     html { scroll-behavior:auto; }
@@ -412,6 +459,7 @@
       <span class="hide-sm">RustRush</span>
     </button>
   <a href="#play">▶️ Play</a><a href="#systems">🏗️ How Systems Work</a><a href="#studio">🎬 ASCII Studio</a><a href="#lab">🧪 Live Lab</a><a href="#heavy">🚀 Heavy Jobs</a><a href="#why">⚡ Why Rust</a><a href="#docs">📚 Docs</a>
+    <a href="https://github.com/sponsors/chavansrikar" target="_blank" rel="noopener" style="background:linear-gradient(180deg,#F75A16,#E04A0A);color:#fff;border-color:transparent;font-weight:800">💛 Sponsor</a>
     <button id="themeToggle" aria-label="Toggle night blueprint theme" aria-pressed="false" title="Night blueprint theme">🌙</button>
   </nav>
 </header>
@@ -419,7 +467,7 @@
   <span class="livebadge"><span class="dot">●</span> LIVE — Real Rust runs in your browser. Nothing is uploaded.</span>
   <div class="tourpath" aria-label="Guided tour">
     <div class="toursteps">
-    <a class="tourstep" href="#lab" data-tour="play">🐍 1 · Play the snake</a><span class="tourarrow">→</span>
+    <a class="tourstep" href="?tab=snake#/lab" data-tour="play">🐍 1 · Play the snake</a><span class="tourarrow">→</span>
     <a class="tourstep" href="#harnessSec" data-tour="switch">💻 2 · Open the code</a><span class="tourarrow">→</span>
     <a class="tourstep" href="#systems" data-tour="systems">🏗️ 3 · How systems work</a><span class="tourarrow">→</span>
     <a class="tourstep" href="#lab" data-tour="lab">🧪 4 · Race, upload &amp; encode</a><span class="tourarrow">→</span>
@@ -445,7 +493,7 @@
       </div>
       <p><span class="chip">🦊 Firefox</span><span class="chip">💬 Discord</span><span class="chip">☁️ Cloudflare</span><span class="chip">🪟 Windows</span><span class="chip">🤖 Android</span><span class="chip">🐧 Linux kernel</span></p>
       <div class="coregrid">
-        <a class="corecard" href="#code"><b>🖥️ Servers &amp; APIs</b><span>Blazing backends, tiny memory</span></a>
+        <a class="corecard" href="#harnessSec"><b>🖥️ Servers &amp; APIs</b><span>Blazing backends, tiny memory</span></a>
         <a class="corecard" href="#lab"><b>🎮 Games &amp; sims</b><span>Smooth physics, browser-playable</span></a>
         <a class="corecard" href="#systems"><b>☁️ Cloud &amp; edge</b><span>See how requests travel</span></a>
         <a class="corecard" href="#build"><b>🔌 Embedded &amp; OS</b><span>Chips, kernels, devices</span></a>
@@ -911,7 +959,7 @@ panic = "abort"</pre>
       <div class="card"><h3>🔍 Searching giant codebases — ripgrep</h3><p><b>Heavy:</b> searching millions of files, fast.<br><b>Others struggle:</b> single-threaded tools are too slow.<br><b>Rust proof:</b> ripgrep searches in parallel. Developers use it every day.</p></div>
       <div class="card"><h3>🔐 Cryptography — ring &amp; Rustls</h3><p><b>Heavy:</b> one memory bug can become a security disaster.<br><b>Others struggle:</b> old TLS code is full of buffer overflows.<br><b>Rust proof:</b> ring powers Rustls. Firefox and Cloudflare ship it.</p></div>
       <div class="card"><h3>🤖 AI data pipelines — tokenizers</h3><p>Chopping gigabytes of text into tokens, in parallel — the Rust core of Hugging Face's tokenizers. <a href="#systems">See how LLMs use tokens ↑</a></p></div>
-      <div class="card"><h3>🎮 Game engines &amp; physics</h3><p>Fixed 60 fps physics for thousands of objects — the Bevy engine runs on Rust. <a href="#lab">Play the Rust snake in the Lab ↑</a></p></div>
+      <div class="card"><h3>🎮 Game engines &amp; physics</h3><p>Fixed 60 fps physics for thousands of objects — the Bevy engine runs on Rust. <a href="?tab=snake#/lab">Play the Rust snake in the Lab ↑</a></p></div>
     </div>
   </section>
 
@@ -1014,6 +1062,13 @@ cargo build --release
 cargo test                                               # 42 tests + 5 WASM-crate tests</pre>
       <p>One Rust binary does everything: the CLI, the web server, and the game server. The games on this page are the same Rust code, compiled for your browser (<code>wasm-snake/</code>). <a href="https://github.com/chavansrikar/rust-power-showcase" target="_blank" rel="noopener">Source on GitHub ↗</a></p>
     </div>
+    <div class="card" style="margin-top:14px">
+      <h3>👋 About the maker</h3>
+      <p><b>Chavan Srikar</b> — a B.Tech second-year student. He recently completed a Diploma in AIML (Artificial Intelligence &amp; Machine Learning). He builds with Rust to learn how fast, safe software really works — this whole showcase is one of those experiments, built and shipped from his college years.</p>
+      <p>📬 <b>Contact:</b> <a href="https://github.com/chavansrikar" target="_blank" rel="noopener">GitHub @chavansrikar</a> · <a href="mailto:chavansrikar@gmail.com">chavansrikar@gmail.com</a></p>
+      <p>💛 <b>Sponsor this work:</b> sponsorship helps buy hardware — a better laptop for heavier Rust experiments, embedded boards, and the tools to keep building in public. Every contribution goes directly into faster experiments and more open-source Rust tools.</p>
+      <p><a class="chip" href="https://github.com/sponsors/chavansrikar" target="_blank" rel="noopener" style="font-weight:800">💛 Sponsor on GitHub — fuel the next build</a></p>
+    </div>
   </section>
     </div>
 
@@ -1021,7 +1076,7 @@ cargo test                                               # 42 tests + 5 WASM-cra
     <div><b>🦀 RustRush</b> — Built to be played, not just seen. Poke everything.</div>
     <nav aria-label="Footer">
       <a href="#harnessSec">Harness</a><a href="#lab">Live Lab</a><a href="#docs">Docs</a>
-      <a href="https://github.com/chavansrikar/rust-power-showcase" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="https://github.com/chavansrikar/rust-power-showcase" target="_blank" rel="noopener">GitHub ↗</a><a href="https://github.com/sponsors/chavansrikar" target="_blank" rel="noopener">💛 Sponsor</a>
       <a href="#main">Back to top ↑</a>
     </nav>
     <div>Snake, races, codec &amp; editor run compiled Rust (WebAssembly) in your browser · Terminal = simulated shell</div>
@@ -1160,8 +1215,8 @@ const DIR_NAME = {1:'up', 2:'down', 3:'left', 4:'right'};
 const OPPOSITE = {up:'down', down:'up', left:'right', right:'left'};
 function drawSnakeOn(x, st, size) {
   const cell = size / 20;
-  x.fillStyle = '#FFEDD5'; x.fillRect(0, 0, size, size);
-  x.strokeStyle = '#F3D9BE'; x.lineWidth = 1;
+  x.fillStyle = document.body.classList.contains('night') ? '#0B1322' : '#FFEDD5'; x.fillRect(0, 0, size, size);
+  x.strokeStyle = document.body.classList.contains('night') ? '#273D5F' : '#F3D9BE'; x.lineWidth = 1;
   for (let i = 0; i <= 20; i++) {
     x.beginPath(); x.moveTo(i * cell, 0); x.lineTo(i * cell, size); x.stroke();
     x.beginPath(); x.moveTo(0, i * cell); x.lineTo(size, i * cell); x.stroke();
@@ -1306,7 +1361,7 @@ $('snakeAuto').onclick = async () => {
   if (!cur0 || !cur0.alive) await snakeNew();
   snakeTimer = null; // snakeLoop (rAF) steers + steps every frame
 };
-document.querySelectorAll('.dpad button').forEach(b => b.onclick = async () => { snakeUserDriven = true; complete('play'); awardXP(10, 'First snake move', 'play-first'); await loadWasm(); stopAutopilot(); snakeTick(parseInt(b.dataset.dir, 10)); });
+document.querySelectorAll('#lab-snake .dpad button').forEach(b => b.onclick = async () => { snakeUserDriven = true; complete('play'); awardXP(10, 'First snake move', 'play-first'); await loadWasm(); stopAutopilot(); snakeTick(parseInt(b.dataset.dir, 10)); });
 ['snakeCv', 'snakeMini'].forEach(id => {
   const cv = $(id);
   if (!cv) return;
@@ -2415,6 +2470,19 @@ $('mediaFile').addEventListener('change', () => {
     showMediaErr('Please choose an image or a video file.');
   }
 });
+const dzEl = document.querySelector('.dropzone');
+if (dzEl) {
+  ['dragenter', 'dragover'].forEach(ev => dzEl.addEventListener(ev, e => { e.preventDefault(); dzEl.style.borderColor = 'var(--brand)'; }));
+  ['dragleave', 'drop'].forEach(ev => dzEl.addEventListener(ev, e => { e.preventDefault(); dzEl.style.borderColor = ''; }));
+  dzEl.addEventListener('drop', e => {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    const dt = new DataTransfer();
+    dt.items.add(f);
+    $('mediaFile').files = dt.files;
+    $('mediaFile').dispatchEvent(new Event('change'));
+  });
+}
 $('grabFrameBtn').onclick = () => {
   const v = $('mediaVideo');
   if (v.readyState >= 2) drawCover(v, v.videoWidth || 640, v.videoHeight || 360);
@@ -3028,6 +3096,14 @@ $('themeToggle').onclick = () => {
   try { localStorage.setItem('rust-theme', night ? 'night' : 'light'); } catch (_) {}
   showToast(night ? '🌙 Night blueprint on' : '☀️ Paper light on');
 };
+
+/* ---------- keyboard: 1-8 switch views (when not typing) ---------- */
+addEventListener('keydown', e => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+  const views = ['home', 'code', 'systems', 'studio', 'lab', 'heavy', 'why', 'learn'];
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= views.length) showView(views[n - 1], null, true);
+});
 
 /* ---------- boot ---------- */
 snakeNew().then(() => {
