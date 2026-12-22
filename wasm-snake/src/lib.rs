@@ -1812,7 +1812,7 @@ const MAP_STR: [&str; 16] = [
     "#.#.####.#.#####",
     "#.#....#.#.....#",
     "#.#######.####.#",
-    "#........#....#E",
+    "#........#.....E",
     "#.########.###.#",
     "#.#......#.#...#",
     "#.#.####.#.###.#",
@@ -2407,6 +2407,47 @@ mod tests {
         let c2 = maze_step(0.0, 0, 0.0);
         assert_eq!(c1, c2);
         assert_ne!(c1, 0);
+    }
+
+    #[test]
+    fn maze_exit_is_reachable() {
+        let mut start = (0usize, 0usize);
+        let mut exit = (0usize, 0usize);
+        for (r, row) in MAP_STR.iter().enumerate() {
+            for (c, ch) in row.bytes().enumerate() {
+                if ch == b'S' {
+                    start = (c, r);
+                }
+                if ch == b'E' {
+                    exit = (c, r);
+                }
+            }
+        }
+        let mut seen = vec![false; 16 * 16];
+        let mut stack = vec![start];
+        seen[start.1 * 16 + start.0] = true;
+        while let Some((c, r)) = stack.pop() {
+            if (c, r) == exit {
+                break;
+            }
+            for (dc, dr) in [(1i32, 0i32), (-1, 0), (0, 1), (0, -1)] {
+                let nc = c as i32 + dc;
+                let nr = r as i32 + dr;
+                if nc < 0 || nr < 0 || nc >= 16 || nr >= 16 {
+                    continue;
+                }
+                let (nc, nr) = (nc as usize, nr as usize);
+                if seen[nr * 16 + nc] || MAP_STR[nr].as_bytes()[nc] == b'#' {
+                    continue;
+                }
+                seen[nr * 16 + nc] = true;
+                stack.push((nc, nr));
+            }
+        }
+        assert!(
+            seen[exit.1 * 16 + exit.0],
+            "exit E must be reachable from S"
+        );
     }
 
     #[test]

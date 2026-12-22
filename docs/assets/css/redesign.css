@@ -1808,44 +1808,114 @@ body.night .dpad button { color: var(--rr-ink); background: var(--rr-panel-2); b
 .footer-bottom { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; margin-top: 12px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .1); color: #9A7A68; font-family: var(--rr-font-mono); font-size: 9px; letter-spacing: .01em; }
 .footer-bottom a { color: #E7B89A; }
 
-/* ---------- toast / cursor ---------- */
+/* ---------- toast / Rust crab cursor ---------- */
 #toast { color: #FFF4EB; background: #20120C; border: 1px solid rgba(255, 144, 92, .2); border-radius: 9px; padding: 10px 16px; font-size: 12px; box-shadow: 0 14px 40px rgba(0, 0, 0, .3); }
 #cursorRing {
   position: fixed;
   left: 0;
   top: 0;
-  width: 16px;
-  height: 16px;
-  margin: -8px 0 0 -8px;
-  border: 1.5px solid rgba(194, 65, 12, .42);
-  border-radius: 50%;
-  background: rgba(255, 90, 31, .05);
+  width: 30px;
+  height: 28px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
   pointer-events: none;
-  z-index: 90;
+  z-index: 500;
   opacity: 0;
   transform: translate3d(-100px, -100px, 0) scale(1);
   transform-origin: 50% 50%;
   will-change: transform, opacity;
-  transition: opacity .18s ease, background-color .22s ease, border-color .22s ease, box-shadow .22s ease;
+  transition: opacity .18s ease;
 }
 #cursorRing.on { opacity: 1; }
-#cursorRing.is-interactive {
-  border-color: rgba(194, 65, 12, .62);
-  background: rgba(255, 90, 31, .09);
-  box-shadow: 0 0 0 4px rgba(255, 90, 31, .06);
-}
 #cursorRing.is-text { opacity: 0; }
-#cursorRing.is-pressed { background: rgba(255, 90, 31, .16); }
-body.night #cursorRing { border-color: rgba(253, 186, 116, .46); background: rgba(253, 186, 116, .05); }
-body.night #cursorRing.is-interactive {
-  border-color: rgba(253, 186, 116, .68);
-  background: rgba(253, 186, 116, .1);
-  box-shadow: 0 0 0 4px rgba(253, 186, 116, .07);
+.crabSvg {
+  position: absolute;
+  left: 7px;
+  top: 6px;
+  width: 30px;
+  height: 28px;
+  overflow: visible;
+  filter: drop-shadow(0 2px 5px rgba(120, 32, 4, .32)) drop-shadow(0 0 10px rgba(255, 90, 31, .34));
+  transition: filter .22s ease;
 }
-body.night #cursorRing.is-pressed { background: rgba(253, 186, 116, .18); }
-@media (hover: none), (pointer: coarse) { #cursorRing { display: none; } }
-html.rr-reduced #cursorRing { display: none; }
+#cursorRing.is-interactive .crabSvg {
+  filter: drop-shadow(0 3px 7px rgba(120, 32, 4, .38)) drop-shadow(0 0 15px rgba(255, 106, 31, .7));
+}
+#cursorRing.is-pressed .crabSvg {
+  filter: drop-shadow(0 1px 4px rgba(120, 32, 4, .35)) drop-shadow(0 0 20px rgba(255, 145, 71, .92));
+}
+.crabClaw { transform-box: fill-box; transition: transform .18s cubic-bezier(.34, 1.56, .64, 1); }
+.crabClawL { transform-origin: 85% 80%; }
+.crabClawR { transform-origin: 15% 80%; }
+#cursorRing.is-interactive .crabClawL { transform: rotate(-16deg) translate(-1px, -1px); }
+#cursorRing.is-interactive .crabClawR { transform: rotate(16deg) translate(1px, -1px); }
+#cursorRing.is-pressed .crabClawL { transform: rotate(12deg) translate(1px, 1px); }
+#cursorRing.is-pressed .crabClawR { transform: rotate(-12deg) translate(-1px, 1px); }
+.crabTag {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translate(4px, -50%) scale(.581);
+  transform-origin: 0 50%;
+  padding: 3px 7px;
+  border: 1px solid rgba(255, 138, 79, .55);
+  border-radius: 999px;
+  background: rgba(32, 18, 12, .92);
+  color: #FFE9D9;
+  font-family: var(--rr-font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 5px 14px rgba(120, 32, 4, .28), 0 0 0 1px rgba(255, 90, 31, .14) inset;
+  opacity: 0;
+  transition: opacity .16s ease;
+}
+.crabTag::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FFB27A, #FF5A1F);
+  box-shadow: 0 0 6px rgba(255, 122, 26, .9);
+  vertical-align: 1px;
+}
+#cursorRing.is-left .crabTag {
+  left: auto;
+  right: 100%;
+  transform: translate(-4px, -50%) scale(.581);
+  transform-origin: 100% 50%;
+}
+#cursorRing.is-interactive .crabTag { opacity: 1; }
+#cursorRing.is-pressed .crabTag { opacity: 0; }
+body.night .crabSvg { filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .5)) drop-shadow(0 0 11px rgba(253, 146, 60, .55)); }
+body.night #cursorRing.is-interactive .crabSvg { filter: drop-shadow(0 3px 7px rgba(0, 0, 0, .55)) drop-shadow(0 0 18px rgba(253, 164, 88, .9)); }
+#crabSparks { position: fixed; inset: 0; z-index: 499; pointer-events: none; overflow: hidden; }
+.crabSpark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #FFE7CC 0 18%, #FF8A3D 55%, #C2410C 100%);
+  box-shadow: 0 0 8px rgba(255, 90, 31, .75);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.crabSpark:nth-child(3n) { background: radial-gradient(circle at 35% 35%, #FFF3E0 0 18%, #FFB020 58%, #B45309 100%); }
+.crabSpark:nth-child(3n + 1) { background: radial-gradient(circle at 35% 35%, #FFE4D1 0 18%, #F4511E 55%, #9A2E0B 100%); }
+body.night .crabSpark { box-shadow: 0 0 9px rgba(253, 164, 88, .85); }
+@media (hover: none), (pointer: coarse) { #cursorRing, #crabSparks { display: none; } }
+html.rr-reduced #cursorRing, html.rr-reduced #crabSparks { display: none; }
 
 /* ---------- motion hooks ---------- */
 [data-reveal] { will-change: transform, opacity; }
@@ -2263,14 +2333,22 @@ body.night #sys-network {
 #sys-network .netHonestNote b { color: var(--rr-ink); }
 
 .netControls { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
-.netControlTop { display: grid; grid-template-columns: minmax(220px, 1.8fr) repeat(3, minmax(118px, 1fr)); gap: 10px; align-items: start; }
+.netControlTop { display: grid; grid-template-columns: minmax(210px, 1.7fr) repeat(4, minmax(102px, 1fr)); gap: 10px; align-items: start; }
+.netTopoRow { display: flex; gap: 6px; align-items: stretch; min-width: 0; }
+.netTopoRow select { flex: 1 1 auto; min-width: 0; }
+button.netRandomBtn { flex: 0 0 auto; min-height: 38px; min-width: 38px; padding: 0 9px; border-radius: 10px; font-size: 15px; line-height: 1; box-shadow: none; }
+.netCustom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; padding: 10px 12px; border: 1px dashed var(--rr-line-strong); border-radius: 12px; background: var(--rr-panel-2); }
+body.night .netCustom { background: rgba(11, 22, 39, .55); }
+.netCustom[hidden] { display: none; }
+.netCustom input[type="range"] { width: 100%; accent-color: var(--net-accent); min-height: 32px; }
+.netField > label b { color: var(--net-accent); font-weight: 700; }
 .netField { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .netField > span, .netField > label { font-family: var(--rr-font-mono); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rr-muted); }
 .netField textarea, .netField select { width: 100%; box-sizing: border-box; border-radius: 10px; font-family: var(--rr-font-body); font-size: 13px; line-height: 1.45; color: var(--rr-ink); background: var(--rr-panel-solid); border: 1px solid var(--rr-line); }
 .netField textarea { resize: vertical; min-height: 60px; max-height: 140px; padding: 8px 10px; }
 .netField select { min-height: 38px; padding: 8px 10px; }
 .netPayloadField textarea { font-family: var(--rr-font-mono); font-size: 12px; }
-.netSeg { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--rr-line); border-radius: 11px; background: var(--rr-panel-2); align-self: flex-start; max-width: 100%; }
+.netSeg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--rr-line); border-radius: 11px; background: var(--rr-panel-2); align-self: flex-start; max-width: 100%; }
 button.netSegBtn { min-height: 30px; padding: 4px 11px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--rr-muted); font-family: var(--rr-font-mono); font-size: 11px; font-weight: 700; box-shadow: none; letter-spacing: .01em; }
 button.netSegBtn:hover { color: var(--rr-ink); background: var(--rr-panel-solid); border-color: transparent; box-shadow: none; transform: none; }
 button.netSegBtn.active, button.netSegBtn.active:hover { color: #fff; background: var(--rr-grad); border-color: transparent; box-shadow: 0 4px 10px rgba(225, 29, 72, .16); }
@@ -2284,12 +2362,27 @@ button.netSegBtn.active, button.netSegBtn.active:hover { color: #fff; background
 body.night .netCanvasCard { background: linear-gradient(180deg, #0B1627, #0E1B2F); }
 .netHud { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 8px; }
 .netHudClock { flex: 0 0 auto; padding: 4px 9px; border: 1px solid var(--rr-line); border-radius: 999px; background: var(--rr-panel-solid); color: var(--rr-ink); font-family: var(--rr-font-mono); font-size: 10px; font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
-.netHudStatus { flex: 1 1 200px; min-width: 0; text-align: right; color: var(--rr-ink); font-family: var(--rr-font-mono); font-size: 10.5px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.netHudRate { flex: 0 0 auto; padding: 4px 9px; border: 1px solid var(--rr-line); border-radius: 999px; background: var(--rr-panel-2); color: var(--rr-muted); font-family: var(--rr-font-mono); font-size: 9.5px; font-weight: 600; white-space: nowrap; }
+.netHudStatus { flex: 1 1 180px; min-width: 0; text-align: right; color: var(--rr-ink); font-family: var(--rr-font-mono); font-size: 10.5px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .netProgress { height: 4px; border-radius: 999px; background: var(--rr-line); overflow: hidden; margin-bottom: 8px; }
 .netProgress i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--net-cyan), var(--net-accent), var(--net-violet)); border-radius: 999px; }
 .netCanvasBox { width: 100%; min-width: 0; overflow: hidden; border-radius: 14px; border: 1px solid var(--rr-line); background: var(--rr-panel-solid); }
 body.night .netCanvasBox { background: #0B1627; }
 #netCanvas { display: block; width: 100%; border-radius: 13px; }
+.netOsi { margin-top: 10px; padding: 8px 9px; border: 1px solid var(--rr-line); border-radius: 12px; background: var(--rr-panel-2); }
+body.night .netOsi { background: rgba(11, 22, 39, .55); }
+.netOsiHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin-bottom: 6px; }
+.netOsiHead b { font-family: var(--rr-font-display); font-size: 11.5px; font-weight: 700; color: var(--rr-ink); }
+.netOsiHead span { font-family: var(--rr-font-mono); font-size: 8.5px; color: var(--rr-faint); }
+.netOsiTrack { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.netOsiStep { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; padding: 5px 2px; border: 1px solid var(--rr-line); border-radius: 8px; background: var(--rr-panel-solid); color: var(--rr-muted); transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease; }
+.netOsiStep b { font-family: var(--rr-font-mono); font-size: 10.5px; font-weight: 800; color: var(--rr-ink); line-height: 1.15; transition: color .18s ease; }
+.netOsiStep span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--rr-font-mono); font-size: 8.5px; font-weight: 600; line-height: 1.15; }
+.netOsiStep .osiShort { display: none; }
+.netOsiStep.is-active { color: #fff; background: var(--rr-grad); border-color: transparent; box-shadow: 0 4px 10px rgba(225, 29, 72, .2); transform: translateY(-1px); }
+.netOsiStep.is-active b { color: #fff; }
+.netOsiActive { margin: 7px 0 0; font-family: var(--rr-font-mono); font-size: 9.5px; line-height: 1.5; color: var(--rr-ink); overflow-wrap: anywhere; }
+.netOsiActive::before { content: '▸ '; color: var(--net-accent); font-weight: 800; }
 .netLegend { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 9px; font-family: var(--rr-font-mono); font-size: 9px; font-weight: 600; letter-spacing: .02em; color: var(--rr-muted); text-transform: uppercase; }
 .netLegend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .netDot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
@@ -2304,7 +2397,7 @@ body.night .netCanvasBox { background: #0B1627; }
 .netDot.k-done { background: var(--rr-green); }
 #sys-network .netCanvasHint { margin: 7px 0 0; font-size: 10.5px; line-height: 1.5; color: var(--rr-muted); }
 
-.netMetrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.netMetrics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .netMetric { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 9px 11px; border: 1px solid var(--rr-line); border-radius: 12px; background: var(--rr-panel-solid); }
 .netMetricLabel { font-family: var(--rr-font-mono); font-size: 8.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rr-muted); }
 .netMetricValue { font-family: var(--rr-font-mono); font-size: 16px; font-weight: 700; color: var(--rr-ink); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2323,6 +2416,8 @@ button.netFollowBtn { min-height: 26px; padding: 3px 9px; border-radius: 8px; fo
 .netLayer { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 9px; align-items: start; padding: 8px 9px; border: 1px solid var(--rr-line); border-radius: 11px; background: var(--rr-panel-2); }
 .netLayerTag { display: inline-grid; place-items: center; height: 26px; border-radius: 8px; font-family: var(--rr-font-mono); font-size: 10px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #C2410C, #EA580C); letter-spacing: .02em; }
 .netLayer[data-layer="l7"] .netLayerTag { background: linear-gradient(135deg, #6D28D9, #7C3AED); }
+.netLayer[data-layer="l6"] .netLayerTag { background: linear-gradient(135deg, #9D174D, #DB2777); }
+.netLayer[data-layer="l5"] .netLayerTag { background: linear-gradient(135deg, #3730A3, #6366F1); }
 .netLayer[data-layer="l4"] .netLayerTag { background: linear-gradient(135deg, #0F766E, #0D9488); }
 .netLayer[data-layer="l3"] .netLayerTag { background: linear-gradient(135deg, #C2410C, #EA580C); }
 .netLayer[data-layer="l2"] .netLayerTag { background: linear-gradient(135deg, #0369A1, #0284C7); }
@@ -2350,19 +2445,28 @@ button.netFollowBtn { min-height: 26px; padding: 3px 9px; border-radius: 8px; fo
 .netEventBody small { font-family: var(--rr-font-mono); font-size: 9.5px; line-height: 1.45; color: var(--rr-muted); overflow-wrap: anywhere; }
 #sys-network .netEmpty { margin: 4px 0 0; font-size: 11.5px; color: var(--rr-muted); }
 
-@media (max-width: 1000px) {
+@media (max-width: 1120px) {
   .netMetrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .netControlTop { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .netPayloadField { grid-column: 1 / -1; }
 }
 @media (max-width: 900px) {
   .netControlTop { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .netPayloadField { grid-column: 1 / -1; }
-  .netControlTop .netField:nth-child(4) { grid-column: 1 / -1; }
+  .netControlTop .netField:nth-child(5) { grid-column: 1 / -1; }
+  .netCustom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .netCustom .netField:last-child { grid-column: 1 / -1; }
   .netGrid { grid-template-columns: minmax(0, 1fr); }
   .netEventLog { max-height: 320px; }
 }
 @media (max-width: 560px) {
-  .netControlTop { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .netControlTop .netField:nth-child(4) { grid-column: auto; }
+  .netControlTop { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .netPayloadField, .netTopoField, .netControlTop .netField:nth-child(5) { grid-column: 1 / -1; }
+  button.netSegBtn { padding: 4px 7px; font-size: 10.5px; }
+  .netHeroCopy > p:last-child { font-size: 12px; line-height: 1.5; }
+  .netHero h3 { font-size: 1.35rem; line-height: 1.2; }
+  .netCustom { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 9px 10px; }
+  .netCustom .netField:last-child { grid-column: auto; }
   .netActions button { flex: 1 1 auto; justify-content: center; }
   .netActions #netLongPreset { margin-left: 0; }
   .netHeroBadges { max-width: none; justify-content: flex-start; }
@@ -2370,12 +2474,21 @@ button.netFollowBtn { min-height: 26px; padding: 3px 9px; border-radius: 8px; fo
   .netMetric { padding: 8px 9px; }
   .netMetricValue { font-size: 14px; }
   .netHudStatus { text-align: left; flex-basis: 100%; }
+  .netHudRate { font-size: 9px; padding: 3px 8px; }
+  .netOsi { padding: 7px 6px; }
+  .netOsiStep { padding: 5px 1px; border-radius: 7px; }
+  .netOsiStep b { font-size: 9.5px; }
+  .netOsiStep .osiFull { display: none; }
+  .netOsiStep .osiShort { display: block; font-size: 7.5px; }
+  .netOsiActive { font-size: 9px; }
+  .netOsiHead span { display: none; }
   .netCanvasCard { padding: 9px; border-radius: 14px; }
   .netPanel { padding: 10px; border-radius: 14px; }
   .netEvent { grid-template-columns: 8px 48px minmax(0, 1fr); gap: 6px; padding: 6px; }
   .netLayer { grid-template-columns: 30px minmax(0, 1fr); gap: 7px; padding: 7px; }
   #sys-network .netField textarea, #sys-network .netField select { font-size: 16px; }
   .netPayloadField textarea { font-size: 16px; }
+  .netOsiTrack { gap: 3px; }
 }
 @media (max-width: 420px) {
   .netLegend { gap: 4px 9px; font-size: 8.5px; }
@@ -2385,4 +2498,84 @@ button.netFollowBtn { min-height: 26px; padding: 3px 9px; border-radius: 8px; fo
   .netEventBody b { font-size: 11px; }
   .netEventBody small { font-size: 9px; }
   .netHonestNote { font-size: 11px !important; }
+}
+
+/* ---------- 3D Maze upgrade (avatar + tactical map + telemetry) ---------- */
+.mazeHead { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 14px; }
+.mazeHead > div { flex: 1 1 320px; min-width: 0; }
+.mazeHead h3 { margin: 0 0 6px; }
+.mazeHead p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--rr-muted); max-width: 78ch; }
+button.mazeFullBtn { flex: 0 0 auto; min-height: 36px; padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; box-shadow: none; white-space: nowrap; }
+button.mazeFullBtn[aria-pressed="true"] { color: #fff; background: var(--rr-grad); border-color: transparent; }
+.mazeAvatars { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.mazeAvatarLabel { margin-right: 2px; font-family: var(--rr-font-mono); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rr-muted); }
+button.mazeAvatarBtn { min-height: 36px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--rr-line); background: var(--rr-panel); color: var(--rr-ink); font-size: 12px; font-weight: 700; box-shadow: none; }
+button.mazeAvatarBtn:hover { border-color: var(--rr-line-strong); transform: none; box-shadow: none; }
+body.night button.mazeAvatarBtn { background: var(--rr-panel-2); color: var(--rr-ink); }
+button.mazeAvatarBtn.active, body.night button.mazeAvatarBtn.active { color: #fff; background: var(--rr-grad); border-color: transparent; box-shadow: 0 6px 14px rgba(225, 29, 72, .18); }
+
+.mazeStage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; margin-top: 12px; align-items: start; }
+.mazeViewCol, .mazeViewWrap { min-width: 0; }
+.mazeViewWrap { position: relative; }
+.mazeChip { position: absolute; left: 10px; top: 10px; z-index: 1; display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border: 1px solid var(--rr-line); border-radius: 999px; background: rgba(255, 252, 247, .9); color: var(--rr-ink); font-family: var(--rr-font-mono); font-size: 9.5px; font-weight: 700; pointer-events: none; backdrop-filter: blur(4px); }
+body.night .mazeChip { background: rgba(11, 22, 39, .82); color: var(--rr-ink); }
+.mazeWin { position: absolute; left: 50%; bottom: 12px; z-index: 3; transform: translateX(-50%); width: min(96%, 470px); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 9px 11px; border: 1px solid var(--rr-line-strong); border-radius: 12px; background: var(--rr-panel-solid); box-shadow: 0 14px 34px rgba(2, 6, 16, .22); }
+.mazeWin[hidden] { display: none; }
+.mazeWin b { font-size: 12.5px; color: var(--rr-ink); }
+.mazeWin span { flex: 1 1 120px; font-family: var(--rr-font-mono); font-size: 9.5px; line-height: 1.4; color: var(--rr-muted); }
+.mazeWin button { min-height: 30px; padding: 4px 10px; border-radius: 8px; font-size: 11px; box-shadow: none; }
+.mazeMapCard { min-width: 0; padding: 10px; border: 1px solid var(--rr-line); border-radius: 14px; background: var(--rr-panel-2); }
+body.night .mazeMapCard { background: rgba(11, 22, 39, .55); }
+.mazeMapHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.mazeMapHead b { font-size: 12px; color: var(--rr-ink); }
+.mazeMapHead span { font-family: var(--rr-font-mono); font-size: 8.5px; }
+#mazeMapCv { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto; border-radius: 10px; border: 1px solid var(--rr-line); background: var(--rr-panel-solid); }
+.mazeMapLegend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; margin: 7px 0 0; font-family: var(--rr-font-mono); font-size: 8px; }
+.mazeMapLegend span { display: inline-flex; align-items: center; gap: 4px; }
+.mazeDot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.mazeDotYou { background: var(--rr-grad); }
+.mazeDotExit { background: #0D9488; }
+.mazeDotTrail { background: #0284C7; }
+.mazeDotRoute { background: #94A3B8; }
+.mazeHud { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.mazeHudTile { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; border: 1px solid var(--rr-line); border-radius: 12px; background: var(--rr-panel-solid); }
+.mazeHudTile span { font-family: var(--rr-font-mono); font-size: 8.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rr-muted); }
+.mazeHudTile b { font-family: var(--rr-font-mono); font-size: 12px; font-weight: 700; line-height: 1.3; color: var(--rr-ink); overflow-wrap: anywhere; }
+.mazePlay { margin-top: 10px; }
+.mazeActions { margin-top: 0; align-items: center; }
+.mazeActions button { min-height: 38px; padding: 8px 13px; border-radius: 10px; font-size: 12px; box-shadow: none; }
+.mazeActions #mazeNew { color: #fff; background: var(--rr-grad); border-color: transparent; font-weight: 700; }
+.mazeDpad { grid-template-columns: repeat(3, 56px); gap: 8px; margin-top: 12px; }
+.mazeDpad button { min-height: 52px; min-width: 56px; border-radius: 12px; font-size: 18px; }
+.mazeDpad button:active { background: var(--rr-panel-solid); }
+#lab-maze .mazeHint { margin: 8px 0 0; font-size: 10.5px; line-height: 1.5; }
+
+/* Immersive maze mode */
+body.maze-immersive { overflow: hidden; }
+body.maze-immersive #lab-maze:hover, body.maze-immersive #lab-maze { position: fixed; inset: 0; z-index: 140; width: 100%; max-width: none; max-height: 100vh; height: 100vh; margin: 0; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; border-radius: 0; border-left: 0; border-right: 0; padding: 14px; background: var(--rr-bg, #FFF7EF); transform: none; animation: none; }
+body.night.maze-immersive #lab-maze { background: #0B1322; }
+
+@media (max-width: 780px) {
+  .mazeStage { grid-template-columns: minmax(0, 1fr); }
+  .mazeHud { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .mazeHudTile { padding: 7px 9px; }
+  .mazeHudTile b { font-size: 11.5px; }
+  .mazeMapCard { width: 100%; max-width: 340px; margin: 0 auto; }
+  #mazeMapCv { max-width: 280px; }
+  .mazeDpad { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; max-width: 280px; gap: 8px; margin: 12px auto 0; }
+  .mazeDpad button { width: 100%; min-width: 0; min-height: 58px; font-size: 22px; }
+  .mazeActions button { flex: 1 1 auto; min-height: 44px; }
+  .mazeActions #mazeStatus { flex: 1 1 100%; }
+  button.mazeAvatarBtn, button.mazeFullBtn { min-height: 40px; }
+  .mazeHead p { font-size: 12.5px; }
+  body.maze-immersive #lab-maze { padding: 10px; }
+  body.maze-immersive #lab-maze .mazeStage { grid-template-columns: minmax(0, 1fr); }
+  body.maze-immersive .mazeMapCard { max-width: 300px; }
+  body.maze-immersive #mazeMapCv { max-width: 240px; }
+}
+@media (max-width: 400px) {
+  .mazeAvatars { gap: 5px; }
+  button.mazeAvatarBtn { padding: 5px 9px; font-size: 11.5px; }
+  .mazeDpad button { min-height: 56px; }
+  .mazeChip { left: 8px; top: 8px; font-size: 9px; }
 }

@@ -3820,78 +3820,380 @@ $('csvRun').onclick = async () => {
   } catch (e) { $('csvStatus').textContent = '⚠️ ' + e.message; }
 };
 
-/* ---------- 3D Maze (Rust raycaster) ---------- */
+/* ---------- 3D Maze (Rust raycaster + avatar, tactical map, telemetry) ---------- */
+const MAZE_AVATARS = {
+  ferris: { emoji: '🦀', name: 'Ferris' },
+  bot: { emoji: '🤖', name: 'Bot' },
+  fox: { emoji: '🦊', name: 'Fox' },
+  penguin: { emoji: '🐧', name: 'Penguin' }
+};
+let mazeAvatar = 'ferris';
+try {
+  const savedAvatar = localStorage.getItem('rust-maze-avatar');
+  if (savedAvatar && MAZE_AVATARS[savedAvatar]) mazeAvatar = savedAvatar;
+} catch (_) {}
+
 let mazeRunning = true, mazeStarted = false, mazeLast = 0, mazeKeys = 0, mazeDragDx = 0, mazeMap = null, mazeRaf = 0;
+let mazeCells = null, mazeStart = { c: 2, r: 7 }, mazeExit = { c: 15, r: 11 };
+let mazePx = 2.5, mazePy = 7.5, mazeAngle = 0, mazeWon = false, mazeImmersive = false, mazeHome = null;
+let mazeElapsed = 0, mazeSteps = 0, mazeDist = 0, mazeTrail = [], mazeRoute = [], mazeCellKey = '', mazeTimerOn = false;
+let mazeFps = 0, mazeFrameMs = 0, mazeLastHud = 0, mazeLastMap = 0;
 const mazeCv = $('mazeCv');
+
 function mazeShouldRun() {
-  if (!wasm || !mazeStarted || !mazeRunning || document.hidden) return false;
+  if (!wasm || !mazeStarted || !mazeRunning || mazeWon || document.hidden) return false;
   const panel = $('lab-maze');
-  return !!panel && !panel.hidden;
+  return !!panel && !panel.hidden && panel.getClientRects().length > 0;
 }
 function syncMazeLoop() {
   const should = mazeShouldRun();
   if (should && !mazeRaf) {
-    mazeLast = performance.now();
+    mazeLast = 0;
     mazeRaf = requestAnimationFrame(mazeLoop);
   } else if (!should && mazeRaf) {
     cancelAnimationFrame(mazeRaf);
     mazeRaf = 0;
   }
 }
-async function mazeNew() {
-  try {
-    await loadWasm();
-    if (!wasm.maze_new) return;
-    wasm.maze_new();
-    mazeStarted = true;
-    const st = readState();
-    if (st && st.map) mazeMap = st.map.split('/');
-    $('mazeStatus').textContent = 'Engine ready — WASD / arrows to walk, drag to look';
-    syncMazeLoop();
-  } catch (e) { $('mazeStatus').textContent = '⚠️ ' + e.message; }
+function mazePalette() {
+  const night = document.body.classList.contains('night');
+  const cs = getComputedStyle(document.body);
+  const v = (name, fb) => (cs.getPropertyValue(name) || '').trim() || fb;
+  return {
+    bg: v('--rr-panel-solid', night ? '#0F1D31' : '#FFFCF7'),
+    floor: v('--rr-panel-2', night ? '#13253D' : '#FFF3E8'),
+    wall: night ? '#3A557E' : '#E8CBA8',
+    wallTop: night ? '#7FA3D4' : '#C2410C',
+    muted: v('--rr-muted', night ? '#A9BDD6' : '#6D5A4D'),
+    trail: night ? '#38BDF8' : '#0284C7',
+    route: night ? 'rgba(148,190,255,.45)' : 'rgba(109,90,77,.42)',
+    exit: night ? '#2DD4BF' : '#0D9488'
+  };
 }
-function drawMinimap(st) {
-  if (!mazeMap || !st || st.px === undefined) return;
-  const x = mazeCv.getContext('2d');
-  const cell = 8, ox = 480 - 16 * cell - 8, oy = 8;
-  x.fillStyle = 'rgba(255,251,245,.82)';
-  x.fillRect(ox - 2, oy - 2, 16 * cell + 4, 16 * cell + 4);
+function mazePassable(c, r) {
+  return r >= 0 && r < 16 && c >= 0 && c < 16 && !!mazeCells && !!mazeCells[r] && mazeCells[r][c] !== '#';
+}
+function mazeBfs(fromC, fromR, toC, toR) {
+  if (!mazeCells) return [];
+  const key = (c, r) => r * 16 + c;
+  const prev = new Map();
+  const q = [[fromC, fromR]];
+  const startK = key(fromC, fromR), goalK = key(toC, toR);
+  prev.set(startK, -1);
+  let head = 0;
+  while (head < q.length) {
+    const [c, r] = q[head++];
+    if (c === toC && r === toR) break;
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nc = c + dc, nr = r + dr, k = key(nc, nr);
+      if (!mazePassable(nc, nr) || prev.has(k)) continue;
+      prev.set(k, key(c, r));
+      q.push([nc, nr]);
+    }
+  }
+  if (!prev.has(goalK)) return [];
+  const path = [];
+  let k = goalK;
+  while (k !== -1) {
+    path.push({ c: k % 16, r: Math.floor(k / 16) });
+    k = prev.get(k);
+  }
+  return path.reverse();
+}
+function mazeUpdateRoute(force) {
+  const c = Math.floor(mazePx), r = Math.floor(mazePy);
+  const ck = c + ',' + r;
+  if (!force && ck === mazeCellKey) return false;
+  mazeCellKey = ck;
+  mazeRoute = mazeBfs(c, r, mazeExit.c, mazeExit.r);
+  return true;
+}
+function updateMazeHud() {
+  if ($('mazeTimer')) $('mazeTimer').textContent = mazeElapsed.toFixed(1) + ' s';
+  if ($('mazeSteps')) $('mazeSteps').textContent = mazeSteps + ' steps · ' + mazeDist.toFixed(1) + ' m';
+  if ($('mazeObjective')) {
+    const left = mazeRoute.length ? Math.max(0, mazeRoute.length - 1) : null;
+    $('mazeObjective').textContent = mazeWon ? 'Exit reached ✓' : (left == null ? 'Find the exit E' : 'Exit E · ' + left + ' cells');
+  }
+  if ($('mazeRust')) {
+    $('mazeRust').textContent = mazeStarted
+      ? ('480 rays · ' + mazeFrameMs.toFixed(1) + ' ms · ' + Math.round(mazeFps) + ' fps')
+      : 'loading…';
+  }
+}
+function drawMazeMap() {
+  const cv = $('mazeMapCv');
+  if (!cv) return;
+  const S = 320;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const bw = Math.round(S * dpr);
+  if (cv.width !== bw || cv.height !== bw) { cv.width = bw; cv.height = bw; }
+  const ctx = cv.getContext('2d');
+  const p = mazePalette();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, S, S);
+  ctx.fillStyle = p.bg;
+  ctx.fillRect(0, 0, S, S);
+  if (!mazeCells) {
+    ctx.fillStyle = p.muted;
+    ctx.font = '600 11px "JetBrains Mono", ui-monospace, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('Loading map…', S / 2, S / 2);
+    return;
+  }
+  const cell = S / 16;
   for (let r = 0; r < 16; r++) {
+    const row = mazeCells[r] || '';
     for (let c = 0; c < 16; c++) {
-      if ((mazeMap[r] || '')[c] === '#') {
-        x.fillStyle = '#C2410C';
-        x.fillRect(ox + c * cell, oy + r * cell, cell - 1, cell - 1);
+      const ch = row[c] || '#';
+      const x = c * cell, y = r * cell;
+      if (ch === '#') {
+        ctx.fillStyle = p.wall;
+        ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+        ctx.globalAlpha = 0.32;
+        ctx.fillStyle = p.wallTop;
+        ctx.fillRect(x + 1, y + 1, cell - 2, 2.5);
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.fillStyle = (c + r) % 2 === 0 ? p.floor : p.bg;
+        ctx.fillRect(x, y, cell, cell);
       }
     }
   }
-  const px = ox + st.px * cell, py = oy + st.py * cell;
-  x.fillStyle = '#0F766E';
-  x.beginPath(); x.arc(px, py, 3, 0, Math.PI * 2); x.fill();
-  x.strokeStyle = '#0F766E'; x.lineWidth = 2;
-  x.beginPath(); x.moveTo(px, py);
-  x.lineTo(px + Math.cos(st.a) * 12, py + Math.sin(st.a) * 12); x.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = p.muted;
+  ctx.font = '700 9px "JetBrains Mono", ui-monospace, monospace';
+  ctx.fillText('S', (mazeStart.c + 0.5) * cell, (mazeStart.r + 0.5) * cell + 0.5);
+
+  /* route hint dots (BFS shortest path from the player cell to the exit) */
+  if (!mazeWon && mazeRoute.length > 1) {
+    ctx.fillStyle = p.route;
+    for (let i = 1; i < mazeRoute.length - 1; i++) {
+      const rc = mazeRoute[i];
+      ctx.beginPath();
+      ctx.arc((rc.c + 0.5) * cell, (rc.r + 0.5) * cell, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  /* walked trail */
+  if (mazeTrail.length) {
+    ctx.strokeStyle = p.trail;
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    const first = mazeTrail[0];
+    ctx.moveTo(first.x * cell, first.y * cell);
+    for (let i = 1; i < mazeTrail.length; i++) ctx.lineTo(mazeTrail[i].x * cell, mazeTrail[i].y * cell);
+    ctx.lineTo(mazePx * cell, mazePy * cell);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  /* exit cell */
+  const ex = (mazeExit.c + 0.5) * cell, ey = (mazeExit.r + 0.5) * cell;
+  ctx.beginPath();
+  ctx.arc(ex, ey, cell * 0.45, 0, Math.PI * 2);
+  ctx.globalAlpha = mazeWon ? 0.32 : 0.18;
+  ctx.fillStyle = p.exit;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  ctx.arc(ex, ey, cell * 0.33, 0, Math.PI * 2);
+  ctx.fillStyle = p.exit;
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 10px "JetBrains Mono", ui-monospace, monospace';
+  ctx.fillText('E', ex, ey + 0.5);
+
+  /* player avatar + facing tick */
+  const ux = mazePx * cell, uy = mazePy * cell, ang = mazeAngle;
+  const fx = Math.cos(ang), fy = Math.sin(ang);
+  ctx.beginPath();
+  ctx.moveTo(ux + fx * 8, uy + fy * 8);
+  ctx.lineTo(ux + fx * 14, uy + fy * 14);
+  ctx.strokeStyle = p.trail;
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(ux, uy, cell * 0.46, 0, Math.PI * 2);
+  ctx.fillStyle = p.bg;
+  ctx.globalAlpha = 0.88;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = p.trail;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.font = '15px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif';
+  ctx.fillText(MAZE_AVATARS[mazeAvatar].emoji, ux, uy + 1);
+}
+function mazeSetAvatar(id) {
+  if (!MAZE_AVATARS[id]) return false;
+  mazeAvatar = id;
+  try { localStorage.setItem('rust-maze-avatar', id); } catch (_) {}
+  document.querySelectorAll('[data-maze-avatar]').forEach(b => {
+    const on = b.dataset.mazeAvatar === id;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  const a = MAZE_AVATARS[id];
+  if ($('mazeAvatarChip')) $('mazeAvatarChip').textContent = a.emoji + ' ' + a.name;
+  drawMazeMap();
+  return true;
+}
+function setMazeImmersive(on) {
+  if (mazeImmersive === on) return;
+  const panel = $('lab-maze');
+  if (!panel) return;
+  if (on) {
+    mazeHome = { parent: panel.parentNode, next: panel.nextSibling };
+    document.body.appendChild(panel);
+  } else if (mazeHome && mazeHome.parent) {
+    if (mazeHome.next && mazeHome.next.parentNode === mazeHome.parent) mazeHome.parent.insertBefore(panel, mazeHome.next);
+    else mazeHome.parent.appendChild(panel);
+    mazeHome = null;
+  }
+  mazeImmersive = on;
+  document.body.classList.toggle('maze-immersive', on);
+  const btn = $('mazeFull');
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(on));
+    btn.textContent = on ? '✕ Close' : '⛶ Expand';
+  }
+  mazeLast = 0;
+  syncMazeLoop();
+  drawMazeMap();
+}
+function mazeWin() {
+  if (mazeWon) return;
+  mazeWon = true;
+  mazeKeys = 0;
+  mazeDragDx = 0;
+  updateMazeHud();
+  const a = MAZE_AVATARS[mazeAvatar];
+  const summary = mazeElapsed.toFixed(1) + ' s · ' + mazeSteps + ' steps · ' + mazeDist.toFixed(1) + ' m · ' + a.emoji + ' ' + a.name;
+  if ($('mazeWinText')) $('mazeWinText').textContent = summary;
+  if ($('mazeWin')) $('mazeWin').hidden = false;
+  if ($('mazePause')) $('mazePause').disabled = true;
+  if ($('mazeStatus')) $('mazeStatus').textContent = 'Exit reached ✓ — ' + summary;
+  drawMazeMap();
+  syncMazeLoop();
+  showToast('🎉 Exit reached in ' + mazeElapsed.toFixed(1) + ' s!');
+  awardXP(35, 'Escaped the Rust maze', 'maze-win');
+}
+async function mazeNew() {
+  try {
+    await loadWasm();
+    if (!wasm || !wasm.maze_new) return;
+    wasm.maze_new();
+    mazeStarted = true;
+    mazeWon = false;
+    mazeRunning = true;
+    mazeKeys = 0; mazeDragDx = 0;
+    mazeLast = 0; mazeLastHud = 0; mazeLastMap = 0;
+    mazeElapsed = 0; mazeSteps = 0; mazeDist = 0;
+    mazeTrail = []; mazeRoute = []; mazeCellKey = ''; mazeTimerOn = false;
+    mazeFps = 0; mazeFrameMs = 0;
+    const st = readState() || {};
+    if (st.map) {
+      mazeCells = st.map.split('/');
+      mazeMap = mazeCells;
+      mazeStart = { c: 2, r: 7 };
+      mazeExit = { c: 15, r: 11 };
+      mazeCells.forEach((row, r) => {
+        const sc = row.indexOf('S');
+        if (sc >= 0) mazeStart = { c: sc, r };
+        const ec = row.indexOf('E');
+        if (ec >= 0) mazeExit = { c: ec, r };
+      });
+    }
+    mazePx = typeof st.px === 'number' ? st.px : mazeStart.c + 0.5;
+    mazePy = typeof st.py === 'number' ? st.py : mazeStart.r + 0.5;
+    mazeAngle = typeof st.a === 'number' ? st.a : 0;
+    if ($('mazeWin')) $('mazeWin').hidden = true;
+    if ($('mazePause')) {
+      $('mazePause').disabled = false;
+      $('mazePause').textContent = '⏸️ Pause';
+    }
+    if ($('mazeStatus')) $('mazeStatus').textContent = 'Engine ready — WASD / arrows to walk, drag to look, or use the pad';
+    mazeUpdateRoute(true);
+    updateMazeHud();
+    drawMazeMap();
+    syncMazeLoop();
+  } catch (e) {
+    if ($('mazeStatus')) $('mazeStatus').textContent = '⚠️ ' + e.message;
+  }
 }
 function mazeLoop(ts) {
   mazeRaf = 0;
-  if (!mazeShouldRun()) { mazeLast = ts; return; }
-  const dt = mazeLast ? Math.min(50, ts - mazeLast) : 16.7;
+  if (!mazeShouldRun()) { mazeLast = 0; return; }
+  const rawDt = mazeLast ? Math.max(0, ts - mazeLast) : 16.7;
+  const dt = mazeLast ? Math.min(50, rawDt) : 16.7;
   mazeLast = ts;
+  const instFps = 1000 / Math.max(1, Math.min(200, rawDt || 16.7));
+  mazeFps = mazeFps ? mazeFps * 0.9 + instFps * 0.1 : instFps;
+  if (mazeKeys !== 0 || Math.abs(mazeDragDx) > 1e-4) mazeTimerOn = true;
+  if (mazeTimerOn) mazeElapsed += dt / 1000;
+
+  const prevPx = mazePx, prevPy = mazePy;
+  const t0 = performance.now();
   wasm.maze_step(dt, mazeKeys, mazeDragDx);
   mazeDragDx = 0;
-  const st = readState();
+  const st = readState() || {};
+  mazePx = typeof st.px === 'number' ? st.px : prevPx;
+  mazePy = typeof st.py === 'number' ? st.py : prevPy;
+  mazeAngle = typeof st.a === 'number' ? st.a : mazeAngle;
+
   const len = 480 * 320 * 4;
   const bytes = new Uint8ClampedArray(wasm.memory.buffer, wasm.img_buf_ptr(), len);
   mazeCv.getContext('2d').putImageData(new ImageData(bytes, 480, 320), 0, 0);
-  drawMinimap(st);
+  const work = performance.now() - t0;
+  mazeFrameMs = mazeFrameMs ? mazeFrameMs * 0.88 + work * 0.12 : work;
+
+  const moved = Math.hypot(mazePx - prevPx, mazePy - prevPy);
+  let cellChanged = false;
+  if (moved > 1e-4) {
+    mazeDist += moved;
+    if (Math.floor(mazePx) !== Math.floor(prevPx) || Math.floor(mazePy) !== Math.floor(prevPy)) mazeSteps += 1;
+    const lastPoint = mazeTrail[mazeTrail.length - 1];
+    if (!lastPoint || Math.hypot(mazePx - lastPoint.x, mazePy - lastPoint.y) >= 0.12) {
+      mazeTrail.push({ x: mazePx, y: mazePy });
+      if (mazeTrail.length > 900) mazeTrail.shift();
+    }
+  }
+  if (mazeUpdateRoute(false)) cellChanged = true;
+
+  if (!mazeWon && Math.floor(mazePx) === mazeExit.c && Math.floor(mazePy) === mazeExit.r) {
+    mazeWin();
+  }
+
+  if (!mazeLastHud || ts - mazeLastHud > 120) {
+    updateMazeHud();
+    mazeLastHud = ts;
+  }
+  if (cellChanged || !mazeLastMap || ts - mazeLastMap > 70) {
+    drawMazeMap();
+    mazeLastMap = ts;
+  }
   awardXP(10, 'Entered the 3D maze', 'maze-first');
   if (mazeShouldRun()) mazeRaf = requestAnimationFrame(mazeLoop);
 }
-const MAZE_KEY_BITS = {KeyW:1, ArrowUp:1, KeyS:2, ArrowDown:2, KeyA:4, ArrowLeft:4, KeyD:8, ArrowRight:8};
+
+const MAZE_KEY_BITS = { KeyW: 1, ArrowUp: 1, KeyS: 2, ArrowDown: 2, KeyA: 4, ArrowLeft: 4, KeyD: 8, ArrowRight: 8 };
 addEventListener('keydown', e => {
+  if (e.key === 'Escape' && mazeImmersive) {
+    e.preventDefault();
+    setMazeImmersive(false);
+    const btn = $('mazeFull');
+    if (btn) btn.focus();
+    return;
+  }
   const bit = MAZE_KEY_BITS[e.code];
   if (!bit) return;
   const panel = $('lab-maze');
-  if (!panel || !panel.classList.contains('active')) return;
+  if (!panel || panel.hidden || !panel.classList.contains('active')) return;
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
   e.preventDefault();
   mazeKeys |= bit;
@@ -3902,16 +4204,29 @@ addEventListener('keyup', e => {
 });
 document.querySelectorAll('[data-mkey]').forEach(b => {
   const bit = parseInt(b.dataset.mkey, 10);
-  b.addEventListener('pointerdown', e => { e.preventDefault(); mazeKeys |= bit; });
-  const off = e => { e.preventDefault(); mazeKeys &= ~bit; };
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    try { b.setPointerCapture(e.pointerId); } catch (_) {}
+    mazeKeys |= bit;
+  });
+  const off = e => { if (e && e.preventDefault) e.preventDefault(); mazeKeys &= ~bit; };
   b.addEventListener('pointerup', off);
   b.addEventListener('pointerleave', off);
   b.addEventListener('pointercancel', off);
+  b.addEventListener('lostpointercapture', off);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+document.querySelectorAll('[data-maze-avatar]').forEach(b => {
+  b.addEventListener('click', () => {
+    if (mazeSetAvatar(b.dataset.mazeAvatar)) showToast(MAZE_AVATARS[mazeAvatar].emoji + ' ' + MAZE_AVATARS[mazeAvatar].name + ' is ready to explore');
+  });
 });
 if (mazeCv) {
   let lastX = null;
+  mazeCv.style.cursor = 'grab';
   mazeCv.addEventListener('pointerdown', e => {
     lastX = e.clientX;
+    mazeCv.style.cursor = 'grabbing';
     try { mazeCv.setPointerCapture(e.pointerId); } catch (_) {}
   });
   mazeCv.addEventListener('pointermove', e => {
@@ -3919,18 +4234,76 @@ if (mazeCv) {
     mazeDragDx += e.clientX - lastX;
     lastX = e.clientX;
   });
-  const endDrag = () => { lastX = null; };
+  const endDrag = () => { lastX = null; mazeCv.style.cursor = 'grab'; };
   mazeCv.addEventListener('pointerup', endDrag);
   mazeCv.addEventListener('pointercancel', endDrag);
-  $('mazeNew').onclick = () => mazeNew();
-  $('mazePause').onclick = () => {
+  mazeCv.addEventListener('lostpointercapture', endDrag);
+
+  const newBtn = $('mazeNew');
+  if (newBtn) newBtn.onclick = () => mazeNew();
+  const againBtn = $('mazeAgain');
+  if (againBtn) againBtn.onclick = () => mazeNew();
+  const pauseBtn = $('mazePause');
+  if (pauseBtn) pauseBtn.onclick = () => {
+    if (mazeWon) return;
     mazeRunning = !mazeRunning;
-    $('mazePause').textContent = mazeRunning ? '⏸️ Pause' : '▶️ Resume';
+    pauseBtn.textContent = mazeRunning ? '⏸️ Pause' : '▶️ Resume';
+    if (!mazeRunning) mazeKeys = 0;
+    if (mazeRunning) mazeLast = 0;
     syncMazeLoop();
   };
+  const fullBtn = $('mazeFull');
+  if (fullBtn) fullBtn.onclick = () => setMazeImmersive(!mazeImmersive);
+
+  document.querySelectorAll('.labTab').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.labtab !== 'maze' && mazeImmersive) setMazeImmersive(false);
+    syncMazeLoop();
+  }));
+  window.addEventListener('rustrush:view', () => {
+    if (mazeImmersive) setMazeImmersive(false);
+    syncMazeLoop();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) mazeKeys = 0;
+    syncMazeLoop();
+  });
+  window.addEventListener('rustrush:theme', () => drawMazeMap());
+
+  mazeSetAvatar(mazeAvatar);
+  drawMazeMap();
   mazeNew();
   syncMazeLoop();
 }
+
+window.RustMaze = {
+  restart() { return mazeNew(); },
+  setAvatar(id) { return mazeSetAvatar(id); },
+  getState() {
+    const c = Math.floor(mazePx), r = Math.floor(mazePy);
+    return {
+      ready: !!(wasm && wasm.maze_new) && mazeStarted,
+      status: $('mazeStatus') ? $('mazeStatus').textContent : '',
+      avatar: mazeAvatar,
+      avatarLabel: MAZE_AVATARS[mazeAvatar].emoji + ' ' + MAZE_AVATARS[mazeAvatar].name,
+      running: mazeRunning && !mazeWon,
+      paused: !mazeRunning,
+      won: mazeWon,
+      px: mazePx, py: mazePy, angle: mazeAngle,
+      cell: { c, r },
+      start: { c: mazeStart.c, r: mazeStart.r },
+      exit: { c: mazeExit.c, r: mazeExit.r },
+      elapsed: mazeElapsed, steps: mazeSteps, distance: mazeDist,
+      trail: mazeTrail.length,
+      route: mazeRoute.length ? Math.max(0, mazeRoute.length - 1) : 0,
+      objective: $('mazeObjective') ? $('mazeObjective').textContent : '',
+      telemetry: { raysPerFrame: 480, frameMs: mazeFrameMs, fps: mazeFps, raysPerSec: Math.round(480 * mazeFps) },
+      immersive: mazeImmersive,
+      rafActive: !!mazeRaf,
+      keys: mazeKeys,
+      mapCells: mazeCells ? mazeCells.slice() : null
+    };
+  }
+};
 
 /* ---------- Mandelbrot explorer (Rust, on-demand render) ---------- */
 async function renderMandel() {
@@ -4215,12 +4588,12 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced)
   });
 }
 
-/* ---------- minimal adaptive cursor halo (fine pointers, motion-safe) ----------
-   A soft 16px halo that follows the pointer with a light, natural spring:
-   - grows gently (to 28px) over clickable things
-   - fades out over text fields so the native caret stays clear
-   - gives a small tactile press on click
-   - stops its rAF loop when settled, hides on touch / reduced motion */
+/* ---------- Rust crab cursor companion (fine pointers, motion-safe) ----------
+   Ferris follows the pointer on a light spring, snaps its claws open over
+   clickable things with a "RUST POWER" tag, and sheds short-lived oxide
+   sparks on movement and click. The rAF loop only runs while the crab is
+   moving/animating or sparks are alive, then stops when settled; it never
+   starts for touch pointers or reduced motion. */
 if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   const ring = $('cursorRing');
   if (ring) {
@@ -4229,45 +4602,117 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     let tx = -100, ty = -100, x = -100, y = -100;
     let scale = 1, vScale = 0, baseScale = 1, raf = 0, lastT = 0, pressed = false, visible = false;
+    let tilt = 0, lastSparkX = -100, lastSparkY = -100;
+    const sparkLayer = $('crabSparks');
+    const sparks = [];
+    if (sparkLayer && !mqReduce.matches) {
+      for (let i = 0; i < 16; i++) {
+        const el = document.createElement('i');
+        el.className = 'crabSpark';
+        sparkLayer.appendChild(el);
+        sparks.push({ el, life: 0, max: 1, x: 0, y: 0, vx: 0, vy: 0, size: 1 });
+      }
+    }
+    const spawnSpark = (px, py, isBurst) => {
+      if (mqReduce.matches) return;
+      let p = null;
+      for (let i = 0; i < sparks.length; i++) {
+        const s = sparks[i];
+        if (s.life <= 0) { p = s; break; }
+        if (!p || s.life < p.life) p = s;
+      }
+      if (!p) return;
+      const a = Math.random() * Math.PI * 2;
+      const sp = isBurst ? 70 + Math.random() * 150 : 14 + Math.random() * 42;
+      p.x = px + (Math.random() - 0.5) * 10;
+      p.y = py + (Math.random() - 0.5) * 10;
+      p.vx = Math.cos(a) * sp;
+      p.vy = Math.sin(a) * sp - (isBurst ? 18 : 22);
+      p.max = isBurst ? 0.3 + Math.random() * 0.24 : 0.24 + Math.random() * 0.2;
+      p.life = p.max;
+      p.size = isBurst ? 0.75 + Math.random() * 0.75 : 0.55 + Math.random() * 0.55;
+    };
+    const burst = (px, py) => { for (let i = 0; i < 8; i++) spawnSpark(px, py, true); };
+    const clearSparks = () => {
+      for (let i = 0; i < sparks.length; i++) {
+        const s = sparks[i];
+        if (s.life > 0) { s.life = 0; s.el.style.opacity = '0'; }
+      }
+    };
     const goalScale = () => baseScale * (pressed ? 0.8 : 1);
     const draw = () => {
-      ring.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${Math.max(0.2, scale).toFixed(3)})`;
+      ring.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${tilt.toFixed(3)}rad) scale(${Math.max(0.2, scale).toFixed(3)})`;
     };
     const tick = now => {
       raf = 0;
-      if (mqReduce.matches) { ring.classList.remove('on'); return; }
+      if (mqReduce.matches) { ring.classList.remove('on'); clearSparks(); return; }
       const dt = Math.min(0.032, Math.max(0.001, (now - lastT) / 1000 || 0.016));
       lastT = now;
       const follow = 1 - Math.exp(-dt * 22);
+      const prevX = x, prevY = y;
       x += (tx - x) * follow;
       y += (ty - y) * follow;
+      const vx = (x - prevX) / dt, vy = (y - prevY) / dt;
+      const targetTilt = Math.max(-0.32, Math.min(0.32, vx * 0.007 + vy * 0.002));
+      tilt += (targetTilt - tilt) * (1 - Math.exp(-dt * 14));
       const goal = goalScale();
       const accel = (goal - scale) * 320 - vScale * 27;
       vScale += accel * dt;
       scale += vScale * dt;
+      let activeSparks = 0;
+      for (let i = 0; i < sparks.length; i++) {
+        const s = sparks[i];
+        if (s.life <= 0) continue;
+        s.life -= dt;
+        if (s.life <= 0) { s.life = 0; s.el.style.opacity = '0'; continue; }
+        activeSparks++;
+        s.vy += 90 * dt;
+        s.vx *= 1 - Math.min(1, dt * 3.2);
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        const k = s.life / s.max;
+        s.el.style.opacity = (k * 0.9).toFixed(3);
+        s.el.style.transform = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0) scale(${(s.size * (0.45 + k * 0.75)).toFixed(2)})`;
+      }
       draw();
       const settled = Math.abs(tx - x) < 0.06 && Math.abs(ty - y) < 0.06 &&
-        Math.abs(goal - scale) < 0.002 && Math.abs(vScale) < 0.02;
+        Math.abs(goal - scale) < 0.002 && Math.abs(vScale) < 0.02 &&
+        Math.abs(tilt) < 0.004 && activeSparks === 0;
       if (!settled) raf = requestAnimationFrame(tick);
-      else { x = tx; y = ty; scale = goal; vScale = 0; draw(); }
+      else { x = tx; y = ty; scale = goal; vScale = 0; tilt = 0; draw(); }
     };
     const kick = () => { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); } };
     const sync = (e, show) => {
       if (e.pointerType === 'touch' || mqReduce.matches) return;
       tx = e.clientX; ty = e.clientY;
-      if (show && !visible) { visible = true; x = tx; y = ty; ring.classList.add('on'); }
+      if (show && !visible) { visible = true; x = tx; y = ty; tilt = 0; ring.classList.add('on'); }
       const el = e.target && e.target.closest ? e.target : null;
       const inText = !!(el && el.closest(TEXT_INPUT));
       const clickable = !inText && !!(el && el.closest(INTERACTIVE)) && !el.closest(':disabled');
       ring.classList.toggle('is-text', inText);
       ring.classList.toggle('is-interactive', clickable);
-      baseScale = inText ? 0.65 : clickable ? 1.75 : 1;
+      ring.classList.toggle('is-left', clickable && e.clientX > innerWidth - 168);
+      baseScale = inText ? 0.65 : clickable ? 1.72 : 1;
       kick();
     };
-    addEventListener('pointermove', e => sync(e, true), { passive: true });
+    addEventListener('pointermove', e => {
+      sync(e, true);
+      if (!visible || e.pointerType === 'touch' || mqReduce.matches) return;
+      const d = Math.hypot(e.clientX - lastSparkX, e.clientY - lastSparkY);
+      if (d >= 14 && d < 240) {
+        lastSparkX = e.clientX; lastSparkY = e.clientY;
+        spawnSpark(e.clientX, e.clientY, false);
+        if (d > 64) spawnSpark(e.clientX, e.clientY, false);
+      } else if (d >= 240) {
+        lastSparkX = e.clientX; lastSparkY = e.clientY;
+      }
+    }, { passive: true });
     addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch' || mqReduce.matches) return;
       pressed = true; ring.classList.add('is-pressed'); sync(e, true);
+      lastSparkX = e.clientX; lastSparkY = e.clientY;
+      burst(e.clientX, e.clientY);
+      kick();
     }, { passive: true });
     const release = e => {
       if (!pressed) return;
@@ -4279,8 +4724,18 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     const hideRing = () => { visible = false; ring.classList.remove('on'); };
     document.documentElement.addEventListener('pointerleave', hideRing);
     addEventListener('blur', hideRing);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { hideRing(); if (raf) { cancelAnimationFrame(raf); raf = 0; } } });
-    if (mqReduce.addEventListener) mqReduce.addEventListener('change', () => { if (mqReduce.matches) hideRing(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        hideRing(); clearSparks();
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      }
+    });
+    if (mqReduce.addEventListener) mqReduce.addEventListener('change', () => {
+      if (mqReduce.matches) {
+        hideRing(); clearSparks();
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      }
+    });
   }
 }
 

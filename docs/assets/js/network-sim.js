@@ -1,7 +1,10 @@
 /* RustRush — Live packet journey (Systems view).
    Browser-only teaching simulation of one message crossing a network:
    TCP handshake + data segments + ACKs + loss/retransmit + response, or UDP
-   datagrams. No real packets leave the page; timings are a slowed-down model. */
+   datagrams. Every packet is encapsulated L7→L1 at the sender, crosses a
+   dynamic topology (home, mobile, enterprise, satellite, random or custom)
+   hop by hop, then decapsulates L1→L7 at the final destination.
+   No real packets leave the page; timings are a slowed-down model. */
 (function () {
   'use strict';
 
@@ -11,57 +14,292 @@
   const MSS_TCP = 1460;
   const MTU_UDP = 1200;
   const MAX_UNITS = 4;
-  const SIM_MS_PER_SEC = 60; // simulated ms per real second at 1x
   const LANE = 9;
-  const NAT_NODE = 2;
+  const LAYER_STEP = 2; // simulated ms per OSI layer step (7 layers × 2 = 14 ms per end)
+  const LAYER_COUNT = 7;
+  const LAYER_NAMES = { 7: 'Application', 6: 'Session', 5: 'Presentation', 4: 'Transport', 3: 'Network', 2: 'Data Link', 1: 'Physical' };
 
-  /* ---------- topology model ---------- */
-  const NODES = [
-    { id: 'client', icon: '💻', name: 'Your laptop', short: 'Laptop', role: 'Client app', ip: '192.168.1.42', mac: 'a4:5e:60:c1:2e:07', proc: 1 },
-    { id: 'ap', icon: '📶', name: 'Wi-Fi AP', short: 'Wi-Fi AP', role: 'Wireless access point', ip: '192.168.1.2', mac: 'f0:9f:c2:11:aa:20', proc: 1 },
-    { id: 'router', icon: '🏠', name: 'Home router', short: 'Router', role: 'NAT gateway', ip: '192.168.1.1', mac: 'b8:27:eb:44:10:9c', proc: 2 },
-    { id: 'isp', icon: '🏢', name: 'ISP metro', short: 'ISP metro', role: 'Access + aggregation', ip: '10.24.0.1', mac: '00:1c:73:2a:44:01', proc: 1 },
-    { id: 'backbone', icon: '🌐', name: 'Internet backbone', short: 'Backbone', role: 'Long-haul carrier', ip: '198.18.0.1', mac: '00:1c:73:2a:44:02', proc: 1 },
-    { id: 'edge', icon: '⚡', name: 'Edge / LB', short: 'Edge / LB', role: 'Load balancer + TLS', ip: '198.51.100.20', mac: '00:1c:73:2a:44:03', proc: 1 },
-    { id: 'server', icon: '🖥️', name: 'App server', short: 'Server', role: 'Rust API server', ip: '203.0.113.80', mac: '00:1c:73:2a:44:04', proc: 1 }
-  ];
-  const LINKS = [
-    { name: 'Wi-Fi 6', tech: '802.11ax radio', frame: '802.11 Wi-Fi frame', latency: 5, mbps: 300 },
-    { name: 'Ethernet', tech: 'Cat 6 copper', frame: 'Ethernet II frame', latency: 4, mbps: 1000 },
-    { name: 'Fibre access', tech: 'GPON fibre', frame: 'Ethernet II frame', latency: 8, mbps: 10000 },
-    { name: 'Metro fibre', tech: 'DWDM fibre', frame: 'Ethernet II frame', latency: 18, mbps: 100000 },
-    { name: 'Edge peering', tech: '10G fibre', frame: 'Ethernet II frame', latency: 2, mbps: 10000 },
-    { name: 'Rack link', tech: '10G DAC', frame: 'Ethernet II frame', latency: 2, mbps: 10000 }
-  ];
-  const CLIENT_PRIV = NODES[0].ip;
-  const CLIENT_PUB = '203.0.113.7';
-  const SERVER_IP = NODES[6].ip;
-
-  function pathCost(from, to) {
+  /* ---------- topology helpers ---------- */
+  function mulberry32(a) {
+    a = a >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function makeMac(rnd) {
+    const h = () => Math.floor(rnd() * 256).toString(16).padStart(2, '0');
+    return h() + ':' + h() + ':' + h() + ':' + h() + ':' + h() + ':' + h();
+  }
+  function pathCost(topo, from, to) {
     let t = 0, n = from;
     const dir = to > from ? 1 : -1;
-    while (n !== to) {
+    for (let guard = 0; n !== to && guard < topo.nodes.length + 2; guard++) {
       const link = dir === 1 ? n : n - 1;
-      t += LINKS[link].latency;
+      t += topo.links[link].latency;
       n += dir;
-      t += NODES[n].proc;
+      t += topo.nodes[n].proc;
     }
     return t;
   }
-  const MODEL_RTT = pathCost(0, 6) + 0.4 + pathCost(6, 0);
+  function finalizeTopology(topo) {
+    const N = topo.nodes.length;
+    topo.client = 0;
+    topo.server = N - 1;
+    topo.serverIp = topo.nodes[topo.server].ip;
+    topo.clientPriv = topo.nodes[topo.client].ip;
+    topo.pathMs = pathCost(topo, topo.client, topo.server) + 2 * LAYER_COUNT * LAYER_STEP;
+    topo.rtt = 2 * topo.pathMs + 0.4;
+    topo.badge = topo.label + ' · ' + N + ' nodes · ' + topo.links.length + ' links';
+    return topo;
+  }
+  function cloneNodes(arr) { return arr.map(n => Object.assign({}, n)); }
+  function cloneLinks(arr) { return arr.map(l => Object.assign({}, l)); }
+
+  /* ---------- fixed preset topologies ---------- */
+  const PRESETS = {
+    home: {
+      kind: 'home', label: 'Home Wi-Fi',
+      nodes: [
+        { icon: '💻', name: 'Your laptop', short: 'Laptop', role: 'Client app', ip: '192.168.1.42', mac: 'a4:5e:60:c1:2e:07', proc: 1 },
+        { icon: '📶', name: 'Wi-Fi AP', short: 'Wi-Fi AP', role: 'Wireless access point', ip: '192.168.1.2', mac: 'f0:9f:c2:11:aa:20', proc: 1 },
+        { icon: '🏠', name: 'Home router', short: 'Router', role: 'NAT gateway', ip: '192.168.1.1', mac: 'b8:27:eb:44:10:9c', proc: 2 },
+        { icon: '🏢', name: 'ISP metro', short: 'ISP metro', role: 'Access + aggregation', ip: '10.24.0.1', mac: '00:1c:73:2a:44:01', proc: 1 },
+        { icon: '🌐', name: 'Internet backbone', short: 'Backbone', role: 'Long-haul carrier', ip: '198.18.0.1', mac: '00:1c:73:2a:44:02', proc: 1 },
+        { icon: '⚡', name: 'Edge / LB', short: 'Edge / LB', role: 'Load balancer + TLS', ip: '198.51.100.20', mac: '00:1c:73:2a:44:03', proc: 1 },
+        { icon: '🖥️', name: 'App server', short: 'Server', role: 'Rust API server', ip: '203.0.113.80', mac: '00:1c:73:2a:44:04', proc: 1 }
+      ],
+      links: [
+        { name: 'Wi-Fi 6', tech: '802.11ax radio', frame: '802.11 Wi-Fi frame', latency: 5, mbps: 300 },
+        { name: 'Ethernet', tech: 'Cat 6 copper', frame: 'Ethernet II frame', latency: 4, mbps: 1000 },
+        { name: 'Fibre access', tech: 'GPON fibre', frame: 'Ethernet II frame', latency: 8, mbps: 10000 },
+        { name: 'Metro fibre', tech: 'DWDM fibre', frame: 'Ethernet II frame', latency: 18, mbps: 100000 },
+        { name: 'Edge peering', tech: '10G fibre', frame: 'Ethernet II frame', latency: 2, mbps: 10000 },
+        { name: 'Rack link', tech: '10G DAC', frame: 'Ethernet II frame', latency: 2, mbps: 10000 }
+      ],
+      natIndex: 2, clientPub: '203.0.113.7', clientPort: 51824, serverPort: 443, dropLink: 3, queueLink: 3
+    },
+    mobile: {
+      kind: 'mobile', label: 'Mobile 5G',
+      nodes: [
+        { icon: '📱', name: 'Your phone', short: 'Phone', role: 'Client app', ip: '10.42.0.17', mac: '9a:2b:7c:41:0e:31', proc: 1 },
+        { icon: '🗼', name: '5G tower', short: '5G tower', role: 'Radio access (gNB)', ip: '10.42.0.1', mac: '00:1c:73:5a:11:01', proc: 2 },
+        { icon: '📡', name: 'Carrier gateway', short: 'Carrier NAT', role: 'NAT gateway', ip: '100.64.0.1', mac: '00:1c:73:5a:11:02', proc: 2 },
+        { icon: '🏢', name: 'Carrier core', short: 'Carrier core', role: 'Mobile core', ip: '10.99.0.1', mac: '00:1c:73:5a:11:03', proc: 1 },
+        { icon: '🌐', name: 'Internet exchange', short: 'IX peering', role: 'Carrier peering', ip: '198.18.0.1', mac: '00:1c:73:5a:11:04', proc: 1 },
+        { icon: '🖥️', name: 'App server', short: 'Server', role: 'Rust API server', ip: '203.0.113.80', mac: '00:1c:73:5a:11:05', proc: 1 }
+      ],
+      links: [
+        { name: '5G NR radio', tech: '5G new radio', frame: '5G NR frame', latency: 6, mbps: 250 },
+        { name: 'Fronthaul fibre', tech: 'Fronthaul fibre', frame: 'Ethernet II frame', latency: 4, mbps: 10000 },
+        { name: 'Carrier core', tech: '100G carrier fibre', frame: 'Ethernet II frame', latency: 11, mbps: 100000 },
+        { name: 'IX peering', tech: '100G peering', frame: 'Ethernet II frame', latency: 14, mbps: 100000 },
+        { name: 'Edge link', tech: '10G fibre', frame: 'Ethernet II frame', latency: 3, mbps: 10000 }
+      ],
+      natIndex: 2, clientPub: '203.0.113.41', clientPort: 50612, serverPort: 443, dropLink: 2, queueLink: 2
+    },
+    enterprise: {
+      kind: 'enterprise', label: 'Enterprise',
+      nodes: [
+        { icon: '🖥️', name: 'Workstation', short: 'Workstation', role: 'Client app', ip: '10.20.4.18', mac: '3c:52:82:0a:11:21', proc: 1 },
+        { icon: '📶', name: 'Office Wi-Fi', short: 'Office AP', role: 'Wireless access point', ip: '10.20.4.2', mac: 'f0:9f:c2:20:aa:10', proc: 1 },
+        { icon: '🛡️', name: 'Firewall / NAT', short: 'Firewall', role: 'NAT + policy gateway', ip: '10.20.0.1', mac: '00:1c:73:6b:22:01', proc: 2 },
+        { icon: '🏢', name: 'Metro WAN', short: 'Metro WAN', role: 'Enterprise MPLS', ip: '10.24.0.1', mac: '00:1c:73:6b:22:02', proc: 1 },
+        { icon: '🌐', name: 'Internet backbone', short: 'Backbone', role: 'Long-haul carrier', ip: '198.18.0.1', mac: '00:1c:73:6b:22:03', proc: 1 },
+        { icon: '⚡', name: 'Edge / LB', short: 'Edge / LB', role: 'Load balancer + TLS', ip: '198.51.100.20', mac: '00:1c:73:6b:22:04', proc: 1 },
+        { icon: '🖥️', name: 'App server', short: 'Server', role: 'Rust API server', ip: '203.0.113.80', mac: '00:1c:73:6b:22:05', proc: 1 }
+      ],
+      links: [
+        { name: 'Office Wi-Fi', tech: '802.11ax radio', frame: '802.11 Wi-Fi frame', latency: 4, mbps: 400 },
+        { name: 'Cat 6a', tech: 'Cat 6a copper', frame: 'Ethernet II frame', latency: 1, mbps: 1000 },
+        { name: 'MPLS access', tech: 'MPLS fibre', frame: 'Ethernet II frame', latency: 6, mbps: 1000 },
+        { name: 'Metro WAN', tech: 'DWDM fibre', frame: 'Ethernet II frame', latency: 12, mbps: 10000 },
+        { name: 'Backbone', tech: 'Long-haul fibre', frame: 'Ethernet II frame', latency: 16, mbps: 100000 },
+        { name: 'Rack link', tech: '10G DAC', frame: 'Ethernet II frame', latency: 2, mbps: 10000 }
+      ],
+      natIndex: 2, clientPub: '203.0.113.19', clientPort: 53144, serverPort: 443, dropLink: 3, queueLink: 3
+    },
+    satellite: {
+      kind: 'satellite', label: 'Satellite',
+      nodes: [
+        { icon: '💻', name: 'Remote laptop', short: 'Laptop', role: 'Client app', ip: '192.168.50.22', mac: 'a4:5e:60:d5:3c:11', proc: 1 },
+        { icon: '📡', name: 'Satellite dish', short: 'Dish', role: 'VSAT modem + NAT', ip: '192.168.50.1', mac: '00:1c:73:7c:33:01', proc: 2 },
+        { icon: '🛰️', name: 'LEO satellite', short: 'LEO sat', role: 'Space relay', ip: '100.64.8.2', mac: '00:1c:73:7c:33:02', proc: 3 },
+        { icon: '🏢', name: 'Ground station', short: 'Ground station', role: 'Teleport gateway', ip: '10.80.0.1', mac: '00:1c:73:7c:33:03', proc: 1 },
+        { icon: '🌐', name: 'Internet backbone', short: 'Backbone', role: 'Long-haul carrier', ip: '198.18.0.1', mac: '00:1c:73:7c:33:04', proc: 1 },
+        { icon: '🖥️', name: 'App server', short: 'Server', role: 'Rust API server', ip: '203.0.113.80', mac: '00:1c:73:7c:33:05', proc: 1 }
+      ],
+      links: [
+        { name: 'Dish uplink', tech: 'VSAT radio', frame: 'VSAT frame', latency: 5, mbps: 300 },
+        { name: 'Space link', tech: 'LEO Ka-band radio', frame: 'LEO radio frame', latency: 22, mbps: 150 },
+        { name: 'Ground downlink', tech: 'LEO ground radio', frame: 'LEO radio frame', latency: 6, mbps: 500 },
+        { name: 'Ground fibre', tech: '10G fibre', frame: 'Ethernet II frame', latency: 8, mbps: 10000 },
+        { name: 'Backbone', tech: 'Long-haul fibre', frame: 'Ethernet II frame', latency: 14, mbps: 100000 }
+      ],
+      natIndex: 1, clientPub: '203.0.113.24', clientPort: 49736, serverPort: 443, dropLink: 2, queueLink: 2
+    }
+  };
+
+  /* ---------- random + custom topology builders ---------- */
+  const RANDOM_CLIENTS = [
+    { icon: '💻', name: 'Your laptop', short: 'Laptop', role: 'Client app' },
+    { icon: '📱', name: 'Your phone', short: 'Phone', role: 'Client app' },
+    { icon: '🖥️', name: 'Workstation', short: 'Desktop', role: 'Client app' }
+  ];
+  const RANDOM_SERVERS = [
+    { icon: '🖥️', name: 'App server', short: 'Server', role: 'Rust API server' },
+    { icon: '🗄️', name: 'Data server', short: 'Server', role: 'Database server' },
+    { icon: '☁️', name: 'Cloud service', short: 'Server', role: 'Cloud API' }
+  ];
+  const RANDOM_ACCESS = [
+    { icon: '📶', name: 'Wi-Fi AP', short: 'Wi-Fi AP', role: 'Local wireless' },
+    { icon: '🗼', name: 'Cell tower', short: 'Cell tower', role: 'Radio access' },
+    { icon: '🔀', name: 'Access switch', short: 'Access sw', role: 'Local switch' },
+    { icon: '📡', name: 'Satellite dish', short: 'Dish', role: 'Radio uplink' }
+  ];
+  const RANDOM_NATS = [
+    { icon: '🏠', name: 'Home router', short: 'Router', role: 'NAT gateway' },
+    { icon: '📡', name: 'Carrier gateway', short: 'Carrier NAT', role: 'NAT gateway' },
+    { icon: '🛡️', name: 'Office firewall', short: 'Firewall', role: 'NAT gateway' },
+    { icon: '🔀', name: 'CGNAT router', short: 'CGNAT', role: 'NAT gateway' }
+  ];
+  const RANDOM_TRANSIT = [
+    { icon: '🏢', name: 'ISP metro', short: 'ISP metro', role: 'Access + aggregation' },
+    { icon: '🌐', name: 'Internet backbone', short: 'Backbone', role: 'Long-haul carrier' },
+    { icon: '⚡', name: 'Edge / LB', short: 'Edge / LB', role: 'Load balancer + TLS' },
+    { icon: '🔀', name: 'Regional router', short: 'Regional', role: 'IP forwarding' },
+    { icon: '🗼', name: 'IX peering', short: 'IX peering', role: 'Network exchange' },
+    { icon: '☁️', name: 'Cloud edge', short: 'Cloud edge', role: 'Cloud entry point' }
+  ];
+  const RANDOM_LINKS = [
+    { name: 'Wi-Fi 6', tech: '802.11ax radio', frame: '802.11 Wi-Fi frame', lo: 3, hi: 8, mbp: [150, 300, 600] },
+    { name: '5G NR', tech: '5G new radio', frame: '5G NR frame', lo: 4, hi: 10, mbp: [100, 250, 500] },
+    { name: 'Ethernet', tech: 'Cat 6 copper', frame: 'Ethernet II frame', lo: 1, hi: 3, mbp: [1000] },
+    { name: 'Fibre access', tech: 'GPON fibre', frame: 'Ethernet II frame', lo: 4, hi: 12, mbp: [1000, 10000] },
+    { name: 'Metro fibre', tech: 'DWDM fibre', frame: 'Ethernet II frame', lo: 8, hi: 24, mbp: [10000, 100000] },
+    { name: 'Backbone', tech: 'Long-haul fibre', frame: 'Ethernet II frame', lo: 12, hi: 38, mbp: [100000] },
+    { name: 'Edge peering', tech: '10G fibre', frame: 'Ethernet II frame', lo: 2, hi: 9, mbp: [10000] },
+    { name: 'Satellite link', tech: 'LEO radio', frame: 'LEO radio frame', lo: 18, hi: 42, mbp: [100, 150, 200] },
+    { name: 'Rack DAC', tech: '10G DAC', frame: 'Ethernet II frame', lo: 1, hi: 3, mbp: [10000] }
+  ];
+  function randInt(rnd, lo, hi) { return lo + Math.floor(rnd() * (hi - lo + 1)); }
+  function pick(rnd, arr) { return arr[Math.floor(rnd() * arr.length)]; }
+  function buildRandomTopology(seed) {
+    seed = (seed == null ? Math.floor(Math.random() * 1e9) : seed) >>> 0;
+    const rnd = mulberry32(seed);
+    const N = 5 + Math.floor(rnd() * 4); // 5..8 nodes
+    const nodes = [];
+    const client = pick(rnd, RANDOM_CLIENTS);
+    const server = pick(rnd, RANDOM_SERVERS);
+    const access = pick(rnd, RANDOM_ACCESS);
+    const natNode = pick(rnd, RANDOM_NATS);
+    const subnet = 10 + Math.floor(rnd() * 200);
+    nodes.push(Object.assign({}, client, { ip: '192.168.' + subnet + '.20', mac: makeMac(rnd), proc: 1 }));
+    nodes.push(Object.assign({}, access, { ip: '192.168.' + subnet + '.2', mac: makeMac(rnd), proc: 1 }));
+    nodes.push(Object.assign({}, natNode, { ip: '192.168.' + subnet + '.1', mac: makeMac(rnd), proc: 2 }));
+    const used = new Set([client.short, access.short, natNode.short, server.short]);
+    const pool = RANDOM_TRANSIT.slice();
+    for (let i = 3; i < N - 1; i++) {
+      let t = null;
+      for (let tries = 0; tries < 12 && !t; tries++) {
+        const cand = pool[Math.floor(rnd() * pool.length)];
+        if (!used.has(cand.short)) t = cand;
+      }
+      if (!t) t = pool[i % pool.length];
+      used.add(t.short);
+      nodes.push(Object.assign({}, t, { ip: (i === N - 2 ? '198.18.0.' + i : '10.' + (20 + i) + '.0.1'), mac: makeMac(rnd), proc: 1 }));
+    }
+    nodes.push(Object.assign({}, server, { ip: '203.0.113.' + randInt(rnd, 10, 200), mac: makeMac(rnd), proc: 1 }));
+    const links = [];
+    for (let i = 0; i < N - 1; i++) {
+      const t = pick(rnd, RANDOM_LINKS);
+      links.push({
+        name: t.name, tech: t.tech, frame: t.frame,
+        latency: randInt(rnd, t.lo, t.hi), mbps: pick(rnd, t.mbp)
+      });
+    }
+    const dropLink = randInt(rnd, 1, Math.max(1, N - 3));
+    const topo = {
+      kind: 'random', label: 'Random', seed,
+      nodes, links, natIndex: 2,
+      clientPub: '203.0.113.' + randInt(rnd, 2, 220),
+      clientPort: randInt(rnd, 40000, 60000),
+      serverPort: pick(rnd, [443, 443, 8080]),
+      dropLink, queueLink: dropLink
+    };
+    return finalizeTopology(topo);
+  }
+  function buildCustomTopology(params) {
+    const N = Math.max(4, Math.min(9, Math.round(params.nodes || 6)));
+    const baseLat = Math.max(2, Math.min(60, Math.round(params.latency || 12)));
+    const mbps = parseInt(params.bandwidth, 10) || 1000;
+    const rnd = mulberry32(0xC0570 + N * 131 + baseLat * 17 + mbps);
+    const nodes = [
+      { icon: '💻', name: 'Your laptop', short: 'Laptop', role: 'Client app', ip: '192.168.10.20', mac: makeMac(rnd), proc: 1 },
+      { icon: '📶', name: 'Access point', short: 'Access point', role: 'Local wireless / switch', ip: '192.168.10.2', mac: makeMac(rnd), proc: 1 },
+      { icon: '🏠', name: 'NAT gateway', short: 'NAT gateway', role: 'NAT gateway', ip: '192.168.10.1', mac: makeMac(rnd), proc: 2 }
+    ];
+    const mids = [
+      { icon: '🏢', name: 'ISP metro', short: 'ISP metro', role: 'Access + aggregation' },
+      { icon: '🌐', name: 'Internet backbone', short: 'Backbone', role: 'Long-haul carrier' },
+      { icon: '⚡', name: 'Edge / LB', short: 'Edge / LB', role: 'Load balancer + TLS' },
+      { icon: '🔀', name: 'Regional router', short: 'Regional', role: 'IP forwarding' },
+      { icon: '☁️', name: 'Cloud edge', short: 'Cloud edge', role: 'Cloud entry point' }
+    ];
+    for (let i = 3; i < N - 1; i++) {
+      const m = mids[(i - 3) % mids.length];
+      nodes.push(Object.assign({}, m, { ip: '10.' + (40 + i) + '.0.1', mac: makeMac(rnd), proc: 1 }));
+    }
+    nodes.push({ icon: '🖥️', name: 'App server', short: 'Server', role: 'Rust API server', ip: '203.0.113.80', mac: makeMac(rnd), proc: 1 });
+    const linkNames = ['Local access', 'Access fibre', 'Metro fibre', 'Backbone', 'Peering', 'WAN fibre', 'Edge link', 'Rack link'];
+    const links = [];
+    for (let i = 0; i < N - 1; i++) {
+      links.push({
+        name: linkNames[i % linkNames.length],
+        tech: i === 0 ? 'modelled wireless link' : 'modelled fibre link',
+        frame: i === 0 ? '802.11 Wi-Fi frame' : 'Ethernet II frame',
+        latency: baseLat, mbps
+      });
+    }
+    const dropLink = Math.max(1, Math.min(N - 3, 2));
+    return finalizeTopology({
+      kind: 'custom', label: 'Custom',
+      nodes, links, natIndex: 2,
+      clientPub: '203.0.113.7', clientPort: 51234, serverPort: 443,
+      dropLink, queueLink: dropLink
+    });
+  }
+  function buildTopology(kind, params) {
+    params = params || {};
+    if (kind === 'random') return buildRandomTopology(params.seed);
+    if (kind === 'custom') return buildCustomTopology(params);
+    const p = PRESETS[kind] || PRESETS.home;
+    const topo = {
+      kind: p.kind, label: p.label,
+      nodes: cloneNodes(p.nodes), links: cloneLinks(p.links),
+      natIndex: p.natIndex, clientPub: p.clientPub, clientPort: p.clientPort,
+      serverPort: p.serverPort, dropLink: p.dropLink, queueLink: p.queueLink
+    };
+    return finalizeTopology(topo);
+  }
 
   const SCENARIO_LABEL = { clean: 'clean network', loss: 'packet loss', congested: 'congested link' };
+  const TOPO_PRESET_KEYS = ['home', 'mobile', 'enterprise', 'satellite', 'random', 'custom'];
 
   /* ---------- discrete-event simulation builder ---------- */
-  function buildSimulation(opts) {
+  function buildSimulation(opts, topo) {
     const proto = opts.proto;
     const scenario = opts.scenario;
+    const client = topo.client, server = topo.server;
+    const oneWay = topo.pathMs;
     let orderSeq = 0;
     const pending = [];
     const sim = {
-      proto, scenario, packets: [], events: [], now: 0, endTime: 0, finishTime: 0, duration: 0,
-      retransmits: 0, lost: 0, rtt: MODEL_RTT, capped: false, originalBytes: 0, bytes: 0, units: 0,
-      unitLabel: proto === 'tcp' ? 'segment' : 'datagram', doneTitle: 'Complete', rto: 0
+      proto, scenario, topology: topo, packets: [], events: [], now: 0, endTime: 0, finishTime: 0, duration: 0,
+      retransmits: 0, lost: 0, rtt: topo.rtt, capped: false, originalBytes: 0, bytes: 0, units: 0,
+      unitLabel: proto === 'tcp' ? 'segment' : 'datagram', doneTitle: 'Complete', rto: 0, simMsPerSec: 60
     };
     const at = (time, fn) => { pending.push({ time, order: orderSeq++, fn }); };
     const log = (time, kind, title, detail, packetId) => {
@@ -106,20 +344,25 @@
       pkt.proto = meta.proto || sim.proto;
       pkt.t0 = sim.now;
       let t = sim.now, n = from, dropped = false;
-      for (let guard = 0; n !== to && guard < 20; guard++) {
+      /* L7 → L1 encapsulation at the sender */
+      for (let layer = 7; layer >= 1; layer--) {
+        pkt.legs.push({ type: 'layer', layer, phase: 'encap', node: from, start: t, end: t + LAYER_STEP });
+        t += LAYER_STEP;
+      }
+      for (let guard = 0; n !== to && guard < 30; guard++) {
         const linkIdx = dir === 1 ? n : n - 1;
-        const link = LINKS[linkIdx];
+        const link = topo.links[linkIdx];
         const q = pkt.queue && pkt.queue[linkIdx] ? pkt.queue[linkIdx] : 0;
         if (q > 0) {
           pkt.legs.push({ type: 'queue', link: linkIdx, node: n, start: t, end: t + q, ms: q });
-          log(t, 'queue', 'Queued before ' + link.name, '+' + q + ' ms waiting behind other packets at ' + NODES[n].short, pkt.id);
+          log(t, 'queue', 'Queued before ' + link.name, '+' + q + ' ms waiting behind other packets at ' + topo.nodes[n].short, pkt.id);
           t += q;
         }
         if (!dropped && meta.dropLink === linkIdx) {
           const dropAt = t + link.latency * 0.55;
           pkt.legs.push({ type: 'link', link: linkIdx, from: n, to: n + dir, start: t, end: dropAt, dropped: true });
           pkt.dropped = true; pkt.dropTime = dropAt; pkt.dropLink = linkIdx;
-          log(dropAt, 'drop', pkt.label + ' dropped', 'Lost mid-way across ' + link.name + ' (' + NODES[from].short + ' → ' + NODES[to].short + ')', pkt.id);
+          log(dropAt, 'drop', pkt.label + ' dropped', 'Lost mid-way across ' + link.name + ' (' + topo.nodes[n].short + ' → ' + topo.nodes[n + dir].short + ')', pkt.id);
           sim.lost += 1;
           dropped = true;
           break;
@@ -127,9 +370,16 @@
         pkt.legs.push({ type: 'link', link: linkIdx, from: n, to: n + dir, start: t, end: t + link.latency });
         t += link.latency;
         n += dir;
-        const proc = NODES[n].proc;
+        const proc = topo.nodes[n].proc;
         pkt.legs.push({ type: 'node', node: n, start: t, end: t + proc, arrivedVia: linkIdx, final: n === to });
         t += proc;
+        if (n === to) {
+          /* L1 → L7 decapsulation at the final destination */
+          for (let layer = 1; layer <= 7; layer++) {
+            pkt.legs.push({ type: 'layer', layer, phase: 'decap', node: to, start: t, end: t + LAYER_STEP });
+            t += LAYER_STEP;
+          }
+        }
       }
       pkt.t1 = dropped ? pkt.dropTime : t;
       pkt.arrived = !dropped;
@@ -144,22 +394,22 @@
       const received = new Map();
       let contiguous = 0;
       let responded = false;
-      const RTO = Math.round(MODEL_RTT + 4);
+      const RTO = Math.round(topo.rtt + 4);
       sim.rto = RTO;
 
       at(1, () => {
-        const syn = sendPacket({ from: 0, to: 6, label: 'SYN', kind: 'hs', flags: 'SYN', seq: 0, ack: 0, bytes: 0, wireLen: 60, appText: '', payloadDesc: '—' });
+        const syn = sendPacket({ from: client, to: server, label: 'SYN', kind: 'hs', flags: 'SYN', seq: 0, ack: 0, bytes: 0, wireLen: 60, appText: '', payloadDesc: '—' });
         log(syn.t0, 'hs', 'SYN sent', 'Client asks to open a connection · seq=0 · 60 B header', syn.id);
         at(syn.t1, () => {
           log(syn.t1, 'hs', 'SYN reached server', 'Server received the connection request', syn.id);
           at(sim.now + 0.4, () => {
-            const synack = sendPacket({ from: 6, to: 0, label: 'SYN-ACK', kind: 'hs', flags: 'SYN ACK', seq: 0, ack: 1, bytes: 0, wireLen: 60, appText: '', payloadDesc: '—' });
+            const synack = sendPacket({ from: server, to: client, label: 'SYN-ACK', kind: 'hs', flags: 'SYN ACK', seq: 0, ack: 1, bytes: 0, wireLen: 60, appText: '', payloadDesc: '—' });
             log(synack.t0, 'hs', 'SYN-ACK sent', 'Server agrees and acknowledges · seq=0 · ack=1', synack.id);
             sim.rtt = synack.t1 - syn.t0;
             at(synack.t1, () => {
               log(synack.t1, 'hs', 'SYN-ACK reached client', 'Connection accepted — measured model RTT ' + Math.round(sim.rtt) + ' ms', synack.id);
               at(sim.now + 0.4, () => {
-                const ack = sendPacket({ from: 0, to: 6, label: 'ACK', kind: 'ack', flags: 'ACK', seq: 1, ack: 1, bytes: 0, wireLen: 52, appText: '', payloadDesc: '—' });
+                const ack = sendPacket({ from: client, to: server, label: 'ACK', kind: 'ack', flags: 'ACK', seq: 1, ack: 1, bytes: 0, wireLen: 52, appText: '', payloadDesc: '—' });
                 log(ack.t0, 'ack', 'ACK sent — handshake complete', 'Connection open · client starts sending data', ack.id);
                 at(ack.t1, () => {
                   log(ack.t1, 'ack', 'Handshake complete', 'Server received ACK — waiting for data', ack.id);
@@ -177,13 +427,13 @@
       }
 
       function sendSegment(seg, isRetx) {
-        const dropLink = (!isRetx && scenario === 'loss' && seg.index === dropSegIndex && !seg.droppedOnce) ? 3 : null;
-        if (dropLink === 3) seg.droppedOnce = true;
-        const q = scenario === 'congested' ? { 3: 12 + (seg.index % 4) * 8 } : null;
+        const dropLink = (!isRetx && scenario === 'loss' && seg.index === dropSegIndex && !seg.droppedOnce) ? topo.dropLink : null;
+        if (dropLink != null) seg.droppedOnce = true;
+        const q = scenario === 'congested' ? { [topo.queueLink]: 12 + (seg.index % 4) * 8 } : null;
         const numLabel = units.length > 1 ? ' ' + (seg.index + 1) + '/' + units.length : '';
         const label = (isRetx ? 'RETX' : 'DATA') + numLabel;
         const pkt = sendPacket({
-          from: 0, to: 6, label, kind: isRetx ? 'retx' : 'data', flags: 'PSH ACK', seq: 1 + seg.offset, ack: 1,
+          from: client, to: server, label, kind: isRetx ? 'retx' : 'data', flags: 'PSH ACK', seq: 1 + seg.offset, ack: 1,
           bytes: seg.len, wireLen: 40 + seg.len + 14, appText: '', payloadDesc: seg.preview,
           segIndex: seg.index, dropLink, queue: q, retransmit: isRetx, retxOf: isRetx ? seg.lastPktId : null
         });
@@ -213,7 +463,7 @@
         const dup = contiguous === prevContiguous;
         const ackNum = 1 + contiguous;
         at(sim.now + 0.5, () => {
-          const ackPkt = sendPacket({ from: 6, to: 0, label: 'ACK', kind: 'ack', flags: 'ACK', seq: 1, ack: ackNum, dup, bytes: 0, wireLen: 52, appText: '', payloadDesc: '—' });
+          const ackPkt = sendPacket({ from: server, to: client, label: 'ACK', kind: 'ack', flags: 'ACK', seq: 1, ack: ackNum, dup, bytes: 0, wireLen: 52, appText: '', payloadDesc: '—' });
           if (dup) log(ackPkt.t0, 'ack', 'Duplicate ACK ' + ackNum, 'Still missing the next segment — ACK repeats bytes up to ' + contiguous + ' B', ackPkt.id);
           else log(ackPkt.t0, 'ack', 'ACK ' + ackNum + ' sent', 'Server acknowledges ' + contiguous + ' of ' + bytes.length + ' B', ackPkt.id);
           at(ackPkt.t1, () => {
@@ -230,16 +480,16 @@
       function sendResponse() {
         const body = 'HTTP/1.1 200 OK · ' + bytes.length + ' B received' + (sim.retransmits ? ' (' + sim.retransmits + ' retransmit' + (sim.retransmits > 1 ? 's' : '') + ')' : '');
         const respBytes = enc.encode(body).length;
-        const q = scenario === 'congested' ? { 3: 10 } : null;
+        const q = scenario === 'congested' ? { [topo.queueLink]: 10 } : null;
         const pkt = sendPacket({
-          from: 6, to: 0, label: '200 OK', kind: 'resp', flags: 'PSH ACK', seq: 1, ack: 1 + bytes.length,
+          from: server, to: client, label: '200 OK', kind: 'resp', flags: 'PSH ACK', seq: 1, ack: 1 + bytes.length,
           bytes: respBytes, wireLen: 40 + respBytes + 14, appText: body, payloadDesc: body, queue: q
         });
         log(pkt.t0, 'resp', '200 OK sent', 'Server reply: ' + body, pkt.id);
         at(pkt.t1, () => {
           log(pkt.t1, 'resp', '200 OK reached client', 'Response received — ' + respBytes + ' B', pkt.id);
           at(sim.now + 0.4, () => {
-            const fin = sendPacket({ from: 0, to: 6, label: 'ACK', kind: 'finack', flags: 'ACK', seq: 1 + bytes.length, ack: 1 + respBytes, bytes: 0, wireLen: 52, appText: '', payloadDesc: '—' });
+            const fin = sendPacket({ from: client, to: server, label: 'ACK', kind: 'finack', flags: 'ACK', seq: 1 + bytes.length, ack: 1 + respBytes, bytes: 0, wireLen: 52, appText: '', payloadDesc: '—' });
             log(fin.t0, 'ack', 'Final ACK sent', 'Client confirms the response; exchange complete', fin.id);
             at(fin.t1, () => {
               log(fin.t1, 'ack', 'Final ACK reached server', 'Both sides are done — the connection can stay open or close', fin.id);
@@ -257,15 +507,15 @@
       const dropDgIndex = Math.min(1, units.length - 1);
       const receivedSet = new Set();
       const startAt = 1, gap = 8;
-      const deadline = startAt + (units.length - 1) * gap + pathCost(0, 6) + 6;
+      const deadline = startAt + (units.length - 1) * gap + oneWay + 6;
       units.forEach((u, i) => {
         at(startAt + i * gap, () => {
-          const dropLink = scenario === 'loss' && i === dropDgIndex ? 3 : null;
-          const q = scenario === 'congested' ? { 3: 12 + (i % 4) * 8 } : null;
+          const dropLink = scenario === 'loss' && i === dropDgIndex ? topo.dropLink : null;
+          const q = scenario === 'congested' ? { [topo.queueLink]: 12 + (i % 4) * 8 } : null;
           const numLabel = units.length > 1 ? ' ' + (i + 1) + '/' + units.length : '';
           const label = 'UDP' + numLabel;
           const pkt = sendPacket({
-            from: 0, to: 6, label, kind: 'data', flags: '—', seq: null, ack: null, bytes: u.len,
+            from: client, to: server, label, kind: 'data', flags: '—', seq: null, ack: null, bytes: u.len,
             wireLen: 8 + u.len + 20 + 14, appText: '', payloadDesc: u.preview, segIndex: i, dropLink, queue: q
           });
           log(pkt.t0, 'data', label + ' sent', u.len + ' B datagram · no handshake, no ACK, no retransmit', pkt.id);
@@ -281,8 +531,8 @@
         if (receivedSet.size === units.length) {
           const body = 'HTTP/1.1 200 OK · ' + units.length + ' datagram' + (units.length > 1 ? 's' : '') + ' received';
           const respBytes = enc.encode(body).length;
-          const q = scenario === 'congested' ? { 3: 10 } : null;
-          const pkt = sendPacket({ from: 6, to: 0, label: '200 OK', kind: 'resp', flags: '—', seq: null, ack: null, bytes: respBytes, wireLen: 8 + respBytes + 20 + 14, appText: body, payloadDesc: body, queue: q });
+          const q = scenario === 'congested' ? { [topo.queueLink]: 10 } : null;
+          const pkt = sendPacket({ from: server, to: client, label: '200 OK', kind: 'resp', flags: '—', seq: null, ack: null, bytes: respBytes, wireLen: 8 + respBytes + 20 + 14, appText: body, payloadDesc: body, queue: q });
           log(pkt.t0, 'resp', '200 OK sent', 'Server reply: ' + body, pkt.id);
           at(pkt.t1, () => {
             log(pkt.t1, 'resp', '200 OK reached client', 'Response received — ' + respBytes + ' B', pkt.id);
@@ -299,9 +549,9 @@
           units.forEach((u, i) => { if (!receivedSet.has(i)) missing.push(u.index + 1); });
           const body = 'HTTP/1.1 400 Incomplete · missing datagram' + (missing.length > 1 ? 's ' : ' ') + missing.join(', ');
           const respBytes = enc.encode(body).length;
-          const q = scenario === 'congested' ? { 3: 10 } : null;
+          const q = scenario === 'congested' ? { [topo.queueLink]: 10 } : null;
           log(deadline, 'info', 'Server app sees a gap', receivedSet.size + '/' + units.length + ' datagrams arrived — missing ' + missing.join(', '), null);
-          const pkt = sendPacket({ from: 6, to: 0, label: '400 ERR', kind: 'resp', flags: '—', seq: null, ack: null, bytes: respBytes, wireLen: 8 + respBytes + 20 + 14, appText: body, payloadDesc: body, queue: q });
+          const pkt = sendPacket({ from: server, to: client, label: '400 ERR', kind: 'resp', flags: '—', seq: null, ack: null, bytes: respBytes, wireLen: 8 + respBytes + 20 + 14, appText: body, payloadDesc: body, queue: q });
           log(pkt.t0, 'resp', '400 Incomplete sent', 'Server reply: ' + body, pkt.id);
           at(pkt.t1, () => {
             log(pkt.t1, 'resp', '400 Incomplete reached client', 'Client sees the reply — ' + respBytes + ' B; UDP will not resend the missing datagram', pkt.id);
@@ -337,6 +587,7 @@
     for (const e of sim.events) if (e.time > maxT) maxT = e.time;
     if (!sim.finishTime) sim.finishTime = maxT;
     sim.duration = maxT + 35;
+    sim.simMsPerSec = Math.max(60, Math.min(240, Math.round(sim.finishTime / 10)));
     return sim;
   }
 
@@ -351,17 +602,31 @@
 
   const state = {
     sim: null, t: 0, state: 'idle', speed: 1, proto: 'tcp', scenario: 'clean',
-    selectedId: null, followLive: true, revealed: 0, lastTs: 0, inspectorSig: ''
+    selectedId: null, followLive: true, revealed: 0, lastTs: 0, inspectorSig: '',
+    topologyKind: 'home', topology: buildTopology('home'),
+    custom: { nodes: 6, latency: 12, bandwidth: 1000 }, seed: null, osiInfo: null
   };
 
   const LAYER_DEFS = [
     { key: 'l7', tag: 'L7', name: 'Application', hint: 'HTTP message' },
+    { key: 'l6', tag: 'L6', name: 'Session', hint: 'connection state' },
+    { key: 'l5', tag: 'L5', name: 'Presentation', hint: 'encoding + TLS (modelled)' },
     { key: 'l4', tag: 'L4', name: 'Transport', hint: 'TCP / UDP segment' },
-    { key: 'l3', tag: 'L3', name: 'Network', hint: 'IPv4 packet' },
-    { key: 'l2', tag: 'L2', name: 'Link', hint: 'frame + MAC' },
+    { key: 'l3', tag: 'L3', name: 'Network', hint: 'IPv4 packet + NAT' },
+    { key: 'l2', tag: 'L2', name: 'Data Link', hint: 'frame + MAC' },
     { key: 'l1', tag: 'L1', name: 'Physical', hint: 'radio / fibre' }
   ];
+  const OSI_STEPS = [
+    { layer: 7, tag: 'L7', name: 'Application', short: 'App' },
+    { layer: 6, tag: 'L6', name: 'Session', short: 'Session' },
+    { layer: 5, tag: 'L5', name: 'Presentation', short: 'Pres' },
+    { layer: 4, tag: 'L4', name: 'Transport', short: 'Trans' },
+    { layer: 3, tag: 'L3', name: 'Network', short: 'Net' },
+    { layer: 2, tag: 'L2', name: 'Data Link', short: 'Link' },
+    { layer: 1, tag: 'L1', name: 'Physical', short: 'Phys' }
+  ];
   const METRIC_DEFS = [
+    { key: 'network', label: 'Network' },
     { key: 'payload', label: 'Payload' },
     { key: 'proto', label: 'Protocol' },
     { key: 'rtt', label: 'Model RTT' },
@@ -433,25 +698,39 @@
     ctx.arcTo(x, y, x + rr, y, rr);
     ctx.closePath();
   }
+  function rateShort(mbps) { return mbps >= 1000 ? (mbps / 1000) + 'G' : mbps + 'M'; }
+  function rateLong(mbps) { return mbps >= 1000 ? (mbps / 1000) + ' Gbps' : mbps + ' Mbps'; }
+  function compactLabel(label, narrow) {
+    if (!narrow) return label;
+    if (label === 'SYN-ACK') return 'S-ACK';
+    if (label === 'ACK') return 'A';
+    if (label === '200 OK') return '200';
+    if (label === '400 ERR') return '400';
+    if (label === 'DATA') return 'D';
+    if (label === 'UDP') return 'U';
+    let m = /^(DATA|RETX|UDP)\s+(\d+)\/(\d+)$/.exec(label);
+    if (m) return (m[1] === 'DATA' ? 'D' : m[1] === 'RETX' ? 'R' : 'U') + m[2];
+    return label;
+  }
 
   /* ---------- responsive topology layout + canvas sizing ---------- */
   function computeLayout(w, h, narrow) {
+    const N = state.topology.nodes.length;
     const nodes = [];
+    const tiny = w < 300;
+    let nodeR;
     if (!narrow) {
-      const padX = Math.max(52, Math.min(68, w * 0.055));
-      const cy = h * 0.52;
-      for (let i = 0; i < NODES.length; i++) nodes.push({ x: padX + (w - padX * 2) * (i / (NODES.length - 1)), y: cy });
+      nodeR = N > 7 ? 18 : 23;
+      const padX = N > 7 ? Math.max(40, Math.min(56, w * 0.05)) : Math.max(52, Math.min(68, w * 0.055));
+      const cy = h * 0.5;
+      for (let i = 0; i < N; i++) nodes.push({ x: padX + (w - padX * 2) * (i / (N - 1)), y: cy });
     } else {
-      const padX = Math.max(26, w * 0.1);
-      const colW = (w - padX * 2) / 3;
-      const topY = h * 0.27;
-      const botY = h * 0.76;
-      for (let i = 0; i < NODES.length; i++) {
-        if (i <= 3) nodes.push({ x: padX + colW * i, y: topY });
-        else nodes.push({ x: padX + colW * (6 - i), y: botY });
-      }
+      nodeR = tiny ? 14 : 16;
+      const x = tiny ? 32 : 42;
+      const topY = 44, botY = h - 44;
+      for (let i = 0; i < N; i++) nodes.push({ x, y: topY + (botY - topY) * (i / (N - 1)) });
     }
-    return { w, h, narrow, tiny: w < 300, nodes };
+    return { w, h, narrow, tiny, nodes, nodeR };
   }
 
   function resizeCanvas() {
@@ -460,7 +739,8 @@
     if (!w) return;
     const narrow = w < 700;
     const cssW = Math.round(w);
-    const cssH = narrow ? 380 : 340;
+    const N = state.topology.nodes.length;
+    const cssH = narrow ? Math.max(380, Math.min(580, 84 + (N - 1) * 58)) : 340;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const bw = Math.round(cssW * dpr), bh = Math.round(cssH * dpr);
     if (els.canvas.width !== bw || els.canvas.height !== bh) {
@@ -500,13 +780,22 @@
       return { x: pt.x, y: pt.y, leg };
     }
     if (leg.type === 'queue') {
-      const pt = linkPoint(leg.link, pkt.direction, pkt.direction === 'fwd' ? 0.16 : 0.84);
+      const pt = linkPoint(leg.link, pkt.direction, 0.16);
       return { x: pt.x, y: pt.y, leg };
     }
     if (leg.type === 'node') {
       const via = leg.arrivedVia == null ? 0 : leg.arrivedVia;
-      const pt = linkPoint(via, pkt.direction, pkt.direction === 'fwd' ? 0.95 : 0.05);
+      const pt = linkPoint(via, pkt.direction, 0.95);
       return { x: pt.x, y: pt.y, leg };
+    }
+    if (leg.type === 'layer') {
+      const nd = layout.nodes[leg.node] || layout.nodes[0];
+      const side = leg.phase === 'encap' ? -1 : 1;
+      return {
+        x: nd.x + (layout.narrow ? 0 : side * 18),
+        y: Math.max(13, nd.y - layout.nodeR - 14),
+        leg
+      };
     }
     return null;
   }
@@ -515,6 +804,7 @@
   function draw() {
     if (!ctx || !layout || !palette) return;
     const p = palette, w = layout.w, h = layout.h, narrow = layout.narrow;
+    const topo = state.topology, nodes = topo.nodes, links = topo.links;
     const sim = state.sim, t = state.t;
     ctx.clearRect(0, 0, w, h);
 
@@ -537,7 +827,7 @@
       const leg = pos.leg;
       if (leg.type === 'link') linkActive.set(leg.link, col);
       else if (leg.type === 'queue') { linkActive.set(leg.link, '#F59E0B'); nodeActive.set(leg.node, '#F59E0B'); }
-      else if (leg.type === 'node') nodeActive.set(leg.node, col);
+      else if (leg.type === 'node' || leg.type === 'layer') nodeActive.set(leg.node, col);
     }
     if (sim) {
       for (const pkt of sim.packets) {
@@ -549,7 +839,7 @@
     }
 
     /* links */
-    for (let i = 0; i < LINKS.length; i++) {
+    for (let i = 0; i < links.length; i++) {
       const A = layout.nodes[i], B = layout.nodes[i + 1];
       ctx.save();
       ctx.lineCap = 'round';
@@ -579,24 +869,28 @@
 
     /* link label chips */
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (let i = 0; i < LINKS.length; i++) {
-      const L = LINKS[i];
+    for (let i = 0; i < links.length; i++) {
+      const L = links[i];
       const A = layout.nodes[i], B = layout.nodes[i + 1];
       const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
       const horizontal = Math.abs(B.x - A.x) >= Math.abs(B.y - A.y);
-      const yOff = narrow ? [32, 54] : [40, 62];
-      let lx = mx, ly = my;
-      if (horizontal) ly = my - yOff[i % 2];
-      else lx = mx - (narrow ? 46 : 66);
-      const congested = i === 3 && sim && sim.scenario === 'congested';
-      const rate = narrow
-        ? (L.mbps >= 1000 ? (L.mbps / 1000) + 'G' : L.mbps + 'M')
-        : (L.mbps >= 1000 ? (L.mbps / 1000) + ' Gbps' : L.mbps + ' Mbps');
+      const congested = i === topo.queueLink && sim && sim.scenario === 'congested';
       const txt = narrow
-        ? (L.latency + ' ms · ' + rate)
-        : (L.latency + ' ms · ' + rate + (congested ? ' · queue' : ''));
-      ctx.font = '600 ' + (narrow ? 8.5 : 9.5) + 'px "JetBrains Mono", ui-monospace, monospace';
+        ? (L.latency + ' ms · ' + rateShort(L.mbps) + (congested ? ' · Q' : ''))
+        : (L.latency + ' ms · ' + (nodes.length > 7 ? rateShort(L.mbps) : rateLong(L.mbps)) + (congested ? ' · queue' : ''));
+      const fs = narrow ? 8.5 : 9.5;
+      ctx.font = '600 ' + fs + 'px "JetBrains Mono", ui-monospace, monospace';
       const chipW = ctx.measureText(txt).width + (narrow ? 12 : 14), chipH = narrow ? 17 : 19;
+      let lx, ly;
+      if (narrow) {
+        lx = A.x + layout.nodeR + 12 + chipW / 2;
+        ly = my;
+      } else if (horizontal) {
+        const yOff = [40, 62];
+        lx = mx; ly = my - yOff[i % 2];
+      } else {
+        lx = mx - 66; ly = my;
+      }
       lx = Math.max(chipW / 2 + 3, Math.min(w - chipW / 2 - 3, lx));
       ly = Math.max(chipH / 2 + 3, Math.min(h - chipH / 2 - 3, ly));
       roundRectPath(lx - chipW / 2, ly - chipH / 2, chipW, chipH, 9);
@@ -610,7 +904,7 @@
     }
 
     /* nodes */
-    for (let i = 0; i < NODES.length; i++) drawNode(i, nodeActive.get(i), p, narrow);
+    for (let i = 0; i < nodes.length; i++) drawNode(i, nodeActive.get(i), p, narrow);
 
     /* packets (selected drawn last) */
     const sorted = active.slice().sort((a, b) => {
@@ -659,9 +953,11 @@
   }
 
   function drawNode(i, activeCol, p, narrow) {
-    const n = layout.nodes[i], N = NODES[i];
+    const n = layout.nodes[i], N = state.topology.nodes[i];
     const tiny = !!layout.tiny;
-    const R = tiny ? 17 : (narrow ? 19 : 23);
+    const R = layout.nodeR;
+    const isServer = i === state.topology.server;
+    const teal = p.night ? '#2DD4BF' : '#0D9488';
     ctx.save();
     if (activeCol) {
       ctx.beginPath();
@@ -669,19 +965,39 @@
       ctx.fillStyle = hexA(activeCol, 0.18); ctx.fill();
       ctx.strokeStyle = hexA(activeCol, 0.75); ctx.lineWidth = 2; ctx.stroke();
     }
+    if (isServer) {
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, R + 5, 0, Math.PI * 2);
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = hexA(teal, 0.8); ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.beginPath(); ctx.arc(n.x, n.y, R, 0, Math.PI * 2);
     ctx.fillStyle = p.panel; ctx.fill();
-    ctx.strokeStyle = activeCol || p.lineStrong; ctx.lineWidth = activeCol ? 2 : 1.2; ctx.stroke();
+    ctx.strokeStyle = activeCol || (isServer ? teal : p.lineStrong); ctx.lineWidth = activeCol ? 2 : (isServer ? 1.6 : 1.2); ctx.stroke();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = (tiny ? 15 : (narrow ? 17 : 19)) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif';
+    ctx.font = (tiny ? 14 : (narrow ? 15 : 19)) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif';
     ctx.fillText(N.icon, n.x, n.y + 1);
-    ctx.font = '700 ' + (tiny ? 9.5 : (narrow ? 10.5 : 11.5)) + 'px Inter, "Segoe UI", system-ui, sans-serif';
-    ctx.fillStyle = activeCol || p.ink;
-    ctx.fillText(narrow ? N.short : N.name, n.x, n.y + R + (tiny ? 13 : (narrow ? 15 : 17)));
     if (!narrow) {
-      ctx.font = '500 9.5px Inter, "Segoe UI", system-ui, sans-serif';
-      ctx.fillStyle = p.muted;
-      ctx.fillText(N.role, n.x, n.y + R + 31);
+      const compact = state.topology.nodes.length > 7;
+      ctx.textAlign = 'center';
+      ctx.font = '700 ' + (tiny ? 9.5 : (compact ? 10 : 11.5)) + 'px Inter, "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = activeCol || p.ink;
+      ctx.fillText(compact ? N.short : N.name, n.x, n.y + R + (compact ? 13 : 17));
+      if (!compact) {
+        ctx.font = '500 9.5px Inter, "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = isServer ? teal : p.muted;
+        ctx.fillText(isServer ? 'final destination' : N.role, n.x, n.y + R + 31);
+      }
+    } else {
+      const lx = n.x + R + 10;
+      ctx.textAlign = 'left';
+      ctx.font = '700 ' + (tiny ? 9.5 : 10.5) + 'px Inter, "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = activeCol || p.ink;
+      ctx.fillText(N.short, lx, n.y - 4);
+      ctx.font = '500 ' + (tiny ? 7.8 : 8.5) + 'px Inter, "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = isServer ? teal : p.muted;
+      ctx.fillText(isServer ? 'final destination' : N.role, lx, n.y + 8);
     }
     ctx.restore();
   }
@@ -693,11 +1009,11 @@
     ctx.save();
     ctx.font = '700 ' + fs + 'px "JetBrains Mono", ui-monospace, monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const label = pkt.label;
+    const label = compactLabel(pkt.label, narrow);
     const tw = ctx.measureText(label).width;
-    const capW = Math.max(30, tw + (tiny ? 11 : 16)), capH = tiny ? 18 : (narrow ? 20 : 22);
+    const capW = Math.max(26, tw + (tiny ? 11 : 16)), capH = tiny ? 18 : (narrow ? 20 : 22);
     const x = Math.max(capW / 2 + 4, Math.min(layout.w - capW / 2 - 4, pos.x));
-    const y = pos.y;
+    const y = Math.max(capH / 2 + 4, Math.min(layout.h - capH / 2 - 4, pos.y));
     ctx.shadowColor = hexA(col, 0.55);
     ctx.shadowBlur = 10; ctx.shadowOffsetY = 2;
     roundRectPath(x - capW / 2, y - capH / 2, capW, capH, capH / 2);
@@ -723,36 +1039,56 @@
     ctx.restore();
   }
 
-  /* ---------- inspector descriptions ---------- */
-  function hopContext(pkt, t) {
+  /* ---------- inspector descriptions (all 7 OSI layers) ---------- */
+  function hopContext(pkt, t, topo) {
     const legs = pkt.legs;
     if (!legs.length) return null;
     let leg = null;
     for (const L of legs) if (t >= L.start - 1e-6 && t <= L.end + 1e-6) { leg = L; break; }
     if (!leg) leg = t < pkt.t0 ? legs[0] : legs[legs.length - 1];
     let linkIdx;
+    const lastLink = topo.links.length - 1;
     if (leg.type === 'link' || leg.type === 'queue') linkIdx = leg.link;
-    else linkIdx = leg.arrivedVia == null ? (pkt.direction === 'fwd' ? 0 : 5) : leg.arrivedVia;
+    else if (leg.type === 'node') linkIdx = leg.arrivedVia == null ? (pkt.direction === 'fwd' ? 0 : lastLink) : leg.arrivedVia;
+    else if (leg.type === 'layer') linkIdx = leg.phase === 'encap' ? (pkt.direction === 'fwd' ? 0 : lastLink) : (pkt.direction === 'fwd' ? lastLink : 0);
+    else linkIdx = 0;
+    linkIdx = Math.max(0, Math.min(lastLink, linkIdx));
     return { leg, linkIdx };
   }
 
-  function natState(pkt, leg) {
-    if (pkt.direction === 'fwd') {
-      if (leg.type === 'node' && leg.node === NAT_NODE) return 'rewriting';
-      if ((leg.type === 'link' || leg.type === 'queue') && leg.link < 2) return 'private';
-      if (leg.type === 'node' && leg.node < NAT_NODE) return 'private';
-      return 'public';
+  function natState(pkt, leg, topo) {
+    const nat = topo.natIndex;
+    const fwd = pkt.direction === 'fwd';
+    if (leg.type === 'node' || leg.type === 'layer') {
+      if (leg.node === nat) return 'rewriting';
+      if (fwd) return leg.node < nat ? 'private' : 'public';
+      return leg.node > nat ? 'public' : 'private';
     }
-    if (leg.type === 'node' && leg.node === NAT_NODE) return 'rewriting';
-    if ((leg.type === 'link' || leg.type === 'queue') && leg.link > 1) return 'public';
-    if (leg.type === 'node' && leg.node > NAT_NODE) return 'public';
-    return 'private';
+    const linkIdx = leg.link;
+    if (fwd) return linkIdx < nat ? 'private' : 'public';
+    return linkIdx >= nat ? 'public' : 'private';
   }
 
-  function l4Text(pkt, sim) {
+  function l6Text(pkt, topo) {
+    const pair = topo.nodes[topo.client].short + ':' + topo.clientPort + ' ↔ ' + topo.nodes[topo.server].short + ':' + topo.serverPort;
+    if (pkt.proto === 'udp') return 'No session layer state — each UDP datagram is independent (' + pair + ')';
+    if (pkt.kind === 'hs') {
+      if (pkt.label === 'SYN') return 'Opens the TCP session (SYN_SENT → SYN_RCVD) · tracks 5-tuple ' + pair;
+      return 'Accepts the TCP session (SYN_RCVD) · same 5-tuple ' + pair;
+    }
+    if (pkt.kind === 'finack') return 'Confirms the reply on the open TCP session · 5-tuple ' + pair;
+    return 'Established TCP session · 5-tuple ' + pair + ' · seq/ack keep bytes in order';
+  }
+  function l5Text(pkt, topo) {
+    const bytes = pkt.bytes || 0;
+    if (pkt.proto === 'udp') return 'UTF-8 text encoded into ' + bytes + ' B · plaintext datagrams (no TLS modelled)';
+    if (pkt.kind === 'hs' || (bytes === 0 && pkt.kind !== 'resp')) return 'Character encoding + TLS 1.3-style protection modelled (no real crypto) · 0 B payload';
+    return 'UTF-8 text encoded · TLS 1.3-style encryption modelled (simplified, no real crypto) · ' + bytes + ' B payload';
+  }
+  function l4Text(pkt, sim, topo) {
     if (pkt.proto === 'udp') {
-      const sport = pkt.direction === 'fwd' ? 51824 : 443;
-      const dport = pkt.direction === 'fwd' ? 443 : 51824;
+      const sport = pkt.direction === 'fwd' ? topo.clientPort : topo.serverPort;
+      const dport = pkt.direction === 'fwd' ? topo.serverPort : topo.clientPort;
       return 'UDP · src port ' + sport + ' → dst port ' + dport + ' · ' + pkt.bytes + ' B payload · 8 B header · no handshake, no ACK, no retransmit';
     }
     if (pkt.kind === 'hs') {
@@ -774,19 +1110,23 @@
   }
 
   function describePacket(pkt, t, sim) {
-    const hc = hopContext(pkt, t);
+    const topo = sim.topology;
+    const hc = hopContext(pkt, t, topo);
     const linkIdx = hc ? hc.linkIdx : 0;
     const leg = hc ? hc.leg : null;
-    const L = LINKS[linkIdx];
-    const nat = leg ? natState(pkt, leg) : 'private';
+    const L = topo.links[linkIdx];
+    const nat = leg ? natState(pkt, leg, topo) : (pkt.direction === 'fwd' ? 'private' : 'public');
     const protoName = pkt.proto === 'tcp' ? 'TCP' : 'UDP';
+    const protoNum = pkt.proto === 'tcp' ? 6 : 17;
     const dirTxt = pkt.direction === 'fwd' ? 'client → server' : 'server → client';
     let statusTxt;
     if (t < pkt.t0 - 1e-6) statusTxt = 'scheduled';
     else if (pkt.dropped) statusTxt = t >= pkt.dropTime ? 'dropped at +' + Math.round(pkt.dropTime) + ' ms' : 'in flight';
     else if (t >= pkt.t1) statusTxt = 'arrived at +' + Math.round(pkt.t1) + ' ms';
     else statusTxt = 'in flight';
-    const meta = 'Packet #' + pkt.id + ' · ' + pkt.label + ' · ' + dirTxt + ' · ' + (pkt.bytes ? pkt.bytes + ' B payload' : 'no payload') + ' · hop ' + (linkIdx + 1) + '/6 (' + NODES[linkIdx].short + ' ↔ ' + NODES[linkIdx + 1].short + ') · ' + statusTxt;
+    const meta = 'Packet #' + pkt.id + ' · ' + pkt.label + ' · ' + dirTxt + ' · ' + (pkt.bytes ? pkt.bytes + ' B payload' : 'no payload') +
+      ' · hop ' + (linkIdx + 1) + '/' + topo.links.length + ' (' + topo.nodes[linkIdx].short + ' ↔ ' + topo.nodes[linkIdx + 1].short + ') · ' +
+      statusTxt + ' · final destination ' + topo.nodes[topo.server].short;
 
     let l7;
     if (pkt.kind === 'hs') l7 = pkt.label === 'SYN' ? 'Connection request — no message bytes yet. TCP is synchronising sequence numbers.' : 'Connection accepted — server agrees to talk; still no application bytes.';
@@ -796,32 +1136,117 @@
     else if (pkt.kind === 'resp') l7 = 'Server application reply: “' + pkt.appText + '”';
     else l7 = '—';
 
-    const l4 = l4Text(pkt, sim);
+    const l6 = l6Text(pkt, topo);
+    const l5 = l5Text(pkt, topo);
+    const l4 = l4Text(pkt, sim, topo);
 
+    const natNode = topo.nodes[topo.natIndex].short;
     let l3;
     if (pkt.direction === 'fwd') {
-      const src = nat === 'public' ? CLIENT_PUB : CLIENT_PRIV;
-      l3 = 'IPv4 · src ' + src + ':51824 → dst ' + SERVER_IP + ':443 · TTL 64 · proto ' + protoName + ' (' + (pkt.proto === 'tcp' ? 6 : 17) + ')';
-      if (nat === 'rewriting') l3 += ' · at home router: NAT rewrites ' + CLIENT_PRIV + ' → ' + CLIENT_PUB;
-      else if (nat === 'public') l3 += ' · source already rewritten by NAT';
+      const src = nat === 'public' ? topo.clientPub : topo.clientPriv;
+      l3 = 'IPv4 · src ' + src + ':' + topo.clientPort + ' → dst ' + topo.serverIp + ':' + topo.serverPort + ' · TTL 64 · proto ' + protoName + ' (' + protoNum + ')';
+      if (nat === 'rewriting') l3 += ' · at ' + natNode + ': NAT rewrites ' + topo.clientPriv + ' → ' + topo.clientPub;
+      else if (nat === 'public') l3 += ' · source already rewritten by NAT at ' + natNode;
     } else {
-      const dst = nat === 'private' ? CLIENT_PRIV : CLIENT_PUB;
-      l3 = 'IPv4 · src ' + SERVER_IP + ':443 → dst ' + dst + ':51824 · TTL 57 · proto ' + protoName + ' (' + (pkt.proto === 'tcp' ? 6 : 17) + ')';
-      if (nat === 'rewriting') l3 += ' · at home router: NAT maps ' + CLIENT_PUB + ' → ' + CLIENT_PRIV;
-      else if (nat === 'private') l3 += ' · destination already un-NATed to ' + CLIENT_PRIV;
+      const dst = nat === 'private' ? topo.clientPriv : topo.clientPub;
+      l3 = 'IPv4 · src ' + topo.serverIp + ':' + topo.serverPort + ' → dst ' + dst + ':' + topo.clientPort + ' · TTL 57 · proto ' + protoName + ' (' + protoNum + ')';
+      if (nat === 'rewriting') l3 += ' · at ' + natNode + ': NAT maps ' + topo.clientPub + ' → ' + topo.clientPriv;
+      else if (nat === 'private') l3 += ' · destination already un-NATed to ' + topo.clientPriv;
     }
 
-    const localFrom = pkt.direction === 'fwd' ? NODES[linkIdx] : NODES[linkIdx + 1];
-    const localTo = pkt.direction === 'fwd' ? NODES[linkIdx + 1] : NODES[linkIdx];
+    const localFrom = pkt.direction === 'fwd' ? topo.nodes[linkIdx] : topo.nodes[linkIdx + 1];
+    const localTo = pkt.direction === 'fwd' ? topo.nodes[linkIdx + 1] : topo.nodes[linkIdx];
     const l2 = L.frame + ' · ' + localFrom.short + ' (' + localFrom.mac + ') → ' + localTo.short + ' (' + localTo.mac + ') · carries IPv4 (0x0800) · re-encapsulated at every hop';
 
     const qms = pkt.queue && pkt.queue[linkIdx] ? pkt.queue[linkIdx] : 0;
-    const rate = L.mbps >= 1000 ? (L.mbps / 1000) + ' Gbps' : L.mbps + ' Mbps';
-    let l1 = L.tech + ' · ' + L.name + ' · ' + rate + ' · ' + L.latency + ' ms link delay';
+    let l1 = L.tech + ' · ' + L.name + ' · ' + rateLong(L.mbps) + ' · ' + L.latency + ' ms link delay';
     if (qms) l1 += ' + ' + qms + ' ms congestion queue';
-    if (leg && leg.type === 'queue') l1 += ' · packet waiting in queue · ' + NODES[leg.node].short;
+    if (leg && leg.type === 'queue') l1 += ' · packet waiting in queue at ' + topo.nodes[leg.node].short;
+    if (leg && leg.type === 'layer') l1 += leg.phase === 'encap'
+      ? ' · assembling ' + pkt.label + ' into bits at ' + topo.nodes[leg.node].short
+      : ' · decoding bits back up the stack at ' + topo.nodes[leg.node].short;
 
-    return { meta, rows: { l7, l4, l3, l2, l1 } };
+    return { meta, rows: { l7, l6, l5, l4, l3, l2, l1 } };
+  }
+
+  /* ---------- OSI ladder state ---------- */
+  function findFocusPacket(t) {
+    const sim = state.sim;
+    if (!sim) return null;
+    if (!state.followLive && state.selectedId != null) return sim.packets.find(p => p.id === state.selectedId) || null;
+    let best = null;
+    for (const p of sim.packets) {
+      if (t >= p.t0 - 1e-6 && t <= p.t1 + 1e-6) {
+        if (p.dropped && t >= p.dropTime) continue;
+        if (!best || p.t0 > best.t0 || (p.t0 === best.t0 && p.id > best.id)) best = p;
+      }
+    }
+    if (best) return best;
+    for (let i = state.revealed - 1; i >= 0; i--) {
+      const ev = sim.events[i];
+      if (ev.packetId != null) {
+        const p = sim.packets.find(x => x.id === ev.packetId);
+        if (p) return p;
+      }
+    }
+    return null;
+  }
+
+  function osiInfoFor(pkt, t) {
+    if (!pkt) return null;
+    const topo = state.topology;
+    const hc = hopContext(pkt, t, topo);
+    if (!hc) return null;
+    const leg = hc.leg;
+    const node = leg.node != null ? topo.nodes[leg.node] : null;
+    if (pkt.dropped && t >= pkt.dropTime) {
+      const dl = pkt.legs.find(L => L.dropped);
+      const L = dl ? topo.links[dl.link] : null;
+      return { layer: 1, phase: 'drop', text: 'L1 Physical · ' + pkt.label + ' lost on ' + (L ? L.name : 'the wire') + ' — ' + (pkt.proto === 'tcp' ? 'TCP will retransmit' : 'UDP leaves it lost') };
+    }
+    if (leg.type === 'layer') {
+      const name = LAYER_NAMES[leg.layer];
+      return {
+        layer: leg.layer, phase: leg.phase,
+        text: 'L' + leg.layer + ' ' + name + ' · ' + pkt.label + ' ' + (leg.phase === 'encap' ? 'encapsulated' : 'decapsulated') + ' at ' + node.short + (leg.layer === 7 && leg.phase === 'decap' ? ' (final destination)' : '')
+      };
+    }
+    if (leg.type === 'queue') return { layer: 2, phase: 'queue', text: 'L2 Data Link · ' + pkt.label + ' queued at ' + node.short + ' (' + leg.ms + ' ms) before ' + topo.links[leg.link].name };
+    if (leg.type === 'link') {
+      const L = topo.links[leg.link];
+      return { layer: 1, phase: 'link', text: 'L1 Physical · ' + pkt.label + ' as ' + L.tech + ' across ' + L.name + ' → ' + topo.nodes[leg.to].short };
+    }
+    if (leg.type === 'node') {
+      if (leg.final) return { layer: 7, phase: 'deliver', text: 'L7 Application · ' + pkt.label + ' delivered to ' + node.short + ' (final destination)' };
+      return { layer: 3, phase: 'route', text: 'L3 Network · ' + node.short + ' reads the IP header and forwards toward ' + topo.nodes[topo.server].short };
+    }
+    return null;
+  }
+
+  function updateOsi() {
+    if (!els || !els.osiActive) return;
+    const sim = state.sim;
+    let info = null;
+    if (sim) {
+      const pkt = findFocusPacket(state.t);
+      info = pkt ? osiInfoFor(pkt, state.t) : null;
+      if (!info && state.t >= sim.finishTime) {
+        info = { layer: 7, phase: 'done', text: 'L7 Application · transfer complete ✓ final destination ' + sim.topology.nodes[sim.topology.server].short + ' processed the message' };
+      }
+    }
+    if (!info) {
+      info = { layer: null, phase: 'idle', text: 'Idle — send a message to watch it climb down L7 → L1 at the sender and back up L1 → L7 at the final destination.' };
+    }
+    state.osiInfo = info;
+    if (els.osiActive.textContent !== info.text) els.osiActive.textContent = info.text;
+    if (els.osiActive.dataset.layer !== String(info.layer)) els.osiActive.dataset.layer = info.layer == null ? '' : String(info.layer);
+    if (els.osiSteps) {
+      for (const step of els.osiSteps) {
+        const on = info.layer != null && parseInt(step.dataset.layer, 10) === info.layer;
+        step.classList.toggle('is-active', on);
+        if (on) step.setAttribute('aria-current', 'step'); else step.removeAttribute('aria-current');
+      }
+    }
   }
 
   /* ---------- DOM builders ---------- */
@@ -837,6 +1262,20 @@
         '<p class="netLayerText">—</p></div>';
       els.layers.appendChild(row);
       els.layerTexts[def.key] = row.querySelector('.netLayerText');
+    }
+  }
+
+  function buildOsiRows() {
+    if (!els.osiTrack) return;
+    els.osiTrack.innerHTML = '';
+    els.osiSteps = [];
+    for (const s of OSI_STEPS) {
+      const step = document.createElement('div');
+      step.className = 'netOsiStep';
+      step.dataset.layer = String(s.layer);
+      step.innerHTML = '<b>' + s.tag + '</b><span class="osiFull">' + s.name + '</span><span class="osiShort">' + s.short + '</span>';
+      els.osiTrack.appendChild(step);
+      els.osiSteps.push(step);
     }
   }
 
@@ -861,7 +1300,7 @@
   function setPlaceholderInspector() {
     state.inspectorSig = '';
     if (!els) return;
-    els.packetMeta.textContent = 'Press Send — then pick any packet or event to unpack it.';
+    els.packetMeta.textContent = 'Press Send — then pick any packet or event to unpack it across all 7 layers.';
     for (const def of LAYER_DEFS) if (els.layerTexts[def.key]) els.layerTexts[def.key].textContent = '—';
   }
 
@@ -882,20 +1321,23 @@
     els.follow.hidden = state.followLive || state.selectedId == null;
     if (!pkt) { setPlaceholderInspector(); return; }
     const d = describePacket(pkt, state.t, sim);
-    const sig = pkt.id + '|' + d.meta + '|' + d.rows.l7 + '|' + d.rows.l4 + '|' + d.rows.l3 + '|' + d.rows.l2 + '|' + d.rows.l1;
+    const sig = pkt.id + '|' + topoKey(sim.topology) + '|' + d.meta + '|' + LAYER_DEFS.map(def => d.rows[def.key]).join('|');
     if (sig === state.inspectorSig) return;
     state.inspectorSig = sig;
     els.packetMeta.textContent = d.meta;
     for (const def of LAYER_DEFS) els.layerTexts[def.key].textContent = d.rows[def.key];
   }
+  function topoKey(topo) { return topo.kind + ':' + topo.nodes.length + ':' + topo.links.map(l => l.latency).join(','); }
 
   function updateMetrics() {
     const sim = state.sim;
+    const topo = sim ? sim.topology : state.topology;
     if (!sim) {
       const proto = state.proto, scenario = state.scenario;
+      setMetric('network', topo.label, topo.nodes.length + ' nodes · ' + topo.links.length + ' links');
       setMetric('payload', '—', 'press Send to begin');
       setMetric('proto', proto.toUpperCase(), (proto === 'tcp' ? 'handshake · ACKs · retransmit' : 'no handshake · no ACK') + ' · ' + SCENARIO_LABEL[scenario]);
-      setMetric('rtt', '≈ ' + Math.round(MODEL_RTT) + ' ms', 'clean-path model');
+      setMetric('rtt', '≈ ' + Math.round(topo.rtt) + ' ms', 'clean-path model · ' + Math.round(topo.pathMs) + ' ms one-way');
       setMetric('retx', '0', proto === 'tcp' ? 'TCP can retransmit' : 'UDP never retransmits');
       setMetric('lost', '0', 'on the wire');
       return;
@@ -906,6 +1348,7 @@
       if (p.dropped && p.dropTime <= state.t + 1e-6) lost += 1;
     }
     const unit = sim.unitLabel;
+    setMetric('network', topo.label, topo.nodes.length + ' nodes · path ' + Math.round(topo.pathMs) + ' ms one-way');
     setMetric('payload', sim.bytes + ' B', sim.units + ' ' + unit + (sim.units > 1 ? 's' : '') + (sim.capped ? ' · capped from ' + sim.originalBytes + ' B' : ''));
     setMetric('proto', sim.proto.toUpperCase(), (sim.proto === 'tcp' ? '3-way handshake · ACKs' : 'fire-and-forget datagrams') + ' · ' + SCENARIO_LABEL[sim.scenario]);
     setMetric('rtt', '≈ ' + Math.round(sim.rtt) + ' ms', sim.proto === 'tcp' ? 'measured on clean handshake' : 'reference RTT — UDP has no handshake');
@@ -915,6 +1358,8 @@
 
   function updateHud() {
     const sim = state.sim;
+    const rate = sim ? sim.simMsPerSec : 60;
+    if (els.rateNote) els.rateNote.textContent = 'clock ' + rate + ' sim ms/s · ' + state.speed + '×';
     if (!sim) {
       els.clock.textContent = 't = 0 ms';
       els.status.textContent = 'Ready — press Send';
@@ -993,12 +1438,8 @@
     els.log.querySelectorAll('.netEvent.is-selected').forEach(b => b.classList.remove('is-selected'));
     els.log.querySelectorAll('.netEvent[data-pkt="' + pktId + '"]').forEach(b => b.classList.add('is-selected'));
     updateInspector();
-    if (state.state !== 'playing') draw();
-    const pkt = state.sim.packets.find(p => p.id === pktId);
-    if (pkt && state.state !== 'playing') {
-      // paused/done: highlight packet in place on the canvas if it is visible now
-      draw();
-    }
+    updateOsi();
+    draw();
   }
 
   /* ---------- playback loop ---------- */
@@ -1023,7 +1464,8 @@
     if (!state.lastTs) state.lastTs = ts;
     const dtReal = Math.max(0, Math.min(120, ts - state.lastTs));
     state.lastTs = ts;
-    state.t += (dtReal / 1000) * SIM_MS_PER_SEC * state.speed;
+    const rate = state.sim ? state.sim.simMsPerSec : 60;
+    state.t += (dtReal / 1000) * rate * state.speed;
     const sim = state.sim;
     if (sim && state.t >= sim.duration) {
       state.t = sim.duration;
@@ -1043,6 +1485,7 @@
     updateHud();
     updateMetrics();
     updateInspector();
+    updateOsi();
     draw();
   }
 
@@ -1056,10 +1499,10 @@
       els.payload.value = text;
     }
     state.scenario = els.scenario.value;
-    const sim = buildSimulation({ payload: text, proto: state.proto, scenario: state.scenario });
+    const sim = buildSimulation({ payload: text, proto: state.proto, scenario: state.scenario }, state.topology);
     state.sim = sim;
     state.t = 0; state.revealed = 0; state.selectedId = null; state.followLive = true;
-    state.inspectorSig = ''; state.lastTs = 0;
+    state.inspectorSig = ''; state.lastTs = 0; state.osiInfo = null;
     els.log.innerHTML = '';
     els.empty.style.display = 'none';
     els.eventCount.textContent = '0 / ' + sim.events.length + ' events';
@@ -1096,7 +1539,7 @@
     }
   }
 
-  function resetSim() {
+  function resetSimStateOnly() {
     stopLoop();
     state.sim = null;
     state.t = 0;
@@ -1106,6 +1549,9 @@
     state.followLive = true;
     state.lastTs = 0;
     state.inspectorSig = '';
+    state.osiInfo = null;
+  }
+  function clearSimDom() {
     if (!booted) return;
     els.log.innerHTML = '';
     els.eventCount.textContent = '0 events';
@@ -1113,6 +1559,11 @@
     els.pause.disabled = true;
     els.pause.textContent = '⏸️ Pause';
     els.follow.hidden = true;
+  }
+  function resetSim() {
+    resetSimStateOnly();
+    if (!booted) return;
+    clearSimDom();
     setPlaceholderInspector();
     updateAll();
   }
@@ -1137,7 +1588,7 @@
       b.classList.toggle('secondary', !on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    if (booted && state.sim && state.state !== 'playing' && state.state !== 'idle') updateHud();
+    if (booted) updateHud();
   }
 
   function makeLongPayload() {
@@ -1145,6 +1596,53 @@
     let out = '';
     while (out.length < 4950) out += sentence;
     return out.slice(0, 4950);
+  }
+
+  /* ---------- topology controls ---------- */
+  function updateTopologyBadge() {
+    const topo = state.topology;
+    if (els.badgeTopo) els.badgeTopo.textContent = topo.badge;
+    if (els.canvas) {
+      const names = topo.nodes.map(n => n.name).join(', ');
+      els.canvas.setAttribute('aria-label', 'Simulated network topology of ' + topo.nodes.length + ' nodes joined by ' + topo.links.length + ' links: ' + names + '. Final destination is ' + topo.nodes[topo.server].name + '. Press Send to animate packets moving down the 7 OSI layers at the sender, across every link, and back up the layers at the destination.');
+    }
+  }
+  function syncTopoUI() {
+    if (!els) return;
+    if (els.topo) els.topo.value = state.topologyKind;
+    if (els.custom) els.custom.hidden = state.topologyKind !== 'custom';
+    if (els.customNodes) {
+      els.customNodes.value = String(state.custom.nodes);
+      if (els.customNodesVal) els.customNodesVal.textContent = String(state.custom.nodes);
+    }
+    if (els.customLatency) {
+      els.customLatency.value = String(state.custom.latency);
+      if (els.customLatencyVal) els.customLatencyVal.textContent = state.custom.latency + ' ms';
+    }
+    if (els.customBandwidth) els.customBandwidth.value = String(state.custom.bandwidth);
+  }
+  function setTopology(kind, opts) {
+    opts = opts || {};
+    if (TOPO_PRESET_KEYS.indexOf(kind) === -1) kind = 'home';
+    if (kind === 'random') {
+      const seed = opts.seed != null ? (opts.seed >>> 0) : (Math.floor(Math.random() * 1e9) >>> 0);
+      state.seed = seed;
+      state.topology = buildTopology('random', { seed });
+    } else if (kind === 'custom') {
+      if (opts.custom) state.custom = Object.assign({}, state.custom, opts.custom);
+      state.topology = buildTopology('custom', state.custom);
+    } else {
+      state.topology = buildTopology(kind, {});
+    }
+    state.topologyKind = kind;
+    if (!booted) return;
+    resetSimStateOnly();
+    syncTopoUI();
+    updateTopologyBadge();
+    clearSimDom();
+    setPlaceholderInspector();
+    resizeCanvas();
+    updateAll();
   }
 
   /* ---------- boot / show / hide ---------- */
@@ -1155,13 +1653,21 @@
     els = {
       payload: $('netPayload'), scenario: $('netScenario'), send: $('netSend'), pause: $('netPause'), reset: $('netReset'),
       longPreset: $('netLongPreset'), canvasBox: $('netCanvasBox'), canvas: $('netCanvas'), clock: $('netClock'),
-      status: $('netStatus'), progressBar: $('netProgressBar'), metrics: $('netMetrics'), layers: $('netLayers'),
-      packetMeta: $('netPacketMeta'), follow: $('netFollowLive'), log: $('netEventLog'), empty: $('netEventEmpty'),
-      eventCount: $('netEventCount'), layerTexts: {}
+      rateNote: $('netRateNote'), status: $('netStatus'), progressBar: $('netProgressBar'), metrics: $('netMetrics'),
+      layers: $('netLayers'), packetMeta: $('netPacketMeta'), follow: $('netFollowLive'), log: $('netEventLog'),
+      empty: $('netEventEmpty'), eventCount: $('netEventCount'), layerTexts: {},
+      osiTrack: $('netOsiTrack'), osiActive: $('netOsiActive'), badgeTopo: $('netBadgeTopo'),
+      topo: $('netTopology'), random: $('netRandom'), custom: $('netCustom'),
+      customNodes: $('netCustomNodes'), customNodesVal: $('netCustomNodesVal'),
+      customLatency: $('netCustomLatency'), customLatencyVal: $('netCustomLatencyVal'),
+      customBandwidth: $('netCustomBandwidth')
     };
     buildLayerRows();
+    buildOsiRows();
     buildMetrics();
     refreshPalette();
+    updateTopologyBadge();
+    syncTopoUI();
     resizeCanvas();
     updateAll();
 
@@ -1177,7 +1683,7 @@
     document.querySelectorAll('[data-netspeed]').forEach(b => b.addEventListener('click', () => setSpeed(parseFloat(b.dataset.netspeed))));
     els.scenario.addEventListener('change', () => {
       state.scenario = els.scenario.value;
-      if (state.sim) resetSim(); else updateMetrics();
+      if (state.sim) resetSim(); else { updateMetrics(); updateHud(); }
     });
     els.follow.addEventListener('click', () => {
       state.followLive = true;
@@ -1186,8 +1692,41 @@
       els.follow.hidden = true;
       els.log.querySelectorAll('.netEvent.is-selected').forEach(b => b.classList.remove('is-selected'));
       updateInspector();
+      updateOsi();
       draw();
     });
+
+    if (els.topo) {
+      els.topo.addEventListener('change', () => {
+        const kind = els.topo.value;
+        setTopology(kind);
+      });
+    }
+    if (els.random) {
+      els.random.addEventListener('click', () => {
+        setTopology('random', { seed: Math.floor(Math.random() * 1e9) });
+      });
+    }
+    if (els.customNodes) {
+      els.customNodes.addEventListener('input', () => {
+        state.custom.nodes = parseInt(els.customNodes.value, 10) || 6;
+        if (els.customNodesVal) els.customNodesVal.textContent = String(state.custom.nodes);
+        setTopology('custom');
+      });
+    }
+    if (els.customLatency) {
+      els.customLatency.addEventListener('input', () => {
+        state.custom.latency = parseInt(els.customLatency.value, 10) || 12;
+        if (els.customLatencyVal) els.customLatencyVal.textContent = state.custom.latency + ' ms';
+        setTopology('custom');
+      });
+    }
+    if (els.customBandwidth) {
+      els.customBandwidth.addEventListener('change', () => {
+        state.custom.bandwidth = parseInt(els.customBandwidth.value, 10) || 1000;
+        setTopology('custom');
+      });
+    }
 
     window.addEventListener('resize', resizeCanvas);
     if (window.ResizeObserver) {
@@ -1203,7 +1742,6 @@
     }
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (mq.addEventListener) mq.addEventListener('change', () => { if (mq.matches && state.state === 'playing') { state.state = 'done'; state.t = state.sim.duration; stopLoop(); els.pause.disabled = true; updateAll(); } });
-    // keep proto state aligned with default active control
     const activeProto = document.querySelector('[data-netproto].active');
     if (activeProto) state.proto = activeProto.dataset.netproto || 'tcp';
   }
@@ -1225,15 +1763,34 @@
     hide: hideNet,
     send: startSend,
     reset: resetSim,
+    setTopology(kind, opts) { setTopology(kind, opts); },
     getState() {
       const sim = state.sim;
+      const topo = state.topology;
+      const osi = state.osiInfo || { layer: null, phase: 'idle', text: '' };
       return {
         state: state.state, t: state.t, speed: state.speed, proto: state.proto, scenario: state.scenario,
         selectedId: state.selectedId, followLive: state.followLive, revealed: state.revealed,
+        topologyKind: state.topologyKind,
+        topology: {
+          kind: topo.kind, label: topo.label, nodes: topo.nodes.length, links: topo.links.length,
+          rtt: topo.rtt, pathMs: topo.pathMs, natIndex: topo.natIndex,
+          server: topo.nodes[topo.server].short, seed: topo.seed == null ? null : topo.seed,
+          nodeNames: topo.nodes.map(n => n.short), linkNames: topo.links.map(l => l.name),
+          linkLatencies: topo.links.map(l => l.latency), linkMbps: topo.links.map(l => l.mbps)
+        },
+        osi: { layer: osi.layer, phase: osi.phase, text: osi.text || '' },
         sim: sim ? {
           bytes: sim.bytes, units: sim.units, duration: sim.duration, finishTime: sim.finishTime, rtt: sim.rtt,
-          retransmits: sim.retransmits, lost: sim.lost, doneTitle: sim.doneTitle, rto: sim.rto, capped: sim.capped, originalBytes: sim.originalBytes,
-          packets: sim.packets.map(p => ({ id: p.id, label: p.label, kind: p.kind, direction: p.direction, t0: p.t0, t1: p.t1, dropped: p.dropped, dropTime: p.dropTime, retransmit: p.retransmit, bytes: p.bytes })),
+          simMsPerSec: sim.simMsPerSec, retransmits: sim.retransmits, lost: sim.lost, doneTitle: sim.doneTitle,
+          rto: sim.rto, capped: sim.capped, originalBytes: sim.originalBytes,
+          packets: sim.packets.map(p => ({
+            id: p.id, label: p.label, kind: p.kind, direction: p.direction, t0: p.t0, t1: p.t1,
+            dropped: p.dropped, dropTime: p.dropTime, retransmit: p.retransmit, bytes: p.bytes,
+            encapLayers: p.legs.filter(L => L.type === 'layer' && L.phase === 'encap').map(L => L.layer),
+            decapLayers: p.legs.filter(L => L.type === 'layer' && L.phase === 'decap').map(L => L.layer),
+            linkHops: p.legs.filter(L => L.type === 'link').length
+          })),
           events: sim.events.map(e => ({ time: e.time, kind: e.kind, title: e.title, detail: e.detail, packetId: e.packetId }))
         } : null
       };

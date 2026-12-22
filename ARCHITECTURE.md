@@ -52,7 +52,11 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
   On view change it dispatches `rustrush:view` `{detail:{name}}`; non-route
   fragments (e.g. `#ownershipLab`) infer their parent view. Theme toggle
   `applyTheme(night)` toggles `body.night`, persists `rust-theme` in
-  localStorage, dispatches `rustrush:theme`.
+  localStorage, dispatches `rustrush:theme`. Also hosts the 3D Maze UI
+  (character picker persisted in `rust-maze-avatar`, DPR-aware tactical map,
+  BFS route hint, HUD/telemetry around `wasm.maze_step`, timer started on first
+  input, immersive body-portal mode, rAF gated on win/pause/tab/view/document
+  visibility; exposes `window.RustMaze`) and the crab cursor described below.
 - `learn.js` — 6-chapter course, ownership state machine, quiz. Emits
   `rustrush:ownership`; exposes `window.RustLearn.ownershipState()`.
 - `three-reactor.js` — Home hero Three.js scene. Sculpted procedural Ferris
@@ -66,18 +70,33 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
   function), counters, capability filter (`[data-filter]` only), rust-ramp
   confetti.
 - `network-sim.js` — IIFE for the Systems → Live packet journey simulator.
-  `buildSimulation({payload, proto, scenario})` runs a deterministic
+  `buildTopology(kind, opts)` builds `home`, `mobile`, `enterprise`,
+  `satellite` presets plus seeded `random` (5–8 nodes) and `custom` (4–9
+  nodes, 2–60 ms/link, 100/1000/10000 Mbps) topologies.
+  `buildSimulation({payload, proto, scenario, topology})` runs a deterministic
   discrete-event queue (TCP handshake/data/ACK/RTO retransmit or UDP
-  datagrams; legs = link/node/queue) and playback interpolates `state.t` from
-  rAF at 60 simulated ms per real second × speed. Renders topology/links/
-  capsules/drop bursts on `#netCanvas` (DPR-scaled, serpentine layout under
-  700 px, tiny variant under 300 px), updates DOM metrics, event log and the
-  L1–L7 inspector, and exposes `window.RustNetwork = { show, hide, send, reset,
-  getState }`. `app.js`'s `.sysBtn` handler toggles the panel and calls
-  show/hide; the rAF loop stops when paused, done, hidden, off-view or
-  off-panel, and reduced motion jumps to the completed state. Night palette is
-  read from CSS variables and refreshed via a `body` class MutationObserver.
-  Explicitly labelled a simplified teaching model (no real packets sent).
+  datagrams; link/node/queue legs). Every packet also gets 7 encapsulation legs
+  L7→L1 at the sender and 7 decapsulation legs L1→L7 at the final destination.
+  Playback interpolates `state.t` from rAF with `sim.simMsPerSec` clamped to
+  60–240 simulated ms per real second to suit path length. Renders topology/
+  links/capsules/drop bursts on `#netCanvas` (DPR-scaled; vertical top→bottom
+  chain with compact labels and 2-column controls under 560 px), updates DOM
+  metrics, event log, the 7-step OSI ladder (`#netOsi*`), and the full
+  `l7..l1` inspector. Exposes `window.RustNetwork = { show, hide, send, reset,
+  setTopology, getState }`; `getState()` includes `topology`, `osi`, and
+  per-packet `encapLayers` / `decapLayers` / `linkHops`. `app.js`'s `.sysBtn`
+  handler toggles the panel and calls show/hide; the rAF loop stops when
+  paused, done, hidden, off-view or off-panel, and reduced motion jumps to the
+  completed state. Night palette is read from CSS variables and refreshed via a
+  `body` class MutationObserver. Explicitly labelled a simplified teaching
+  model (no real packets sent).
+- `app.js` crab cursor (`#cursorRing` + `#crabSparks`): inline Ferris SVG
+  follows fine pointers on a light spring, opens claws and reveals a RUST
+  POWER tag over interactive targets (flipping left near the right edge),
+  spawns pooled oxide sparks on movement/click, hides over text inputs, and is
+  `display:none` for coarse pointers and reduced motion. rAF runs only while
+  the spring/particles are active and cancels on blur/hidden; touch pointer
+  events are ignored.
 - Third-party ESM via import map: Three.js 0.187.0 (jsDelivr), Motion 15.0.3,
   canvas-confetti 1.9.4; legacy anime.js 3.2.2 micro-interactions.
 - Home dashboard (`redesign.css` ~1282-1440, `motion-layer.js`): `.dash-strip` inside `.hero` (DOM order copy → dashboard → reactor on mobile), KPI tiles + ticker with pause button, `data-anim-idle`/`body[data-doc-hidden]` pause rules, reduced-motion static list. `#view-home` is pre-marked `.active` and a tiny pre-paint script sets `body[data-view]` + `html.rr-route-pending` on deep links so Home never flashes before deferred JS boots.
@@ -91,7 +110,9 @@ backdrop blur; motes scale with `hardwareConcurrency`. Core motion uses a
 single rust-orange hue ramp (#FF5A1F/#FF8A4F/#FFC29E/#C2410C/#7A2A0C) plus
 ink/chrome — no teal/violet/blue/pink in 3D/motion. The packet-journey rAF loop
 runs only while `state === 'playing'` and the panel + Systems view + document
-are visible; reduced motion skips it entirely.
+are visible; reduced motion skips it entirely. The maze loop stops on win,
+pause, hidden tab/view/document and off-panel; the crab cursor loop stops once
+the spring settles and sparks expire, and never starts for touch/reduced motion.
 
 See `PROJECT.md` for the complete feature + QA documentation.
 
@@ -100,7 +121,7 @@ docs/rust-snake.wasm       (wasm-snake/src/lib.rs)
   └─ loadWasm()  (memoized promise — exactly ONE instance, see gotcha below)
        └─ docs/rust-snake.wasm  (wasm-snake/src/lib.rs)
             ├─ snake_new / snake_move / snake_set_angle / snake_step  (smooth sim)
-            ├─ maze_new / maze_step / maze_render(base)                (raycaster → IMG_BUF)
+            ├─ maze_new / maze_step / maze_render(base)                (raycaster → IMG_BUF; exit reachability unit-tested)
             ├─ mandel_new / mandel_render / mandel_zoom_at             (fractal → IMG_BUF)
             ├─ nbody_new / nbody_step / nbody_spawn                    (gravity → STATE_BUF)
             ├─ boids_new / boids_step / boids_mouse                    (flock → STATE_BUF)

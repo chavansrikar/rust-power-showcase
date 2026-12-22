@@ -407,17 +407,17 @@
     <div id="sys-network" class="card netwrap" style="display:none">
       <div class="netHero">
         <div class="netHeroCopy">
-          <p class="netEyebrow">REAL-TIME TRANSFER SIMULATION · SLOW MOTION</p>
-          <h3>Watch one message travel layer by layer.</h3>
-          <p>Type a message, press <b>Send</b>, and follow every packet from your laptop to a server and back. Each capsule is one protocol step — SYN handshake, MSS-sized data segments, ACKs, loss, retransmission and the response — drawn on a simulated network topology.</p>
+          <p class="netEyebrow">REAL-TIME TRANSFER SIMULATION · OSI L7 → L1 → FINAL DESTINATION</p>
+          <h3>Watch one message travel through all 7 layers.</h3>
+          <p>Type a message, press <b>Send</b>, and watch it get encapsulated from <b>L7 Application</b> down to <b>L1 Physical</b> at the sender, cross a network you choose (home, 5G, satellite, random or custom), then climb back up <b>L1 → L7</b> at the final destination. Each capsule is one protocol step — SYN handshake, MSS-sized data segments, ACKs, loss, retransmission and the response.</p>
         </div>
         <div class="netHeroBadges" aria-hidden="true">
-          <span class="netBadge">7 nodes · 6 links</span>
-          <span class="netBadge">Layers L1–L7</span>
+          <span class="netBadge" id="netBadgeTopo">Home Wi-Fi · 7 nodes · 6 links</span>
+          <span class="netBadge">OSI L7 → L1</span>
           <span class="netBadge">TCP &amp; UDP</span>
         </div>
       </div>
-      <p class="netHonestNote"><b>Honest note:</b> no real packets leave this page. The topology, latencies, MAC/IP headers and losses are a simplified teaching model, slowed down so you can see every step — 1 real second ≈ 60 simulated milliseconds at 1×.</p>
+      <p class="netHonestNote"><b>Honest note:</b> no real packets leave this page. The topology, latencies, MAC/IP headers, TLS layer and losses are a simplified teaching model. Every packet is encapsulated L7 → L1 at the sender, crosses every link hop by hop, and decapsulates L1 → L7 at the final destination. The playback clock adapts to path length — see the HUD rate.</p>
 
       <div class="netControls">
         <div class="netControlTop">
@@ -425,11 +425,33 @@
             <span>Message to send</span>
             <textarea id="netPayload" rows="2" maxlength="6000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Type a message to send…">Hello, server! 👋</textarea>
           </label>
+          <div class="netField netTopoField">
+            <label for="netTopology">Network type</label>
+            <div class="netTopoRow">
+              <select id="netTopology">
+                <option value="home" selected>Home Wi-Fi</option>
+                <option value="mobile">Mobile 5G</option>
+                <option value="enterprise">Enterprise</option>
+                <option value="satellite">Satellite</option>
+                <option value="random">Random network</option>
+                <option value="custom">Custom network</option>
+              </select>
+              <button type="button" class="secondary netRandomBtn" id="netRandom" aria-label="Generate a random network" title="Generate a random network">🎲</button>
+            </div>
+          </div>
           <div class="netField">
             <span id="netProtoLabel">Protocol</span>
             <div class="netSeg" role="group" aria-labelledby="netProtoLabel">
               <button type="button" class="netSegBtn active" data-netproto="tcp" aria-pressed="true">TCP</button>
               <button type="button" class="netSegBtn secondary" data-netproto="udp" aria-pressed="false">UDP</button>
+            </div>
+          </div>
+          <div class="netField">
+            <span id="netSpeedLabel">Playback speed</span>
+            <div class="netSeg" role="group" aria-labelledby="netSpeedLabel">
+              <button type="button" class="netSegBtn secondary" data-netspeed="0.5" aria-pressed="false">0.5×</button>
+              <button type="button" class="netSegBtn active" data-netspeed="1" aria-pressed="true">1×</button>
+              <button type="button" class="netSegBtn secondary" data-netspeed="2" aria-pressed="false">2×</button>
             </div>
           </div>
           <div class="netField">
@@ -440,13 +462,23 @@
               <option value="congested">Congested link (queue)</option>
             </select>
           </div>
+        </div>
+        <div class="netCustom" id="netCustom" hidden>
           <div class="netField">
-            <span id="netSpeedLabel">Playback speed</span>
-            <div class="netSeg" role="group" aria-labelledby="netSpeedLabel">
-              <button type="button" class="netSegBtn secondary" data-netspeed="0.5" aria-pressed="false">0.5×</button>
-              <button type="button" class="netSegBtn active" data-netspeed="1" aria-pressed="true">1×</button>
-              <button type="button" class="netSegBtn secondary" data-netspeed="2" aria-pressed="false">2×</button>
-            </div>
+            <label for="netCustomNodes">Nodes · <b id="netCustomNodesVal">6</b></label>
+            <input type="range" id="netCustomNodes" min="4" max="9" step="1" value="6">
+          </div>
+          <div class="netField">
+            <label for="netCustomLatency">Latency per link · <b id="netCustomLatencyVal">12 ms</b></label>
+            <input type="range" id="netCustomLatency" min="2" max="60" step="1" value="12">
+          </div>
+          <div class="netField">
+            <label for="netCustomBandwidth">Link bandwidth</label>
+            <select id="netCustomBandwidth">
+              <option value="100">100 Mbps</option>
+              <option value="1000" selected>1 Gbps</option>
+              <option value="10000">10 Gbps</option>
+            </select>
           </div>
         </div>
         <div class="netActions">
@@ -460,11 +492,17 @@
       <div class="netCanvasCard">
         <div class="netHud">
           <span class="netHudClock" id="netClock">t = 0 ms</span>
+          <span class="netHudRate" id="netRateNote">clock 60 sim ms/s · 1×</span>
           <span class="netHudStatus" id="netStatus" role="status" aria-live="polite">Ready — press Send</span>
         </div>
         <div class="netProgress" aria-hidden="true"><i id="netProgressBar"></i></div>
         <div class="netCanvasBox" id="netCanvasBox">
-          <canvas id="netCanvas" role="img" aria-label="Simulated network topology with seven nodes: your laptop, Wi-Fi access point, home router with NAT, ISP metro, internet backbone, edge load balancer and app server, joined by six links with latency and bandwidth labels. Press Send to animate packets moving between them."></canvas>
+          <canvas id="netCanvas" role="img" aria-label="Simulated network topology. Press Send to animate packets moving down the 7 OSI layers at the sender, across every link, and back up the layers at the destination."></canvas>
+        </div>
+        <div class="netOsi" id="netOsi" aria-label="Seven-layer OSI path">
+          <div class="netOsiHead"><b>OSI 7-layer path</b><span class="muted">sender L7→L1 · receiver L1→L7</span></div>
+          <div class="netOsiTrack" id="netOsiTrack"></div>
+          <p class="netOsiActive" id="netOsiActive">Idle — send a message to watch it climb down L7 → L1 at the sender and back up L1 → L7 at the final destination.</p>
         </div>
         <div class="netLegend" aria-hidden="true">
           <span><i class="netDot k-hs"></i>Handshake</span>
@@ -474,7 +512,7 @@
           <span><i class="netDot k-retx"></i>Retransmit</span>
           <span><i class="netDot k-drop"></i>Dropped</span>
         </div>
-        <p class="netCanvasHint muted">Upper lane = request (client → server). Lower lane = response (server → client). Pick a packet or event below to unpack its headers at every layer.</p>
+        <p class="netCanvasHint muted">Top lane = request (client → final destination). Bottom lane = response (server → client). Packets briefly stack above each node while they pass through all 7 layers. Pick a packet or event below to unpack its headers at every layer.</p>
       </div>
 
       <div class="netMetrics" id="netMetrics" aria-label="Simulation metrics"></div>
@@ -567,19 +605,56 @@
     </div>
 
     <div class="card labpanel" id="lab-maze" role="tabpanel" aria-labelledby="labtab-maze" hidden aria-hidden="true">
-      <h3>🎮 3D Maze — a raycaster written in Rust</h3>
-      <p>Every frame, Rust casts 480 rays through a grid maze. Walk with <b>WASD</b> or arrow keys. Drag the view to look around. No GPU, no WebGL, no game engine — just Rust math.</p>
-      <canvas id="mazeCv" width="480" height="320" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#FFEDD5;touch-action:none" role="img" aria-label="3D maze first-person view. Use WASD or arrow keys to walk."></canvas>
-      <div class="row">
-        <button id="mazeNew">🆕 Restart</button>
-        <button class="secondary" id="mazePause">⏸️ Pause</button>
-        <span class="muted" id="mazeStatus">Loading Rust engine…</span>
+      <div class="mazeHead">
+        <div>
+          <h3>🎮 3D Maze — a raycaster written in Rust</h3>
+          <p>Every frame, Rust casts <b>480 rays</b> through a 16×16 grid and hands back a full 480×320 pixel frame from WebAssembly. Walk with <b>WASD</b> or arrow keys, drag the view to look, and reach the glowing exit <b>E</b> on your tactical map.</p>
+        </div>
+        <button type="button" class="secondary mazeFullBtn" id="mazeFull" aria-pressed="false">⛶ Expand</button>
       </div>
-      <div class="dpad" role="group" aria-label="Maze touch controls">
-        <span></span><button data-mkey="1" aria-label="Move forward">⬆️</button><span></span>
-        <button data-mkey="4" aria-label="Turn left">⬅️</button><button data-mkey="2" aria-label="Move backward">⬇️</button><button data-mkey="8" aria-label="Turn right">➡️</button>
+      <div class="mazeAvatars" role="group" aria-label="Choose your maze character">
+        <span class="mazeAvatarLabel">Character</span>
+        <button type="button" class="mazeAvatarBtn active" data-maze-avatar="ferris" aria-pressed="true" title="Ferris the crab">🦀 Ferris</button>
+        <button type="button" class="mazeAvatarBtn" data-maze-avatar="bot" aria-pressed="false" title="Rusty bot">🤖 Bot</button>
+        <button type="button" class="mazeAvatarBtn" data-maze-avatar="fox" aria-pressed="false" title="Quick fox">🦊 Fox</button>
+        <button type="button" class="mazeAvatarBtn" data-maze-avatar="penguin" aria-pressed="false" title="Cool penguin">🐧 Penguin</button>
       </div>
-      <p class="muted">Touch: hold a button to walk/turn, or drag the view to look. The mini-map (top-right) is drawn from the same Rust state.</p>
+      <div class="mazeStage" id="mazeStage">
+        <div class="mazeViewCol">
+          <div class="mazeViewWrap">
+            <canvas id="mazeCv" width="480" height="320" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#FFEDD5;touch-action:none" role="img" aria-label="3D maze first-person view. Use WASD or arrow keys to walk, drag to look, or use the touch pad."></canvas>
+            <div class="mazeChip" id="mazeAvatarChip" aria-hidden="true">🦀 Ferris</div>
+            <div class="mazeWin" id="mazeWin" hidden role="status">
+              <b>🎉 Exit reached!</b>
+              <span id="mazeWinText">Nice run.</span>
+              <button type="button" id="mazeAgain">↺ Play again</button>
+            </div>
+          </div>
+        </div>
+        <aside class="mazeMapCard" aria-label="Top-down tactical map">
+          <div class="mazeMapHead"><b>🗺️ Tactical map</b><span class="muted">walls · exit · trail</span></div>
+          <canvas id="mazeMapCv" width="320" height="320" role="img" aria-label="Top-down tactical map of the 16 by 16 maze showing walls, start, exit, your trail, the route hint and your character."></canvas>
+          <p class="mazeMapLegend muted" aria-hidden="true"><span><i class="mazeDot mazeDotYou"></i>You</span><span><i class="mazeDot mazeDotExit"></i>Exit E</span><span><i class="mazeDot mazeDotTrail"></i>Trail</span><span><i class="mazeDot mazeDotRoute"></i>Route hint</span></p>
+        </aside>
+      </div>
+      <div class="mazeHud" aria-label="Maze telemetry">
+        <div class="mazeHudTile"><span>Objective</span><b id="mazeObjective">Find the exit E</b></div>
+        <div class="mazeHudTile"><span>Time</span><b id="mazeTimer">0.0 s</b></div>
+        <div class="mazeHudTile"><span>Steps</span><b id="mazeSteps">0 · 0.0 m</b></div>
+        <div class="mazeHudTile mazeHudRust"><span>Rust · WASM</span><b id="mazeRust">loading…</b></div>
+      </div>
+      <div class="mazePlay">
+        <div class="mazeActions row">
+          <button id="mazeNew">🆕 Restart</button>
+          <button class="secondary" id="mazePause">⏸️ Pause</button>
+          <span class="muted" id="mazeStatus">Loading Rust engine…</span>
+        </div>
+        <div class="dpad mazeDpad" role="group" aria-label="Maze touch controls">
+          <span></span><button data-mkey="1" aria-label="Move forward">⬆️</button><span></span>
+          <button data-mkey="4" aria-label="Turn left">⬅️</button><button data-mkey="2" aria-label="Move backward">⬇️</button><button data-mkey="8" aria-label="Turn right">➡️</button>
+        </div>
+        <p class="mazeHint muted">Touch: hold a pad button to walk or turn, or drag the 3D view to look. The timer starts on your first move. Every frame is 480 Rust rays (480×320 pixels) returned as WebAssembly memory — the frame time and FPS in the Rust · WASM tile are measured live around that call, and the tactical map, trail and objective route are computed in JS from the Rust position state.</p>
+      </div>
     </div>
 
     <div class="card labpanel" id="lab-mandel" role="tabpanel" aria-labelledby="labtab-mandel" hidden aria-hidden="true">
@@ -1263,7 +1338,40 @@ cargo test                                               # 42 tests + 5 WASM-cra
   </div>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="cursorRing" aria-hidden="true"></div>
+<div id="cursorRing" aria-hidden="true">
+  <svg class="crabSvg" viewBox="0 0 48 44" width="30" height="28" focusable="false" aria-hidden="true">
+    <defs>
+      <linearGradient id="crabBodyGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FF9A5C"/>
+        <stop offset=".55" stop-color="#FF5A1F"/>
+        <stop offset="1" stop-color="#C2410C"/>
+      </linearGradient>
+    </defs>
+    <g fill="none" stroke="#B63A0D" stroke-width="3" stroke-linecap="round">
+      <path d="M13 27 L6 32"/><path d="M14 31 L9 38"/><path d="M18 33 L15 41"/>
+      <path d="M35 27 L42 32"/><path d="M34 31 L39 38"/><path d="M30 33 L33 41"/>
+    </g>
+    <g class="crabClaw crabClawL">
+      <path d="M13 22 L5 16" fill="none" stroke="#C2410C" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M6 18 C0 14 0 7 4 4 C7 8 8 11 8 14 C10 10 12 8 15 7 C16 11 13 17 9 19 Z" fill="url(#crabBodyGrad)" stroke="#8F2B08" stroke-width="1"/>
+    </g>
+    <g class="crabClaw crabClawR">
+      <path d="M35 22 L43 16" fill="none" stroke="#C2410C" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M42 18 C48 14 48 7 44 4 C41 8 40 11 40 14 C38 10 36 8 33 7 C32 11 35 17 39 19 Z" fill="url(#crabBodyGrad)" stroke="#8F2B08" stroke-width="1"/>
+    </g>
+    <ellipse cx="24" cy="25" rx="13.5" ry="10" fill="url(#crabBodyGrad)" stroke="#8F2B08" stroke-width="1.2"/>
+    <ellipse cx="19.5" cy="20" rx="5" ry="2.6" fill="#FFD9BC" opacity=".55"/>
+    <circle cx="17.5" cy="14" r="4.4" fill="#FFF7EF" stroke="#8F2B08" stroke-width="1"/>
+    <circle cx="30.5" cy="14" r="4.4" fill="#FFF7EF" stroke="#8F2B08" stroke-width="1"/>
+    <circle cx="18.4" cy="14.5" r="2" fill="#2B1308"/>
+    <circle cx="31.4" cy="14.5" r="2" fill="#2B1308"/>
+    <circle cx="17.7" cy="13.7" r=".7" fill="#FFF7EF"/>
+    <circle cx="30.7" cy="13.7" r=".7" fill="#FFF7EF"/>
+    <path d="M20.5 27.5 Q24 30.5 27.5 27.5" fill="none" stroke="#6B1F05" stroke-width="1.4" stroke-linecap="round"/>
+  </svg>
+  <span class="crabTag">Rust power</span>
+</div>
+<div id="crabSparks" aria-hidden="true"></div>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/motion@15.0.3/dist/motion.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>
