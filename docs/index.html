@@ -366,10 +366,11 @@
 <!-- ============ HOW BIG SYSTEMS WORK ============ -->
   <section id="systems">
     <p class="eyebrow">GUIDED EXPLAINERS</p>
-    <h2 data-kicker="SYSTEMS / CLOUD / LLM">Tap once. Follow the request.</h2>
-    <p class="sub">Tap a button in an app. Your request travels through several computers. Click each floor to see what it does — and where Rust fits.</p>
+    <h2 data-kicker="SYSTEMS / CLOUD / NETWORK / LLM">Tap once. Follow the request.</h2>
+    <p class="sub">Follow a tap through the cloud, watch one message cross the network layer by layer in slow motion, or see how an LLM turns tokens into an answer.</p>
     <div class="sysmode">
       <button class="sysBtn active" data-sysmode="cloud">☁️ Cloud journey</button>
+      <button class="sysBtn secondary" data-sysmode="net">🛰️ Live packet journey</button>
       <button class="sysBtn secondary" data-sysmode="llm">🤖 How an LLM works</button>
     </div>
 
@@ -401,6 +402,101 @@
         <span class="muted" id="llmCounter"></span>
       </div>
       <p class="muted" style="margin-top:14px"><b>Where Rust fits:</b> the fast <i>tokenizers</i> (Hugging Face's Rust core), efficient <i>inference servers</i> (candle, mistral.rs), and huge training-data pipelines. Honest caveat: Rust doesn't train most frontier models or replace CUDA — GPUs do the massive parallel maths; Rust keeps everything feeding them fast and safe so the GPU never waits.</p>
+    </div>
+
+    <div id="sys-network" class="card netwrap" style="display:none">
+      <div class="netHero">
+        <div class="netHeroCopy">
+          <p class="netEyebrow">REAL-TIME TRANSFER SIMULATION · SLOW MOTION</p>
+          <h3>Watch one message travel layer by layer.</h3>
+          <p>Type a message, press <b>Send</b>, and follow every packet from your laptop to a server and back. Each capsule is one protocol step — SYN handshake, MSS-sized data segments, ACKs, loss, retransmission and the response — drawn on a simulated network topology.</p>
+        </div>
+        <div class="netHeroBadges" aria-hidden="true">
+          <span class="netBadge">7 nodes · 6 links</span>
+          <span class="netBadge">Layers L1–L7</span>
+          <span class="netBadge">TCP &amp; UDP</span>
+        </div>
+      </div>
+      <p class="netHonestNote"><b>Honest note:</b> no real packets leave this page. The topology, latencies, MAC/IP headers and losses are a simplified teaching model, slowed down so you can see every step — 1 real second ≈ 60 simulated milliseconds at 1×.</p>
+
+      <div class="netControls">
+        <div class="netControlTop">
+          <label class="netField netPayloadField" for="netPayload">
+            <span>Message to send</span>
+            <textarea id="netPayload" rows="2" maxlength="6000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Type a message to send…">Hello, server! 👋</textarea>
+          </label>
+          <div class="netField">
+            <span id="netProtoLabel">Protocol</span>
+            <div class="netSeg" role="group" aria-labelledby="netProtoLabel">
+              <button type="button" class="netSegBtn active" data-netproto="tcp" aria-pressed="true">TCP</button>
+              <button type="button" class="netSegBtn secondary" data-netproto="udp" aria-pressed="false">UDP</button>
+            </div>
+          </div>
+          <div class="netField">
+            <label for="netScenario">Network scenario</label>
+            <select id="netScenario">
+              <option value="clean">Clean network</option>
+              <option value="loss">Packet loss (one drop)</option>
+              <option value="congested">Congested link (queue)</option>
+            </select>
+          </div>
+          <div class="netField">
+            <span id="netSpeedLabel">Playback speed</span>
+            <div class="netSeg" role="group" aria-labelledby="netSpeedLabel">
+              <button type="button" class="netSegBtn secondary" data-netspeed="0.5" aria-pressed="false">0.5×</button>
+              <button type="button" class="netSegBtn active" data-netspeed="1" aria-pressed="true">1×</button>
+              <button type="button" class="netSegBtn secondary" data-netspeed="2" aria-pressed="false">2×</button>
+            </div>
+          </div>
+        </div>
+        <div class="netActions">
+          <button type="button" id="netSend">🚀 Send message</button>
+          <button type="button" class="secondary" id="netPause" disabled>⏸️ Pause</button>
+          <button type="button" class="secondary" id="netReset">↺ Reset</button>
+          <button type="button" class="secondary" id="netLongPreset">📦 Long payload · 4 segments</button>
+        </div>
+      </div>
+
+      <div class="netCanvasCard">
+        <div class="netHud">
+          <span class="netHudClock" id="netClock">t = 0 ms</span>
+          <span class="netHudStatus" id="netStatus" role="status" aria-live="polite">Ready — press Send</span>
+        </div>
+        <div class="netProgress" aria-hidden="true"><i id="netProgressBar"></i></div>
+        <div class="netCanvasBox" id="netCanvasBox">
+          <canvas id="netCanvas" role="img" aria-label="Simulated network topology with seven nodes: your laptop, Wi-Fi access point, home router with NAT, ISP metro, internet backbone, edge load balancer and app server, joined by six links with latency and bandwidth labels. Press Send to animate packets moving between them."></canvas>
+        </div>
+        <div class="netLegend" aria-hidden="true">
+          <span><i class="netDot k-hs"></i>Handshake</span>
+          <span><i class="netDot k-data"></i>Data</span>
+          <span><i class="netDot k-ack"></i>ACK</span>
+          <span><i class="netDot k-resp"></i>Response</span>
+          <span><i class="netDot k-retx"></i>Retransmit</span>
+          <span><i class="netDot k-drop"></i>Dropped</span>
+        </div>
+        <p class="netCanvasHint muted">Upper lane = request (client → server). Lower lane = response (server → client). Pick a packet or event below to unpack its headers at every layer.</p>
+      </div>
+
+      <div class="netMetrics" id="netMetrics" aria-label="Simulation metrics"></div>
+
+      <div class="netGrid">
+        <div class="netPanel netPacketPanel">
+          <div class="netPanelHead">
+            <h4>Packet inspector · every layer</h4>
+            <button type="button" class="secondary netFollowBtn" id="netFollowLive" hidden>◉ Follow live</button>
+          </div>
+          <p class="netPktMeta" id="netPacketMeta">Press Send — then pick any packet or event to unpack it.</p>
+          <div class="netLayers" id="netLayers"></div>
+        </div>
+        <div class="netPanel netEventsPanel">
+          <div class="netPanelHead">
+            <h4>Live event log</h4>
+            <span class="muted netEventCount" id="netEventCount">0 events</span>
+          </div>
+          <div class="netEventLog" id="netEventLog" aria-label="Packet events in chronological order"></div>
+          <p class="netEmpty" id="netEventEmpty">Events appear here as the simulation runs. Click a row to inspect its packet.</p>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -1172,6 +1268,7 @@ cargo test                                               # 42 tests + 5 WASM-cra
 <script defer src="https://cdn.jsdelivr.net/npm/motion@15.0.3/dist/motion.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>
 <script src="assets/js/app.js" defer></script>
+<script src="assets/js/network-sim.js" defer></script>
 <script src="assets/js/motion-layer.js" defer></script>
 <script src="assets/js/learn.js" defer></script>
 <script type="module" src="assets/js/three-reactor.js"></script>

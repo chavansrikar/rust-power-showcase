@@ -94,9 +94,14 @@ document.querySelectorAll('.sysBtn').forEach(b => b.onclick = () => {
     x.classList.toggle('active', on);
     x.classList.toggle('secondary', !on);
   });
-  const cloud = b.dataset.sysmode === 'cloud';
-  $('sys-cloud').style.display = cloud ? '' : 'none';
-  $('sys-llm').style.display = cloud ? 'none' : '';
+  const mode = b.dataset.sysmode;
+  $('sys-cloud').style.display = mode === 'cloud' ? '' : 'none';
+  $('sys-llm').style.display = mode === 'llm' ? '' : 'none';
+  $('sys-network').style.display = mode === 'net' ? '' : 'none';
+  if (window.RustNetwork) {
+    if (mode === 'net') window.RustNetwork.show();
+    else window.RustNetwork.hide();
+  }
 });
 
 /* ---------- WebAssembly loader ---------- */

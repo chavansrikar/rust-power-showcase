@@ -33,6 +33,7 @@ docs/                       deployed static site (Vercel root + GitHub Pages)
   assets/js/app.js          router, theme toggle, lab tabs, legacy demos, studio
   assets/js/learn.js        Rust course, ownership state machine, quiz
   assets/js/motion-layer.js Motion 15 reveals/counters/filter + confetti
+  assets/js/network-sim.js  Live packet journey simulator (Systems view)
   assets/js/three-reactor.js Ferris Reactor hero scene (Three.js 0.187)
   assets/js/three-ownership.js lazy 3D ownership visualizer
   assets/img/ferris-logo*   Ferris crab vector + 1024/180/32 PNGs
@@ -64,6 +65,19 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
 - `motion-layer.js` — Motion 15 scroll reveals (`Motion.inView` is a
   function), counters, capability filter (`[data-filter]` only), rust-ramp
   confetti.
+- `network-sim.js` — IIFE for the Systems → Live packet journey simulator.
+  `buildSimulation({payload, proto, scenario})` runs a deterministic
+  discrete-event queue (TCP handshake/data/ACK/RTO retransmit or UDP
+  datagrams; legs = link/node/queue) and playback interpolates `state.t` from
+  rAF at 60 simulated ms per real second × speed. Renders topology/links/
+  capsules/drop bursts on `#netCanvas` (DPR-scaled, serpentine layout under
+  700 px, tiny variant under 300 px), updates DOM metrics, event log and the
+  L1–L7 inspector, and exposes `window.RustNetwork = { show, hide, send, reset,
+  getState }`. `app.js`'s `.sysBtn` handler toggles the panel and calls
+  show/hide; the rAF loop stops when paused, done, hidden, off-view or
+  off-panel, and reduced motion jumps to the completed state. Night palette is
+  read from CSS variables and refreshed via a `body` class MutationObserver.
+  Explicitly labelled a simplified teaching model (no real packets sent).
 - Third-party ESM via import map: Three.js 0.187.0 (jsDelivr), Motion 15.0.3,
   canvas-confetti 1.9.4; legacy anime.js 3.2.2 micro-interactions.
 - Home dashboard (`redesign.css` ~1282-1440, `motion-layer.js`): `.dash-strip` inside `.hero` (DOM order copy → dashboard → reactor on mobile), KPI tiles + ticker with pause button, `data-anim-idle`/`body[data-doc-hidden]` pause rules, reduced-motion static list. `#view-home` is pre-marked `.active` and a tiny pre-paint script sets `body[data-view]` + `html.rr-route-pending` on deep links so Home never flashes before deferred JS boots.
@@ -75,7 +89,9 @@ inactive, document hidden, reduced-motion, or WebGL context lost; reduced
 motion renders one static frame; stages use `contain: layout paint` and no
 backdrop blur; motes scale with `hardwareConcurrency`. Core motion uses a
 single rust-orange hue ramp (#FF5A1F/#FF8A4F/#FFC29E/#C2410C/#7A2A0C) plus
-ink/chrome — no teal/violet/blue/pink in 3D/motion.
+ink/chrome — no teal/violet/blue/pink in 3D/motion. The packet-journey rAF loop
+runs only while `state === 'playing'` and the panel + Systems view + document
+are visible; reduced motion skips it entirely.
 
 See `PROJECT.md` for the complete feature + QA documentation.
 
