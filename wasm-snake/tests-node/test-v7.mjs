@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 // ---------- mini interpreter extracted from the page ----------
-const html = readFileSync('docs/index.html', 'utf8');
-const mainScript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+// The mini interpreter moved from inline index.html into app.js during the 2.0 redesign.
+const mainScript = readFileSync('docs/assets/js/app.js', 'utf8');
 const start = mainScript.indexOf('function evalExpr');
 const end = mainScript.indexOf('async function runEditorCmd');
 assert.ok(start >= 0 && end > start, 'interpreter block not found');

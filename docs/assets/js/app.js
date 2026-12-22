@@ -1484,6 +1484,1629 @@ $('fnvRun').onclick = async () => {
   }
 };
 
+/* ---------- Stuffing Lab: bit / CAN / character / byte / SLIP / COBS ---------- */
+const STUFF_PY = String.raw`#!/usr/bin/env python3
+"""Stuffing Lab reference implementation — every scheme, encode + decode.
+
+Modes:
+  bit   HDLC bit stuffing: insert 0 after five consecutive 1s
+  can   CAN bus bit stuffing: insert the opposite bit after five identical bits
+  char  character stuffing: DLE STX ... DLE ETX with DLE doubled in data
+  byte  PPP/HDLC byte stuffing: FLAG 0x7E, ESC 0x7D, escape 0x7E/0x7D/<0x20
+  slip  SLIP byte stuffing: END 0xC0, ESC 0xDB, ESC_END 0xDC, ESC_ESC 0xDD
+  cobs  Consistent Overhead Byte Stuffing (standard code byte 0x01..0xFF)
+
+Run locally:
+  python3 stuffing.py --test      # known vectors + round-trips
+  python3 stuffing.py --bench     # local Python timing + checksums
+
+This is the same algorithm the Rust/WASM and JavaScript versions run live in
+the RustRush Stuffing Lab. Python is not executed inside the browser page.
+"""
+
+from __future__ import annotations
+
+import sys
+import time
+
+DLE, STX, ETX = 0x10, 0x02, 0x03
+PPP_FLAG, PPP_ESC = 0x7E, 0x7D
+SLIP_END, SLIP_ESC, SLIP_ESC_END, SLIP_ESC_ESC = 0xC0, 0xDB, 0xDC, 0xDD
+MODE_IDS = {"bit": 1, "can": 2, "char": 3, "byte": 4, "slip": 5, "cobs": 6}
+
+
+def _check_bits(bits: str) -> str:
+    if not isinstance(bits, str) or any(c not in "01" for c in bits):
+        raise ValueError("bit modes expect a string made only of 0 and 1")
+    return bits
+
+
+def bit_stuff(bits: str) -> str:
+    _check_bits(bits)
+    out = []
+    run = 0
+    for bit in bits:
+        out.append(bit)
+        if bit == "1":
+            run += 1
+            if run == 5:
+                out.append("0")
+                run = 0
+        else:
+            run = 0
+    return "".join(out)
+
+
+def bit_destuff(bits: str) -> str:
+    _check_bits(bits)
+    out = []
+    run = 0
+    for bit in bits:
+        if run == 5:
+            if bit != "0":
+                raise ValueError("expected stuffed 0 after five 1s")
+            run = 0
+            continue
+        out.append(bit)
+        if bit == "1":
+            run += 1
+        else:
+            run = 0
+    return "".join(out)
+
+
+def can_stuff(bits: str) -> str:
+    _check_bits(bits)
+    out = []
+    last = None
+    run = 0
+    for bit in bits:
+        out.append(bit)
+        if bit == last:
+            run += 1
+        else:
+            last = bit
+            run = 1
+        if run == 5:
+            stuff = "1" if bit == "0" else "0"
+            out.append(stuff)
+            last = stuff
+            run = 1
+    return "".join(out)
+
+
+def can_destuff(bits: str) -> str:
+    _check_bits(bits)
+    out = []
+    last = None
+    run = 0
+    for bit in bits:
+        if run == 5:
+            if bit == last:
+                raise ValueError("invalid CAN stuff bit")
+            last = bit
+            run = 1
+            continue
+        out.append(bit)
+        if bit == last:
+            run += 1
+        else:
+            last = bit
+            run = 1
+    return "".join(out)
+
+
+def char_stuff(data: bytes) -> bytes:
+    out = bytearray([DLE, STX])
+    for b in bytes(data):
+        if b == DLE:
+            out.append(DLE)
+        out.append(b)
+    out.extend((DLE, ETX))
+    return bytes(out)
+
+
+def char_destuff(data: bytes) -> bytes:
+    src = bytes(data)
+    if len(src) < 4 or src[0] != DLE or src[1] != STX:
+        raise ValueError("missing DLE STX start delimiter")
+    out = bytearray()
+    i = 2
+    while True:
+        if i >= len(src):
+            raise ValueError("missing DLE ETX end delimiter")
+        b = src[i]
+        i += 1
+        if b == DLE:
+            if i >= len(src):
+                raise ValueError("truncated DLE escape")
+            n = src[i]
+            i += 1
+            if n == ETX:
+                if i != len(src):
+                    raise ValueError("trailing bytes after DLE ETX")
+                return bytes(out)
+            if n == DLE:
+                out.append(DLE)
+            else:
+                raise ValueError("invalid DLE escape sequence")
+        else:
+            out.append(b)
+
+
+def byte_stuff(data: bytes) -> bytes:
+    out = bytearray([PPP_FLAG])
+    for b in bytes(data):
+        if b in (PPP_FLAG, PPP_ESC) or b < 0x20:
+            out.append(PPP_ESC)
+            out.append(b ^ 0x20)
+        else:
+            out.append(b)
+    out.append(PPP_FLAG)
+    return bytes(out)
+
+
+def byte_destuff(data: bytes) -> bytes:
+    src = bytes(data)
+    if len(src) < 2 or src[0] != PPP_FLAG:
+        raise ValueError("missing opening FLAG 0x7E")
+    out = bytearray()
+    i = 1
+    while True:
+        if i >= len(src):
+            raise ValueError("missing closing FLAG 0x7E")
+        b = src[i]
+        i += 1
+        if b == PPP_FLAG:
+            if i != len(src):
+                raise ValueError("trailing bytes after closing FLAG")
+            return bytes(out)
+        if b == PPP_ESC:
+            if i >= len(src):
+                raise ValueError("truncated escape byte")
+            n = src[i]
+            i += 1
+            orig = n ^ 0x20
+            if not (orig in (PPP_FLAG, PPP_ESC) or orig < 0x20):
+                raise ValueError("invalid escaped byte")
+            out.append(orig)
+        else:
+            if b < 0x20:
+                raise ValueError("unescaped control byte")
+            out.append(b)
+
+
+def slip_stuff(data: bytes) -> bytes:
+    out = bytearray([SLIP_END])
+    for b in bytes(data):
+        if b == SLIP_END:
+            out.extend((SLIP_ESC, SLIP_ESC_END))
+        elif b == SLIP_ESC:
+            out.extend((SLIP_ESC, SLIP_ESC_ESC))
+        else:
+            out.append(b)
+    out.append(SLIP_END)
+    return bytes(out)
+
+
+def slip_destuff(data: bytes) -> bytes:
+    src = bytes(data)
+    if len(src) < 2 or src[0] != SLIP_END:
+        raise ValueError("missing opening END 0xC0")
+    out = bytearray()
+    i = 1
+    while True:
+        if i >= len(src):
+            raise ValueError("missing closing END 0xC0")
+        b = src[i]
+        i += 1
+        if b == SLIP_END:
+            if i != len(src):
+                raise ValueError("trailing bytes after closing END")
+            return bytes(out)
+        if b == SLIP_ESC:
+            if i >= len(src):
+                raise ValueError("truncated SLIP escape")
+            n = src[i]
+            i += 1
+            if n == SLIP_ESC_END:
+                out.append(SLIP_END)
+            elif n == SLIP_ESC_ESC:
+                out.append(SLIP_ESC)
+            else:
+                raise ValueError("invalid SLIP escape")
+        else:
+            out.append(b)
+
+
+def cobs_encode(data: bytes) -> bytes:
+    src = bytes(data)
+    out = bytearray([0])  # placeholder for first code byte
+    code_idx = 0
+    code = 1
+    for b in src:
+        if b == 0:
+            out[code_idx] = code
+            code_idx = len(out)
+            out.append(0)
+            code = 1
+        else:
+            out.append(b)
+            code += 1
+            if code == 0xFF:
+                out[code_idx] = code
+                code_idx = len(out)
+                out.append(0)
+                code = 1
+    out[code_idx] = code
+    return bytes(out)
+
+
+def cobs_decode(data: bytes) -> bytes:
+    src = bytes(data)
+    out = bytearray()
+    i = 0
+    while i < len(src):
+        c = src[i]
+        i += 1
+        if c == 0:
+            raise ValueError("COBS encoded data must not contain 0x00")
+        n = c - 1
+        if i + n > len(src):
+            raise ValueError("truncated COBS block")
+        for _ in range(n):
+            b = src[i]
+            i += 1
+            if b == 0:
+                raise ValueError("COBS encoded data must not contain 0x00")
+            out.append(b)
+        # 0xFF is a full 254-byte block split, not an implicit zero boundary.
+        if i < len(src) and c != 0xFF:
+            out.append(0)
+    return bytes(out)
+
+
+ENCODERS = {
+    "bit": bit_stuff,
+    "can": can_stuff,
+    "char": char_stuff,
+    "byte": byte_stuff,
+    "slip": slip_stuff,
+    "cobs": cobs_encode,
+}
+DECODERS = {
+    "bit": bit_destuff,
+    "can": can_destuff,
+    "char": char_destuff,
+    "byte": byte_destuff,
+    "slip": slip_destuff,
+    "cobs": cobs_decode,
+}
+
+
+def stuff_encode(mode: str, data):
+    return ENCODERS[mode](data)
+
+
+def stuff_decode(mode: str, data):
+    return DECODERS[mode](data)
+
+
+def fnv1a32(data: bytes) -> int:
+    h = 2166136261
+    for b in bytes(data):
+        h ^= b
+        h = (h * 16777619) & 0xFFFFFFFF
+    return h
+
+
+def _max_run(bits: str) -> int:
+    best = run = 0
+    prev = ""
+    for bit in bits:
+        run = run + 1 if bit == prev else 1
+        prev = bit
+        best = max(best, run)
+    return best
+
+
+def _test() -> None:
+    assert bit_stuff("11111") == "111110"
+    assert bit_stuff("111111") == "1111101"
+    assert bit_stuff("111110111111") == "11111001111101"
+    assert bit_destuff("111110111110") == "1111111111"
+    for s in ("0", "1", "11111", "111110111111", "011111101111111111011111"):
+        assert bit_destuff(bit_stuff(s)) == s
+
+    assert can_stuff("00000") == "000001"
+    assert can_stuff("111111") == "1111101"
+    assert can_destuff("1111101") == "111111"
+    for s in ("00000", "0000011111", "1111100000", "11111111111111111111"):
+        enc = can_stuff(s)
+        assert _max_run(enc) <= 5
+        assert can_destuff(enc) == s
+
+    assert char_stuff(b"A\x10B") == bytes([DLE, STX, 65, DLE, DLE, 66, DLE, ETX])
+    assert char_destuff(bytes([DLE, STX, 65, DLE, DLE, 66, DLE, ETX])) == b"A\x10B"
+    for s in (b"", b"plain", b"\x10", b"\x02\x03", b"\x10\x10end"):
+        assert char_destuff(char_stuff(s)) == s
+
+    assert byte_stuff(b"A~B") == bytes([0x7E, 65, 0x7D, 0x5E, 66, 0x7E])
+    assert byte_stuff(b"\x0a") == bytes([0x7E, 0x7D, 0x2A, 0x7E])
+    assert byte_destuff(bytes([0x7E, 0x7D, 0x5E, 0x7E])) == b"~"
+    for s in (
+        b"",
+        b"Ferris ~ loves\nRust",
+        bytes([0, 1, 0x1F, 0x20, 0x7E, 0x7D, 0xFF]),
+    ):
+        assert byte_destuff(byte_stuff(s)) == s
+
+    assert slip_stuff(b"\xc0\xdbA") == bytes([0xC0, 0xDB, 0xDC, 0xDB, 0xDD, 65, 0xC0])
+    assert slip_destuff(bytes([0xC0, 0xDB, 0xDC, 0xDB, 0xDD, 65, 0xC0])) == b"\xc0\xdbA"
+    for s in (b"", b"plain", b"\xc0\xdb\xc0"):
+        assert slip_destuff(slip_stuff(s)) == s
+
+    assert cobs_encode(b"") == bytes([1])
+    assert cobs_encode(b"\x00") == bytes([1, 1])
+    assert cobs_encode(b"\x11\x22\x00\x33") == bytes([3, 0x11, 0x22, 2, 0x33])
+    assert cobs_encode(b"\x11\x00") == bytes([2, 0x11, 1])
+    assert cobs_decode(bytes([3, 0x11, 0x22, 2, 0x33])) == b"\x11\x22\x00\x33"
+    n254 = bytes([0xAA]) * 254
+    e254 = cobs_encode(n254)
+    assert len(e254) == 256 and e254[0] == 0xFF and e254[255] == 1
+    assert cobs_decode(e254) == n254
+    n255 = bytes([0xAA]) * 255
+    e255 = cobs_encode(n255)
+    assert len(e255) == 257 and e255[255:] == bytes([2, 0xAA])
+    assert cobs_decode(e255) == n255
+    assert cobs_decode(cobs_encode(n254 + b"\x00")) == n254 + b"\x00"
+
+    assert fnv1a32(b"Ferris loves Rust") == 1574676245
+
+    samples = {
+        "bit": ("11111011111100011111" * 200, False),
+        "can": ("00000111110000011111" * 200, False),
+        "char": (b"A\x10B\x02C\x03\x10" * 200, True),
+        "byte": (b"Ferris ~ loves\nRust\x7d" * 200, True),
+        "slip": (b"\xc0\xdbSLIP" * 200, True),
+        "cobs": (b"\x11\x22\x00\x33" * 200, True),
+    }
+    for mode, (sample, _is_bytes) in samples.items():
+        enc = stuff_encode(mode, sample)
+        dec = stuff_decode(mode, enc)
+        assert dec == sample, f"round-trip failed for {mode}"
+    print("Stuffing Lab Python reference: ALL TESTS PASS")
+
+
+def _bench(rounds: int = 24, length: int = 65536) -> None:
+    bit_sample = "11111011111100011111"
+    byte_sample = b"Ferris ~ loves \x10stuffing\n\x7e COBS\x00!"
+    print(
+        f"Python {sys.version.split()[0]} — encode+decode+FNV, {length} bytes x {rounds} rounds"
+    )
+    for mode in ("bit", "can", "char", "byte", "slip", "cobs"):
+        if mode in ("bit", "can"):
+            sample = (bit_sample * (length // len(bit_sample) + 1))[:length]
+        else:
+            sample = (byte_sample * (length // len(byte_sample) + 1))[:length]
+        enc = stuff_encode(mode, sample)
+        dec = stuff_decode(mode, enc)
+        assert dec == sample
+        t0 = time.perf_counter()
+        h = 2166136261
+        for _ in range(rounds):
+            enc = stuff_encode(mode, sample)
+            raw = enc.encode() if isinstance(enc, str) else enc
+            for b in raw:
+                h ^= b
+                h = (h * 16777619) & 0xFFFFFFFF
+            dec = stuff_decode(mode, enc)
+            assert dec == sample
+        ms = (time.perf_counter() - t0) * 1000.0
+        raw_len = len(enc) if isinstance(enc, str) else len(enc)
+        print(f"  {mode:4s}  {ms:8.2f} ms  checksum 0x{h:08X}  output {raw_len} bytes")
+
+
+if __name__ == "__main__":
+    if "--bench" in sys.argv:
+        _bench()
+    elif "--test" in sys.argv:
+        _test()
+    else:
+        _test()
+        print("Tip: python3 stuffing.py --bench")
+`;
+const STUFF_SPEEDS = [1200, 900, 680, 520, 400, 300, 220, 160, 110, 75];
+const STUFF_BYTE_NAMES = {
+  0x00: 'NUL', 0x02: 'STX', 0x03: 'ETX', 0x10: 'DLE', 0x0A: 'LF', 0x0D: 'CR', 0x09: 'TAB',
+  0x7D: 'ESC', 0x7E: 'FLAG', 0xC0: 'END', 0xDB: 'ESC', 0xDC: 'ESC_END', 0xDD: 'ESC_ESC'
+};
+const STUFF_MODES = {
+  bit: {
+    id: 1, name: 'HDLC bit stuffing', unit: 'bits', isBit: true, max: 1024,
+    blurb: 'HDLC rule: after five consecutive 1s, insert a 0 so payload bits can never imitate the flag 01111110. Destuffing removes the 0 after five 1s.',
+    hint: 'Payload bits — only 0 and 1 (spaces ignored, max 1024 bits).',
+    defaultInput: '11111011111100011111',
+    presets: [
+      { label: 'Five 1s', value: '11111' },
+      { label: 'Six 1s', value: '111111' },
+      { label: 'Flag-like data', value: '0111111011111110' },
+      { label: 'Mixed bits', value: '1011111011111110001111101' }
+    ]
+  },
+  can: {
+    id: 2, name: 'CAN bus bit stuffing', unit: 'bits', isBit: true, max: 1024,
+    blurb: 'CAN rule: whenever five identical bits appear in a row on the wire, insert the opposite bit. The stuffed bit starts the next run, so no wire run exceeds five bits.',
+    hint: 'Payload bits — only 0 and 1 (spaces ignored, max 1024 bits).',
+    defaultInput: '00000111110000011111',
+    presets: [
+      { label: 'Five 0s', value: '00000' },
+      { label: 'Five 1s', value: '11111' },
+      { label: 'Runs of five', value: '00000111110000011111' },
+      { label: 'Long ones', value: '1111111111111111' }
+    ]
+  },
+  char: {
+    id: 3, name: 'Character stuffing (DLE)', unit: 'bytes', isBit: false, max: 512,
+    blurb: 'Frame: DLE STX … DLE ETX. Only the escape byte DLE (0x10) is special inside the frame, so every DLE in the data is doubled (DLE DLE). STX/ETX need no escape without a leading DLE.',
+    hint: 'Text or \\xNN escapes — try \\x10 for DLE. Max 512 bytes.',
+    defaultInput: 'Hello \\x10 world \\x02! \\x03',
+    presets: [
+      { label: 'Plain text', value: 'Ferris loves Rust' },
+      { label: 'DLE byte in data', value: 'A \\x10 B' },
+      { label: 'STX / ETX as data', value: '\\x02 start \\x03 done \\x10!' },
+      { label: 'Trailing DLE', value: 'ends with \\x10' }
+    ]
+  },
+  byte: {
+    id: 4, name: 'Byte stuffing (PPP)', unit: 'bytes', isBit: false, max: 512,
+    blurb: 'Frame: FLAG (0x7E) … FLAG. Escape FLAG (0x7E), ESC (0x7D) and control bytes < 0x20 as ESC followed by byte XOR 0x20.',
+    hint: 'Text or \\xNN escapes (\\n, \\x7e, \\x7d, \\x00 …). Max 512 bytes.',
+    defaultInput: 'Ferris\\n~ loves \\x7e and \\x7d Rust',
+    presets: [
+      { label: 'Text + newline', value: 'Ferris\\n~ loves Rust' },
+      { label: 'Flag & escape bytes', value: 'A\\x7eB\\x7dC' },
+      { label: 'Control bytes', value: '\\x00\\x01\\x1f OK' },
+      { label: 'Plain ASCII', value: 'Hello Rust' }
+    ]
+  },
+  slip: {
+    id: 5, name: 'SLIP byte stuffing', unit: 'bytes', isBit: false, max: 512,
+    blurb: 'Frame boundary: END (0xC0). Inside data, END → ESC END (0xDB 0xDC) and ESC → ESC ESC (0xDB 0xDD). A leading END also flushes line noise.',
+    hint: 'Text or \\xNN escapes (\\x00, \\xc0, \\xdb …). Max 512 bytes.',
+    defaultInput: 'A\\xc0B\\xdbC',
+    presets: [
+      { label: 'END byte in data', value: 'A\\xc0B' },
+      { label: 'Both specials', value: '\\xc0\\xdbA\\xc0' },
+      { label: 'Plain text', value: 'Hello SLIP' },
+      { label: 'Many ENDs', value: '\\xc0\\xc0\\xc0' }
+    ]
+  },
+  cobs: {
+    id: 6, name: 'COBS — Consistent Overhead Byte Stuffing', unit: 'bytes', isBit: false, max: 512,
+    blurb: 'COBS removes every 0x00 from the payload by putting a code byte before each block. Code N means N−1 literal bytes follow; a block boundary implies a 0x00 (code 0xFF is a full 254-byte block with no implied zero).',
+    hint: 'Text or \\xNN escapes (\\x00 shows COBS at work). Max 512 bytes.',
+    defaultInput: '\\x11\\x22\\x00\\x33',
+    presets: [
+      { label: 'Classic vector', value: '\\x11\\x22\\x00\\x33' },
+      { label: 'Leading zeros', value: '\\x00\\x00A' },
+      { label: 'A single zero', value: '\\x00' },
+      { label: 'No zeros (text)', value: 'Ferris loves Rust' }
+    ]
+  }
+};
+
+let stuffMode = 'bit';
+let stuffDir = 'encode';
+let stuffParsed = null;
+let stuffEncodeTrace = null;
+let stuffDecodeTrace = null;
+let stuffStep = 0;
+let stuffPlaying = false;
+let stuffTimer = null;
+let stuffInputTimer = null;
+let stuffProofSeq = 0;
+let stuffRaceBusy = false;
+let stuffInSpans = [];
+let stuffOutSpans = [];
+
+function hex2(b) { return b.toString(16).toUpperCase().padStart(2, '0'); }
+function hex32(n) { return (n >>> 0).toString(16).toUpperCase().padStart(8, '0'); }
+function printableChar(b) { return b >= 0x20 && b <= 0x7E ? String.fromCharCode(b) : ''; }
+function cloneTok(t) { return Object.assign({}, t); }
+function bytesEqual(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+function medianNum(a) { return [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)]; }
+function fmtMs(ms) {
+  if (ms < 1) return ms.toFixed(3) + ' ms';
+  if (ms < 10) return ms.toFixed(2) + ' ms';
+  if (ms < 100) return ms.toFixed(1) + ' ms';
+  return ms.toFixed(0) + ' ms';
+}
+function bitTok(ch, kind = 'data') {
+  return {
+    type: 'bit', v: ch.charCodeAt(0), text: ch, bit: ch, kind,
+    title: kind === 'stuffed' ? 'Inserted (stuffed) bit' : kind === 'restored' ? 'Restored by destuffing' : 'Bit ' + ch
+  };
+}
+function byteTok(b, kind = 'data', subOverride) {
+  const name = STUFF_BYTE_NAMES[b];
+  const ch = printableChar(b);
+  const sub = subOverride !== undefined ? subOverride : (name || ch || '');
+  let title = '0x' + hex2(b) + (name ? ' ' + name : ch ? " '" + ch + "'" : '');
+  if (kind === 'frame') title += ' — frame delimiter';
+  else if (kind === 'esc') title += ' — escape prefix added';
+  else if (kind === 'stuffed') title += ' — escaped/stuffed payload byte';
+  else if (kind === 'code') title = 'COBS code byte 0x' + hex2(b);
+  else if (kind === 'restored') title += ' — restored by destuffing';
+  return { type: 'byte', v: b, text: hex2(b), sub, kind, title };
+}
+function tokensToBytes(tokens) { return Uint8Array.from(tokens.map(t => t.v)); }
+
+function parseStuffPayload(mode, raw) {
+  const spec = STUFF_MODES[mode];
+  if (spec.isBit) {
+    const bits = String(raw || '').replace(/\s+/g, '');
+    if (!bits) return { error: 'Enter at least one bit (0 or 1).' };
+    if (!/^[01]+$/.test(bits)) return { error: 'Bit modes accept only 0 and 1 characters (spaces are ignored).' };
+    if (bits.length > spec.max) return { error: 'Keep the visual simulation to ' + spec.max + ' bits or fewer — the race repeats your input to 64 KB automatically.' };
+    return {
+      units: bits.split('').map(ch => bitTok(ch, 'data')),
+      bytes: Uint8Array.from(bits, ch => ch.charCodeAt(0))
+    };
+  }
+  const bytes = [];
+  const s = String(raw || '');
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === '\\') {
+      const nx = s[i + 1];
+      if (nx === '\\') { bytes.push(0x5C); i += 2; }
+      else if (nx === 'n') { bytes.push(0x0A); i += 2; }
+      else if (nx === 'r') { bytes.push(0x0D); i += 2; }
+      else if (nx === 't') { bytes.push(0x09); i += 2; }
+      else if (nx === '0') { bytes.push(0x00); i += 2; }
+      else if (nx === 'x' || nx === 'X') {
+        const hx = s.slice(i + 2, i + 4);
+        if (!/^[0-9a-fA-F]{2}$/.test(hx)) return { error: 'Use \\xNN with exactly two hex digits (for example \\x10 for DLE or \\x00 for NUL).' };
+        bytes.push(parseInt(hx, 16));
+        i += 4;
+      } else {
+        return { error: 'Unknown escape \\' + (nx || '') + '. Supported: \\\\, \\n, \\r, \\t, \\0 and \\xNN.' };
+      }
+    } else {
+      const cp = s.codePointAt(i);
+      const cs = String.fromCodePoint(cp);
+      for (const b of enc.encode(cs)) bytes.push(b);
+      i += cs.length;
+    }
+  }
+  if (!bytes.length) return { error: 'Enter at least one byte of payload (use \\xNN for control bytes).' };
+  if (bytes.length > spec.max) return { error: 'Keep the visual simulation to ' + spec.max + ' bytes or fewer — the race repeats your input to 64 KB automatically.' };
+  return {
+    units: bytes.map(b => byteTok(b, 'data')),
+    bytes: Uint8Array.from(bytes)
+  };
+}
+
+function finishStuffTrace(dir, mode, inputTokens, steps, extra) {
+  const inTokens = inputTokens.map(t => {
+    t.inStep = Infinity;
+    t.dropped = false;
+    return t;
+  });
+  const outTokens = [];
+  steps.forEach((st, si) => {
+    st.src = st.src || [];
+    st.dropped = st.dropped || [];
+    st.emit = st.emit || [];
+    for (const idx of st.src) {
+      if (idx >= 0 && idx < inTokens.length && si < inTokens[idx].inStep) inTokens[idx].inStep = si;
+    }
+    for (const idx of st.dropped) {
+      if (idx >= 0 && idx < inTokens.length) inTokens[idx].dropped = true;
+    }
+    for (const tok of st.emit) {
+      tok.step = si;
+      outTokens.push(tok);
+    }
+  });
+  const inCount = inTokens.length;
+  const outCount = outTokens.length;
+  let droppedCount = 0;
+  for (const t of inTokens) if (t.dropped) droppedCount++;
+  return {
+    dir, mode, inTokens, outTokens, steps,
+    stats: {
+      inCount, outCount,
+      delta: outCount - inCount,
+      pct: inCount ? ((outCount - inCount) / inCount) * 100 : 0,
+      stuffed: (extra && extra.stuffed) || 0,
+      dropped: droppedCount
+    }
+  };
+}
+
+function buildCobsEncodeTrace(units) {
+  const n = units.length;
+  const bytes = units.map(u => u.v);
+  if (n === 0) {
+    const steps = [{ src: [], emit: [byteTok(1, 'code', 'code')], note: 'Empty input still encodes as one code byte 0x01.' }];
+    return finishStuffTrace('encode', 'cobs', units, steps, { stuffed: 1 });
+  }
+  const steps = Array.from({ length: n }, (_, i) => ({ src: [i], emit: [], note: '' }));
+  const groups = [];
+  let cur = [];
+  for (let i = 0; i < n; i++) {
+    const b = bytes[i];
+    if (b === 0) {
+      groups.push({ data: cur.slice(), zeroIdx: i });
+      cur = [];
+    } else {
+      cur.push(i);
+      if (cur.length === 254) {
+        groups.push({ data: cur.slice(), zeroIdx: null, split: true });
+        cur = [];
+      }
+    }
+  }
+  groups.push({ data: cur.slice(), zeroIdx: null, final: true });
+  let stuffed = 0;
+  groups.forEach(g => {
+    const codeVal = g.data.length + 1;
+    const target = g.data.length ? g.data[0] : (g.zeroIdx !== null ? g.zeroIdx : n - 1);
+    const codeTok = byteTok(codeVal, 'code', 'code');
+    codeTok.title = 'COBS code byte 0x' + hex2(codeVal) + ' — ' + g.data.length + ' data byte' + (g.data.length === 1 ? '' : 's') + ' before the next 0x00 (0xFF = full block, no implied zero)';
+    steps[target].emit.push(codeTok);
+    stuffed++;
+    for (const idx of g.data) steps[idx].emit.push(byteTok(bytes[idx], 'data'));
+  });
+  const dataGroup = new Map();
+  groups.forEach(g => g.data.forEach(idx => dataGroup.set(idx, g)));
+  for (let i = 0; i < n; i++) {
+    const b = bytes[i];
+    const emitted = steps[i].emit;
+    if (b === 0) {
+      const codeToks = emitted.filter(t => t.kind === 'code');
+      let note = '0x00 is not transmitted — it ends the current block (the decoder restores one 0x00 at the boundary).';
+      if (codeToks.length) note += ' Code byte' + (codeToks.length > 1 ? 's ' : ' ') + codeToks.map(t => '0x' + t.text).join(', ') + ' start' + (codeToks.length === 1 ? 's' : '') + ' the next block' + (codeToks.length > 1 ? 's' : '') + ' (0x01 = empty block).';
+      steps[i].note = note;
+    } else {
+      const g = dataGroup.get(i);
+      const first = g.data[0] === i;
+      const codeTok = emitted.find(t => t.kind === 'code');
+      const dataTok = emitted.find(t => t.kind === 'data');
+      const ch = printableChar(b);
+      let note;
+      if (first) {
+        note = 'Code byte 0x' + hex2(g.data.length + 1) + ' announces ' + g.data.length + ' literal data byte' + (g.data.length === 1 ? '' : 's') + ' until the next 0x00' + (g.data.length === 254 ? ' (code 0xFF = full block, no implied zero)' : '') + '. ';
+        note += dataTok ? 'Emit data 0x' + hex2(b) + (ch ? " ('" + ch + "')" : '') + '.' : 'Start block.';
+      } else if (codeTok) {
+        note = 'Previous block was full (254 data bytes) → new code byte 0x' + hex2(codeTok.v) + ' starts here. Emit data 0x' + hex2(b) + (ch ? " ('" + ch + "')" : '') + '.';
+      } else {
+        note = 'Emit data 0x' + hex2(b) + (ch ? " ('" + ch + "')" : '') + ' unchanged — it is non-zero, so no code change is needed.';
+      }
+      steps[i].note = note;
+    }
+  }
+  return finishStuffTrace('encode', 'cobs', units, steps, { stuffed });
+}
+
+function buildEncodeTrace(mode, units) {
+  if (mode === 'bit') {
+    const steps = [];
+    let run = 0, stuffed = 0;
+    units.forEach((u, i) => {
+      const bit = String.fromCharCode(u.v);
+      const emit = [bitTok(bit, 'data')];
+      let note;
+      if (bit === '1') {
+        run++;
+        if (run === 5) {
+          emit.push(bitTok('0', 'stuffed'));
+          stuffed++;
+          run = 0;
+          note = 'Five 1s in a row → insert a stuffed 0 so the data can never imitate the 01111110 flag. Run resets.';
+        } else {
+          note = 'Consume 1 → run of ' + run + ' one' + (run === 1 ? '' : 's') + '.';
+        }
+      } else {
+        run = 0;
+        note = 'Consume 0 → run of ones resets to 0.';
+      }
+      steps.push({ src: [i], emit, note });
+    });
+    return finishStuffTrace('encode', mode, units, steps, { stuffed });
+  }
+  if (mode === 'can') {
+    const steps = [];
+    let last = null, run = 0, stuffed = 0;
+    units.forEach((u, i) => {
+      const bit = String.fromCharCode(u.v);
+      const emit = [bitTok(bit, 'data')];
+      if (last === bit) run++; else { last = bit; run = 1; }
+      let note = 'Consume ' + bit + ' → wire run of ' + run + ' identical bit' + (run === 1 ? '' : 's') + ' (' + bit + ').';
+      if (run === 5) {
+        const stuff = bit === '0' ? '1' : '0';
+        emit.push(bitTok(stuff, 'stuffed'));
+        stuffed++;
+        last = stuff;
+        run = 1;
+        note = 'Five ' + bit + 's on the wire → insert opposite bit ' + stuff + '. The stuffed bit starts the next wire run, keeping runs ≤ 5.';
+      }
+      steps.push({ src: [i], emit, note });
+    });
+    return finishStuffTrace('encode', mode, units, steps, { stuffed });
+  }
+  if (mode === 'char') {
+    const steps = [];
+    let stuffed = 0;
+    steps.push({
+      src: [], emit: [byteTok(0x10, 'frame'), byteTok(0x02, 'frame')],
+      note: 'Start-of-frame delimiter: DLE STX (0x10 0x02).'
+    });
+    units.forEach((u, i) => {
+      const b = u.v;
+      let emit, note;
+      const ch = printableChar(b);
+      if (b === 0x10) {
+        emit = [byteTok(0x10, 'esc'), byteTok(0x10, 'data')];
+        stuffed++;
+        note = '0x10 is DLE — the escape byte. Double it: DLE DLE. The receiver collapses the pair back to one DLE.';
+      } else if (b === 0x02 || b === 0x03) {
+        emit = [byteTok(b, 'data')];
+        note = '0x' + hex2(b) + ' (' + STUFF_BYTE_NAMES[b] + ') is not preceded by an unescaped DLE, so inside the frame it is plain data — copy it unchanged. Only DLE needs doubling.';
+      } else {
+        emit = [byteTok(b, 'data')];
+        note = '0x' + hex2(b) + (ch ? " ('" + ch + "')" : '') + ' is ordinary data → emit unchanged.';
+      }
+      steps.push({ src: [i], emit, note });
+    });
+    steps.push({
+      src: [], emit: [byteTok(0x10, 'frame'), byteTok(0x03, 'frame')],
+      note: 'End-of-frame delimiter: DLE ETX (0x10 0x03).'
+    });
+    return finishStuffTrace('encode', mode, units, steps, { stuffed });
+  }
+  if (mode === 'byte') {
+    const steps = [];
+    let stuffed = 0;
+    steps.push({ src: [], emit: [byteTok(0x7E, 'frame')], note: 'Emit FLAG 0x7E to open the frame.' });
+    units.forEach((u, i) => {
+      const b = u.v;
+      const ch = printableChar(b);
+      let emit, note;
+      if (b === 0x7E || b === 0x7D || b < 0x20) {
+        emit = [byteTok(0x7D, 'esc'), byteTok(b ^ 0x20, 'stuffed')];
+        stuffed++;
+        const why = b === 0x7E ? '0x7E is the FLAG delimiter' : b === 0x7D ? '0x7D is the ESC escape byte' : '0x' + hex2(b) + ' is a control byte (< 0x20)';
+        note = why + ' → escape it: 0x7D ' + hex2(b ^ 0x20) + ' (ESC then original XOR 0x20).';
+      } else {
+        emit = [byteTok(b, 'data')];
+        note = '0x' + hex2(b) + (ch ? " ('" + ch + "')" : '') + ' is safe (not 0x7E/0x7D and ≥ 0x20) → emit unchanged.';
+      }
+      steps.push({ src: [i], emit, note });
+    });
+    steps.push({ src: [], emit: [byteTok(0x7E, 'frame')], note: 'Emit FLAG 0x7E to close the frame.' });
+    return finishStuffTrace('encode', mode, units, steps, { stuffed });
+  }
+  if (mode === 'slip') {
+    const steps = [];
+    let stuffed = 0;
+    steps.push({ src: [], emit: [byteTok(0xC0, 'frame')], note: 'Emit END (0xC0) to flush line noise and open the frame.' });
+    units.forEach((u, i) => {
+      const b = u.v;
+      const ch = printableChar(b);
+      let emit, note;
+      if (b === 0xC0) {
+        emit = [byteTok(0xDB, 'esc'), byteTok(0xDC, 'stuffed')];
+        stuffed++;
+        note = '0xC0 (END) inside data → escape as 0xDB 0xDC (ESC + ESC_END).';
+      } else if (b === 0xDB) {
+        emit = [byteTok(0xDB, 'esc'), byteTok(0xDD, 'stuffed')];
+        stuffed++;
+        note = '0xDB (ESC) inside data → escape as 0xDB 0xDD (ESC + ESC_ESC).';
+      } else {
+        emit = [byteTok(b, 'data')];
+        note = '0x' + hex2(b) + (ch ? " ('" + ch + "')" : '') + ' is neither END nor ESC → emit unchanged.';
+      }
+      steps.push({ src: [i], emit, note });
+    });
+    steps.push({ src: [], emit: [byteTok(0xC0, 'frame')], note: 'Emit END (0xC0) to mark the end of the packet.' });
+    return finishStuffTrace('encode', mode, units, steps, { stuffed });
+  }
+  if (mode === 'cobs') return buildCobsEncodeTrace(units);
+  throw new Error('Unknown stuffing mode: ' + mode);
+}
+
+function buildDecodeTrace(mode, encodedTokens) {
+  const inTokens = encodedTokens.map(cloneTok);
+  const n = inTokens.length;
+  const steps = [];
+  if (mode === 'bit') {
+    let run = 0;
+    for (let i = 0; i < n; i++) {
+      const bit = String.fromCharCode(inTokens[i].v);
+      if (run === 5) {
+        if (bit !== '0') throw new Error('Invalid bit stream: expected stuffed 0 after five 1s');
+        steps.push({ src: [i], emit: [], dropped: [i], note: 'Five 1s already seen → this 0 is a stuffed bit. Discard it and reset the run.' });
+        run = 0;
+      } else {
+        let note;
+        if (bit === '1') {
+          run++;
+          note = 'Keep 1 → run of ' + run + ' one' + (run === 1 ? '' : 's') + ' in the recovered data.';
+        } else {
+          run = 0;
+          note = 'Keep 0 → run of ones resets to 0.';
+        }
+        steps.push({ src: [i], emit: [bitTok(bit, 'data')], dropped: [], note });
+      }
+    }
+    return finishStuffTrace('decode', mode, inTokens, steps, {});
+  }
+  if (mode === 'can') {
+    let last = null, run = 0;
+    for (let i = 0; i < n; i++) {
+      const bit = String.fromCharCode(inTokens[i].v);
+      if (run === 5) {
+        if (bit === last) throw new Error('Invalid CAN stream: stuff bit equals the previous bit');
+        steps.push({
+          src: [i], emit: [], dropped: [i],
+          note: 'Five ' + last + 's appeared on the wire → this ' + bit + ' is the opposite stuff bit. Discard it; it starts the next wire run.'
+        });
+        last = bit;
+        run = 1;
+      } else {
+        if (last === bit) run++; else { last = bit; run = 1; }
+        steps.push({
+          src: [i], emit: [bitTok(bit, 'data')], dropped: [],
+          note: 'Keep ' + bit + ' → wire run of ' + run + ' identical bit' + (run === 1 ? '' : 's') + '.'
+        });
+      }
+    }
+    return finishStuffTrace('decode', mode, inTokens, steps, {});
+  }
+  if (mode === 'char') {
+    if (n < 4 || inTokens[0].v !== 0x10 || inTokens[1].v !== 0x02) throw new Error('Missing DLE STX start delimiter');
+    steps.push({ src: [0, 1], emit: [], dropped: [0, 1], note: 'DLE STX (0x10 0x02) marks the start of the frame → strip both bytes.' });
+    let i = 2, ended = false;
+    while (i < n) {
+      const b = inTokens[i].v;
+      if (b === 0x10) {
+        if (i + 1 >= n) throw new Error('Truncated DLE escape');
+        const nx = inTokens[i + 1].v;
+        if (nx === 0x03) {
+          steps.push({ src: [i, i + 1], emit: [], dropped: [i, i + 1], note: 'DLE ETX (0x10 0x03) marks the end of the frame → strip both bytes.' });
+          i += 2;
+          if (i !== n) throw new Error('Trailing bytes after DLE ETX');
+          ended = true;
+          break;
+        } else if (nx === 0x10) {
+          steps.push({ src: [i, i + 1], emit: [byteTok(0x10, 'restored')], dropped: [i], note: 'DLE DLE → remove the stuffed duplicate DLE and emit one literal 0x10 (DLE).' });
+          i += 2;
+        } else {
+          throw new Error('Invalid DLE escape sequence');
+        }
+      } else {
+        const ch = printableChar(b);
+        const note = (b === 0x02 || b === 0x03)
+          ? '0x' + hex2(b) + ' (' + STUFF_BYTE_NAMES[b] + ') is not preceded by DLE → plain data, copy it.'
+          : '0x' + hex2(b) + (ch ? " ('" + ch + "')" : '') + ' is ordinary data → copy it.';
+        steps.push({ src: [i], emit: [byteTok(b, 'data')], dropped: [], note });
+        i++;
+      }
+    }
+    if (!ended) throw new Error('Missing DLE ETX end delimiter');
+    return finishStuffTrace('decode', mode, inTokens, steps, {});
+  }
+  if (mode === 'byte') {
+    if (n < 2 || inTokens[0].v !== 0x7E) throw new Error('Missing opening FLAG 0x7E');
+    steps.push({ src: [0], emit: [], dropped: [0], note: 'FLAG 0x7E marks the start of the frame → strip it.' });
+    let i = 1, ended = false;
+    while (i < n) {
+      const b = inTokens[i].v;
+      if (b === 0x7E) {
+        steps.push({ src: [i], emit: [], dropped: [i], note: 'FLAG 0x7E marks the end of the frame → strip it.' });
+        i++;
+        if (i !== n) throw new Error('Trailing bytes after closing FLAG');
+        ended = true;
+        break;
+      }
+      if (b === 0x7D) {
+        if (i + 1 >= n) throw new Error('Truncated ESC byte');
+        const nx = inTokens[i + 1].v;
+        const orig = nx ^ 0x20;
+        if (!(orig === 0x7E || orig === 0x7D || orig < 0x20)) throw new Error('Invalid escaped byte');
+        const nm = orig === 0x7E ? 'FLAG' : orig === 0x7D ? 'ESC' : (STUFF_BYTE_NAMES[orig] || '');
+        steps.push({
+          src: [i, i + 1], emit: [byteTok(orig, 'restored')], dropped: [i],
+          note: '0x7D ' + hex2(nx) + ' → XOR 0x20 = 0x' + hex2(orig) + (nm ? ' (' + nm + ')' : '') + ' → restore the escaped byte.'
+        });
+        i += 2;
+      } else {
+        if (b < 0x20) throw new Error('Unescaped control byte in frame');
+        const ch = printableChar(b);
+        steps.push({ src: [i], emit: [byteTok(b, 'data')], dropped: [], note: '0x' + hex2(b) + (ch ? " ('" + ch + "')" : '') + ' was not escaped → copy it unchanged.' });
+        i++;
+      }
+    }
+    if (!ended) throw new Error('Missing closing FLAG 0x7E');
+    return finishStuffTrace('decode', mode, inTokens, steps, {});
+  }
+  if (mode === 'slip') {
+    if (n < 2 || inTokens[0].v !== 0xC0) throw new Error('Missing opening END 0xC0');
+    steps.push({ src: [0], emit: [], dropped: [0], note: 'Leading END (0xC0) opens the frame (and flushes line noise) → strip it.' });
+    let i = 1, ended = false;
+    while (i < n) {
+      const b = inTokens[i].v;
+      if (b === 0xC0) {
+        steps.push({ src: [i], emit: [], dropped: [i], note: 'END (0xC0) marks the end of the frame → strip it.' });
+        i++;
+        if (i !== n) throw new Error('Trailing bytes after closing END');
+        ended = true;
+        break;
+      }
+      if (b === 0xDB) {
+        if (i + 1 >= n) throw new Error('Truncated SLIP escape');
+        const nx = inTokens[i + 1].v;
+        let orig;
+        if (nx === 0xDC) orig = 0xC0;
+        else if (nx === 0xDD) orig = 0xDB;
+        else throw new Error('Invalid SLIP escape');
+        steps.push({
+          src: [i, i + 1], emit: [byteTok(orig, 'restored')], dropped: [i],
+          note: '0xDB ' + hex2(nx) + ' → 0x' + hex2(orig) + ' (' + (orig === 0xC0 ? 'END' : 'ESC') + ') → unescape it.'
+        });
+        i += 2;
+      } else {
+        const ch = printableChar(b);
+        steps.push({ src: [i], emit: [byteTok(b, 'data')], dropped: [], note: '0x' + hex2(b) + (ch ? " ('" + ch + "')" : '') + ' is ordinary data → copy it unchanged.' });
+        i++;
+      }
+    }
+    if (!ended) throw new Error('Missing closing END 0xC0');
+    return finishStuffTrace('decode', mode, inTokens, steps, {});
+  }
+  if (mode === 'cobs') {
+    let i = 0;
+    while (i < n) {
+      const start = i;
+      const code = inTokens[start].v;
+      if (code === 0) throw new Error('COBS encoded data must not contain 0x00');
+      const count = code - 1;
+      if (start + 1 + count > n) throw new Error('Truncated COBS block');
+      const src = [start];
+      const emit = [];
+      const dropped = [start];
+      for (let j = 0; j < count; j++) {
+        const idx = start + 1 + j;
+        src.push(idx);
+        const b = inTokens[idx].v;
+        if (b === 0) throw new Error('COBS encoded data must not contain 0x00');
+        emit.push(byteTok(b, 'data'));
+      }
+      i = start + 1 + count;
+      const more = i < n;
+      let note = 'Code byte 0x' + hex2(code) + ' → read ' + count + ' literal byte' + (count === 1 ? '' : 's');
+      if (code === 0xFF) note += ' (full 254-byte block — no implied 0x00 follows)';
+      if (more) {
+        if (code !== 0xFF) {
+          emit.push(byteTok(0x00, 'restored'));
+          note += '; the block boundary restores one 0x00';
+        } else {
+          note += '; the next code byte follows with no zero';
+        }
+      }
+      note += '.';
+      steps.push({ src, emit, dropped, note });
+    }
+    return finishStuffTrace('decode', mode, inTokens, steps, {});
+  }
+  throw new Error('Unknown stuffing mode: ' + mode);
+}
+
+/* Optimized JS implementations used for the live Rust-vs-JS race and proof. */
+function jsStuffEncodeInto(mode, src, srcLen, dst) {
+  let out = 0;
+  if (mode === 'bit') {
+    let run = 0;
+    for (let i = 0; i < srcLen; i++) {
+      const b = src[i];
+      if (b !== 48 && b !== 49) return -1;
+      dst[out++] = b;
+      if (b === 49) { run++; if (run === 5) { dst[out++] = 48; run = 0; } } else run = 0;
+    }
+    return out;
+  }
+  if (mode === 'can') {
+    let last = -1, run = 0;
+    for (let i = 0; i < srcLen; i++) {
+      const b = src[i];
+      if (b !== 48 && b !== 49) return -1;
+      dst[out++] = b;
+      if (b === last) run++; else { last = b; run = 1; }
+      if (run === 5) {
+        const stuff = b === 48 ? 49 : 48;
+        dst[out++] = stuff;
+        last = stuff;
+        run = 1;
+      }
+    }
+    return out;
+  }
+  if (mode === 'char') {
+    dst[out++] = 0x10; dst[out++] = 0x02;
+    for (let i = 0; i < srcLen; i++) {
+      const b = src[i];
+      if (b === 0x10) dst[out++] = 0x10;
+      dst[out++] = b;
+    }
+    dst[out++] = 0x10; dst[out++] = 0x03;
+    return out;
+  }
+  if (mode === 'byte') {
+    dst[out++] = 0x7E;
+    for (let i = 0; i < srcLen; i++) {
+      const b = src[i];
+      if (b === 0x7E || b === 0x7D || b < 0x20) { dst[out++] = 0x7D; dst[out++] = b ^ 0x20; }
+      else dst[out++] = b;
+    }
+    dst[out++] = 0x7E;
+    return out;
+  }
+  if (mode === 'slip') {
+    dst[out++] = 0xC0;
+    for (let i = 0; i < srcLen; i++) {
+      const b = src[i];
+      if (b === 0xC0) { dst[out++] = 0xDB; dst[out++] = 0xDC; }
+      else if (b === 0xDB) { dst[out++] = 0xDB; dst[out++] = 0xDD; }
+      else dst[out++] = b;
+    }
+    dst[out++] = 0xC0;
+    return out;
+  }
+  if (mode === 'cobs') {
+    if (dst.length === 0) return -1;
+    dst[0] = 0; out = 1;
+    let codeIdx = 0, code = 1;
+    for (let i = 0; i < srcLen; i++) {
+      const b = src[i];
+      if (b === 0) {
+        dst[codeIdx] = code;
+        codeIdx = out; dst[out++] = 0; code = 1;
+      } else {
+        dst[out++] = b;
+        code++;
+        if (code === 0xFF) {
+          dst[codeIdx] = code;
+          codeIdx = out; dst[out++] = 0; code = 1;
+        }
+      }
+    }
+    dst[codeIdx] = code;
+    return out;
+  }
+  return -1;
+}
+
+function jsStuffDecodeInto(mode, src, srcLen, dst) {
+  let out = 0;
+  if (mode === 'bit') {
+    let run = 0;
+    for (let i = 0; i < srcLen; i++) {
+      const b = src[i];
+      if (b !== 48 && b !== 49) return -1;
+      if (run === 5) { if (b !== 48) return -1; run = 0; continue; }
+      dst[out++] = b;
+      if (b === 49) run++; else run = 0;
+    }
+    return out;
+  }
+  if (mode === 'can') {
+    let last = -1, run = 0;
+    for (let i = 0; i < srcLen; i++) {
+      const b = src[i];
+      if (b !== 48 && b !== 49) return -1;
+      if (run === 5) {
+        if (b === last) return -1;
+        last = b; run = 1; continue;
+      }
+      dst[out++] = b;
+      if (b === last) run++; else { last = b; run = 1; }
+    }
+    return out;
+  }
+  if (mode === 'char') {
+    if (srcLen < 4 || src[0] !== 0x10 || src[1] !== 0x02) return -1;
+    let i = 2;
+    while (true) {
+      if (i >= srcLen) return -1;
+      const b = src[i++];
+      if (b === 0x10) {
+        if (i >= srcLen) return -1;
+        const nx = src[i++];
+        if (nx === 0x03) { if (i !== srcLen) return -1; return out; }
+        if (nx === 0x10) dst[out++] = 0x10;
+        else return -1;
+      } else dst[out++] = b;
+    }
+  }
+  if (mode === 'byte') {
+    if (srcLen < 2 || src[0] !== 0x7E) return -1;
+    let i = 1;
+    while (true) {
+      if (i >= srcLen) return -1;
+      const b = src[i++];
+      if (b === 0x7E) { if (i !== srcLen) return -1; return out; }
+      if (b === 0x7D) {
+        if (i >= srcLen) return -1;
+        const nx = src[i++];
+        const orig = nx ^ 0x20;
+        if (!(orig === 0x7E || orig === 0x7D || orig < 0x20)) return -1;
+        dst[out++] = orig;
+      } else {
+        if (b < 0x20) return -1;
+        dst[out++] = b;
+      }
+    }
+  }
+  if (mode === 'slip') {
+    if (srcLen < 2 || src[0] !== 0xC0) return -1;
+    let i = 1;
+    while (true) {
+      if (i >= srcLen) return -1;
+      const b = src[i++];
+      if (b === 0xC0) { if (i !== srcLen) return -1; return out; }
+      if (b === 0xDB) {
+        if (i >= srcLen) return -1;
+        const nx = src[i++];
+        if (nx === 0xDC) dst[out++] = 0xC0;
+        else if (nx === 0xDD) dst[out++] = 0xDB;
+        else return -1;
+      } else dst[out++] = b;
+    }
+  }
+  if (mode === 'cobs') {
+    let i = 0;
+    while (i < srcLen) {
+      const c = src[i++];
+      if (c === 0) return -1;
+      const count = c - 1;
+      if (i + count > srcLen) return -1;
+      for (let j = 0; j < count; j++) {
+        const b = src[i++];
+        if (b === 0) return -1;
+        dst[out++] = b;
+      }
+      if (i < srcLen && c !== 0xFF) dst[out++] = 0;
+    }
+    return out;
+  }
+  return -1;
+}
+
+function currentStuffTrace() { return stuffDir === 'encode' ? stuffEncodeTrace : stuffDecodeTrace; }
+function stuffSpec() { return STUFF_MODES[stuffMode]; }
+function stuffUnitWord() { return stuffSpec().isBit ? 'bits' : 'bytes'; }
+
+function stopStuffPlay() {
+  if (stuffTimer) { clearTimeout(stuffTimer); stuffTimer = null; }
+  stuffPlaying = false;
+  const btn = $('stuffPlay');
+  if (btn) btn.textContent = '▶️ Play';
+}
+function scheduleStuffNext() {
+  if (!stuffPlaying) return;
+  if (document.hidden) { stopStuffPlay(); return; }
+  const speed = parseInt($('stuffSpeed').value, 10) || 5;
+  const delay = STUFF_SPEEDS[Math.min(10, Math.max(1, speed)) - 1];
+  stuffTimer = setTimeout(() => {
+    if (!stuffPlaying) return;
+    const trace = currentStuffTrace();
+    if (!trace || stuffStep >= trace.steps.length - 1) { stopStuffPlay(); return; }
+    stuffStep++;
+    renderStuffStep();
+    scheduleStuffNext();
+  }, delay);
+}
+
+function renderStuffPresets() {
+  const spec = stuffSpec();
+  const box = $('stuffPresets');
+  box.innerHTML = '';
+  spec.presets.forEach(p => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'secondary stuffPreset';
+    b.textContent = p.label;
+    b.onclick = () => {
+      $('stuffInput').value = p.value;
+      rebuildStuffing();
+    };
+    box.appendChild(b);
+  });
+}
+
+function renderStuffTape(el, tokens, isInput) {
+  el.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  tokens.forEach(tok => {
+    const span = document.createElement('span');
+    span.className = 'stok ' + (tok.kind || 'data') + (tok.type === 'bit' ? ' bit' : ' byte');
+    span.title = tok.title || '';
+    span.textContent = tok.text;
+    if (tok.type === 'byte' && tok.sub) {
+      const small = document.createElement('small');
+      small.textContent = tok.sub;
+      span.appendChild(small);
+    }
+    frag.appendChild(span);
+  });
+  el.appendChild(frag);
+  return Array.from(el.children);
+}
+
+function scrollStuffNow(el) {
+  if (!el || !el.parentElement) return;
+  const tape = el.parentElement;
+  if (tape.scrollHeight <= tape.clientHeight + 2) return;
+  const top = el.offsetTop - tape.clientHeight / 2 + el.offsetHeight / 2;
+  tape.scrollTop = Math.max(0, top);
+}
+
+function renderStuffStep() {
+  const trace = currentStuffTrace();
+  if (!trace) return;
+  const total = trace.steps.length;
+  if (stuffStep < 0) stuffStep = 0;
+  if (stuffStep > total - 1) stuffStep = total - 1;
+  $('stuffStepLabel').textContent = 'Step ' + (stuffStep + 1) + ' / ' + total;
+  const spec = stuffSpec();
+  const u = stuffUnitWord();
+  if (stuffDir === 'encode') {
+    $('stuffInLabel').textContent = 'Payload (' + trace.inTokens.length + ' ' + u + ')';
+    $('stuffOutLabel').textContent = 'Stuffed output (' + trace.outTokens.length + ' ' + u + ')';
+  } else {
+    $('stuffInLabel').textContent = 'Stuffed stream in (' + trace.inTokens.length + ' ' + u + ')';
+    $('stuffOutLabel').textContent = 'Recovered payload (' + trace.outTokens.length + ' ' + u + ')';
+  }
+  const extraWord = stuffMode === 'cobs'
+    ? 'code byte' + (trace.stats.stuffed === 1 ? '' : 's')
+    : spec.isBit
+      ? 'stuffed bit' + (trace.stats.stuffed === 1 ? '' : 's')
+      : 'escaped byte' + (trace.stats.stuffed === 1 ? '' : 's');
+  const outSummary = trace.stats.outCount + ' ' + u + (stuffDir === 'encode'
+    ? ' · +' + trace.stats.stuffed + ' ' + extraWord
+    : ' · destuffed from ' + trace.stats.inCount + ' ' + u);
+  $('stuffOutSummary').textContent = outSummary;
+  stuffInSpans.forEach((el, idx) => {
+    const tok = trace.inTokens[idx];
+    const st = tok && tok.inStep !== undefined ? tok.inStep : Infinity;
+    el.classList.toggle('pending', st > stuffStep);
+    el.classList.toggle('now', st === stuffStep);
+    el.classList.toggle('done', st < stuffStep);
+    el.classList.toggle('dropped', !!(tok && tok.dropped) && st <= stuffStep);
+  });
+  stuffOutSpans.forEach((el, idx) => {
+    const tok = trace.outTokens[idx];
+    const st = tok && tok.step !== undefined ? tok.step : 0;
+    el.classList.toggle('pending', st > stuffStep);
+    el.classList.toggle('now', st === stuffStep);
+    el.classList.toggle('done', st < stuffStep);
+  });
+  const noteEl = $('stuffStepNote');
+  const step = trace.steps[stuffStep];
+  noteEl.textContent = step ? step.note : '';
+  const inNow = stuffInSpans.find(el => el.classList.contains('now'));
+  const outNow = stuffOutSpans.find(el => el.classList.contains('now'));
+  scrollStuffNow(inNow); scrollStuffNow(outNow);
+  $('stuffStart').disabled = stuffStep === 0;
+  $('stuffPrev').disabled = stuffStep === 0;
+  $('stuffNext').disabled = stuffStep >= total - 1;
+  $('stuffEnd').disabled = stuffStep >= total - 1;
+  $('stuffPlay').textContent = stuffPlaying ? '⏸️ Pause' : '▶️ Play';
+}
+
+function updateStuffStats() {
+  const trace = currentStuffTrace();
+  if (!trace) return;
+  const s = trace.stats;
+  const spec = stuffSpec();
+  const u = spec.isBit ? 'bits' : 'bytes';
+  if (stuffDir === 'encode') {
+    $('stuffStatInLabel').textContent = 'Input ' + u;
+    $('stuffStatOutLabel').textContent = 'Output ' + u;
+    $('stuffStatOverLabel').textContent = 'Overhead';
+    $('stuffStatItemsLabel').textContent = stuffMode === 'cobs' ? 'COBS code bytes' : (spec.isBit ? 'Stuffed bits inserted' : 'Escape bytes added');
+    $('stuffStatIn').textContent = s.inCount.toLocaleString();
+    $('stuffStatOut').textContent = s.outCount.toLocaleString();
+    $('stuffStatOver').textContent = (s.delta > 0 ? '+' : '') + s.delta.toLocaleString() + ' (' + (s.delta > 0 ? '+' : '') + s.pct.toFixed(1) + '%)';
+    $('stuffStatItems').textContent = s.stuffed.toLocaleString();
+  } else {
+    $('stuffStatInLabel').textContent = 'Stuffed ' + u + ' in';
+    $('stuffStatOutLabel').textContent = 'Recovered ' + u;
+    $('stuffStatOverLabel').textContent = 'Overhead removed';
+    $('stuffStatItemsLabel').textContent = 'Discarded input tokens';
+    $('stuffStatIn').textContent = s.inCount.toLocaleString();
+    $('stuffStatOut').textContent = s.outCount.toLocaleString();
+    $('stuffStatOver').textContent = '−' + Math.abs(s.delta).toLocaleString() + ' (−' + Math.abs(s.pct).toFixed(1) + '%)';
+    $('stuffStatItems').textContent = s.dropped.toLocaleString();
+  }
+}
+
+function showStuffError(msg) {
+  const el = $('stuffErr');
+  if (msg) { el.textContent = '⚠️ ' + msg; el.style.display = ''; }
+  else { el.textContent = ''; el.style.display = 'none'; }
+}
+
+function resetStuffRace() {
+  $('stuffRustTime').textContent = '—';
+  $('stuffJsTime').textContent = '—';
+  $('stuffRustBar').style.width = '0%';
+  $('stuffJsBar').style.width = '0%';
+  $('stuffRaceVerdict').textContent = '';
+  $('stuffRaceProof').textContent = 'Not run yet — click Race to compare on this scheme and payload.';
+}
+
+function renderStuffing() {
+  const trace = currentStuffTrace();
+  const spec = stuffSpec();
+  $('stuffModeBlurb').textContent = spec.blurb + (stuffDir === 'decode' ? ' Decode view steps through destuffing the generated stuffed stream.' : '');
+  $('stuffInputLabel').textContent = spec.isBit
+    ? 'Payload bits (0/1; spaces ignored)' + (stuffDir === 'decode' ? ' — destuffing steps shown below' : '')
+    : 'Payload (text or \\xNN escapes)' + (stuffDir === 'decode' ? ' — destuffing steps shown below' : '');
+  $('stuffInput').placeholder = spec.hint;
+  if (!trace) return;
+  stuffInSpans = renderStuffTape($('stuffInTape'), trace.inTokens, true);
+  stuffOutSpans = renderStuffTape($('stuffOutTape'), trace.outTokens, false);
+  updateStuffStats();
+  renderStuffStep();
+}
+
+async function updateStuffProof(parsed, encBytes, decBytes, mode) {
+  const seq = ++stuffProofSeq;
+  const el = $('stuffProof');
+  el.classList.remove('err');
+  el.textContent = 'Checking Rust WASM against JavaScript…';
+  try {
+    const w = await loadWasm();
+    if (seq !== stuffProofSeq) return;
+    const spec = STUFF_MODES[mode];
+    new Uint8Array(w.memory.buffer, w.stuff_in_ptr(), parsed.bytes.length).set(parsed.bytes);
+    const encLen = w.stuff_encode(spec.id, parsed.bytes.length) >>> 0;
+    if (encLen === 0xFFFFFFFF) throw new Error('Rust encode rejected the input');
+    const rustEnc = new Uint8Array(w.memory.buffer, w.stuff_out_ptr(), encLen);
+    if (!bytesEqual(rustEnc, encBytes)) throw new Error('Rust encode (' + encLen + ' bytes) differs from JS (' + encBytes.length + ' bytes)');
+    const decLen = w.stuff_decode(spec.id, encLen) >>> 0;
+    if (decLen === 0xFFFFFFFF) throw new Error('Rust destuff failed');
+    const rustDec = new Uint8Array(w.memory.buffer, w.stuff_dec_ptr(), decLen);
+    if (!bytesEqual(rustDec, parsed.bytes)) throw new Error('Rust destuff differs from the original payload');
+    if (!bytesEqual(rustDec, decBytes)) throw new Error('Rust destuff differs from JS destuff');
+    const rustHash = w.fnv1a32_buf(w.stuff_out_ptr(), encLen) >>> 0;
+    let jsHash = 2166136261;
+    for (let i = 0; i < encBytes.length; i++) jsHash = Math.imul(jsHash ^ encBytes[i], 16777619) >>> 0;
+    if (rustHash !== jsHash) throw new Error('FNV-1a checksum mismatch between Rust and JS');
+    if (seq !== stuffProofSeq) return;
+    el.classList.remove('err');
+    el.textContent = '✓ Rust WASM encode = JS encode (' + encLen + ' ' + (spec.isBit ? 'bits' : 'bytes') + ') · ✓ Rust destuff restores the payload · FNV-1a 0x' + hex32(rustHash) + ' matches JS';
+  } catch (err) {
+    if (seq !== stuffProofSeq) return;
+    el.classList.add('err');
+    el.textContent = 'Rust WASM proof unavailable: ' + err.message;
+  }
+}
+
+function rebuildStuffing() {
+  stopStuffPlay();
+  if (stuffInputTimer) { clearTimeout(stuffInputTimer); stuffInputTimer = null; }
+  const mode = stuffMode;
+  const spec = stuffSpec();
+  const parsed = parseStuffPayload(mode, $('stuffInput').value);
+  stuffProofSeq++;
+  resetStuffRace();
+  if (parsed.error) {
+    stuffParsed = null;
+    stuffEncodeTrace = null;
+    stuffDecodeTrace = null;
+    showStuffError(parsed.error);
+    $('stuffInTape').innerHTML = '';
+    $('stuffOutTape').innerHTML = '';
+    $('stuffStepNote').textContent = '';
+    $('stuffStepLabel').textContent = 'Step 0 / 0';
+    $('stuffInLabel').textContent = 'Payload';
+    $('stuffOutLabel').textContent = 'Output';
+    $('stuffOutSummary').textContent = '';
+    $('stuffProof').classList.remove('err');
+    $('stuffProof').textContent = 'Fix the payload above to run the Rust WASM proof.';
+    $('stuffStart').disabled = true; $('stuffPrev').disabled = true; $('stuffNext').disabled = true; $('stuffEnd').disabled = true; $('stuffPlay').disabled = true;
+    return;
+  }
+  showStuffError('');
+  $('stuffPlay').disabled = false;
+  stuffParsed = parsed;
+  try {
+    const encTrace = buildEncodeTrace(mode, parsed.units.map(cloneTok));
+    const decTrace = buildDecodeTrace(mode, encTrace.outTokens.map(cloneTok));
+    const encBytes = tokensToBytes(encTrace.outTokens);
+    const decBytes = tokensToBytes(decTrace.outTokens);
+    if (!bytesEqual(decBytes, parsed.bytes)) throw new Error('JavaScript destuff did not restore the original payload');
+    stuffEncodeTrace = encTrace;
+    stuffDecodeTrace = decTrace;
+    stuffStep = 0;
+    $('stuffPlay').disabled = false;
+    renderStuffing();
+    updateStuffProof(parsed, encBytes, decBytes, mode);
+  } catch (err) {
+    stuffEncodeTrace = null;
+    stuffDecodeTrace = null;
+    showStuffError(err.message);
+    $('stuffStepNote').textContent = '';
+    $('stuffProof').classList.add('err');
+    $('stuffProof').textContent = 'Simulation error: ' + err.message;
+  }
+}
+
+function setStuffMode(mode) {
+  if (!STUFF_MODES[mode]) return;
+  stopStuffPlay();
+  stuffMode = mode;
+  document.querySelectorAll('.stuffMode').forEach(b => {
+    const on = b.dataset.smode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  const spec = STUFF_MODES[mode];
+  $('stuffInput').value = spec.defaultInput;
+  renderStuffPresets();
+  rebuildStuffing();
+}
+
+function setStuffDir(dir) {
+  stopStuffPlay();
+  stuffDir = dir;
+  document.querySelectorAll('.stuffDir').forEach(b => {
+    const on = b.dataset.sdir === dir;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  stuffStep = 0;
+  if (currentStuffTrace()) renderStuffing();
+}
+
+function buildStuffRaceInput(parsed) {
+  const base = parsed.bytes;
+  const target = 65536;
+  const out = new Uint8Array(target);
+  for (let i = 0; i < target; i += base.length) {
+    out.set(base.subarray(0, Math.min(base.length, target - i)), i);
+  }
+  return out;
+}
+
+async function runStuffRace() {
+  if (stuffRaceBusy) return;
+  if (!stuffParsed || !stuffEncodeTrace) {
+    $('stuffRaceProof').textContent = 'Fix the payload first, then race.';
+    return;
+  }
+  const mode = stuffMode;
+  const spec = STUFF_MODES[mode];
+  const parsed = stuffParsed;
+  stuffRaceBusy = true;
+  const btn = $('stuffRaceBtn');
+  btn.disabled = true;
+  btn.textContent = '🏎️ Racing…';
+  $('stuffRaceVerdict').textContent = 'Warming up JIT…';
+  $('stuffRaceProof').textContent = 'Running 24 encode → checksum → destuff → verify rounds per trial (median of 3)…';
+  try {
+    const w = await loadWasm();
+    const raceIn = buildStuffRaceInput(parsed);
+    const target = raceIn.length;
+    const rounds = 24;
+    const outBuf = new Uint8Array(target * 2 + 64);
+    const decBuf = new Uint8Array(target + 64);
+    new Uint8Array(w.memory.buffer, w.stuff_in_ptr(), target).set(raceIn);
+    const rustOnce = () => {
+      const t0 = performance.now();
+      const h = w.stuff_bench(spec.id, target, rounds) >>> 0;
+      const t1 = performance.now();
+      return { ms: t1 - t0, h };
+    };
+    const jsOnce = () => {
+      const t0 = performance.now();
+      let h = 2166136261;
+      for (let r = 0; r < rounds; r++) {
+        const outN = jsStuffEncodeInto(mode, raceIn, target, outBuf);
+        if (outN < 0) throw new Error('JavaScript encode failed');
+        for (let i = 0; i < outN; i++) h = Math.imul(h ^ outBuf[i], 16777619) >>> 0;
+        const decN = jsStuffDecodeInto(mode, outBuf, outN, decBuf);
+        if (decN !== target) throw new Error('JavaScript destuff length mismatch');
+        for (let i = 0; i < decN; i++) if (decBuf[i] !== raceIn[i]) throw new Error('JavaScript destuff differs from input');
+      }
+      const t1 = performance.now();
+      return { ms: t1 - t0, h: h >>> 0 };
+    };
+    jsOnce();
+    rustOnce();
+    const jTimes = [], rTimes = [];
+    let jH = 0, rH = 0;
+    for (let trial = 0; trial < 3; trial++) {
+      if (trial % 2 === 0) {
+        const j = jsOnce(); jTimes.push(j.ms); jH = j.h;
+        const rr = rustOnce(); rTimes.push(rr.ms); rH = rr.h;
+      } else {
+        const rr = rustOnce(); rTimes.push(rr.ms); rH = rr.h;
+        const j = jsOnce(); jTimes.push(j.ms); jH = j.h;
+      }
+    }
+    if (rH === 0) throw new Error('Rust benchmark round-trip failed');
+    if (jH !== rH) throw new Error('Checksum mismatch: Rust 0x' + hex32(rH) + ' vs JS 0x' + hex32(jH));
+    const rustMs = medianNum(rTimes);
+    const jsMs = medianNum(jTimes);
+    const maxMs = Math.max(rustMs, jsMs, 0.0001);
+    $('stuffRustTime').textContent = fmtMs(rustMs);
+    $('stuffJsTime').textContent = fmtMs(jsMs);
+    $('stuffRustBar').style.width = Math.max(4, (rustMs / maxMs) * 100).toFixed(1) + '%';
+    $('stuffJsBar').style.width = Math.max(4, (jsMs / maxMs) * 100).toFixed(1) + '%';
+    const ratio = Math.max(rustMs, jsMs) / Math.max(Math.min(rustMs, jsMs), 0.0001);
+    let verdict;
+    if (ratio < 1.08) verdict = '⚖️ Too close to call';
+    else if (rustMs < jsMs) verdict = '🏆 Rust WASM faster by ' + ratio.toFixed(1) + '×';
+    else verdict = '🌐 JavaScript faster by ' + ratio.toFixed(1) + '×';
+    $('stuffRaceVerdict').textContent = verdict;
+    $('stuffRaceProof').innerHTML = '✓ Same output checksum on both sides: <code>0x' + hex32(rH) + '</code> (FNV-1a over every encoded byte, ' + rounds + ' rounds × ' + target.toLocaleString() + ' ' + (spec.isBit ? 'bits' : 'bytes') + ') · both destuffed back to identical input.<br><span class="muted">Timing = median of 3 browser trials; results vary by device/JIT. Python is not executed in this page — copy the Python core below and run it locally to compare.</span>';
+    awardXP(15, 'Stuffing race checksum verified', 'stuffing-race-first');
+  } catch (err) {
+    $('stuffRaceVerdict').textContent = '';
+    $('stuffRaceProof').innerHTML = '<span class="err">Race error: ' + esc(err.message) + '</span>';
+  } finally {
+    stuffRaceBusy = false;
+    btn.disabled = false;
+    btn.textContent = '🏎️ Race Rust vs JS';
+  }
+}
+
+function initStuffingLab() {
+  if (!$('lab-stuffing')) return;
+  $('stuffPy').textContent = STUFF_PY;
+  document.querySelectorAll('.stuffMode').forEach(b => b.onclick = () => setStuffMode(b.dataset.smode));
+  document.querySelectorAll('.stuffDir').forEach(b => b.onclick = () => setStuffDir(b.dataset.sdir));
+  $('stuffStart').onclick = () => { stopStuffPlay(); stuffStep = 0; renderStuffStep(); };
+  $('stuffEnd').onclick = () => { stopStuffPlay(); const tr = currentStuffTrace(); if (tr) stuffStep = tr.steps.length - 1; renderStuffStep(); };
+  $('stuffPrev').onclick = () => { stopStuffPlay(); stuffStep = Math.max(0, stuffStep - 1); renderStuffStep(); };
+  $('stuffNext').onclick = () => { stopStuffPlay(); const tr = currentStuffTrace(); if (tr) stuffStep = Math.min(tr.steps.length - 1, stuffStep + 1); renderStuffStep(); };
+  $('stuffPlay').onclick = () => {
+    const tr = currentStuffTrace();
+    if (!tr) return;
+    if (stuffPlaying) { stopStuffPlay(); return; }
+    if (stuffStep >= tr.steps.length - 1) { stuffStep = 0; renderStuffStep(); }
+    stuffPlaying = true;
+    $('stuffPlay').textContent = '⏸️ Pause';
+    scheduleStuffNext();
+  };
+  $('stuffReset').onclick = () => { stopStuffPlay(); stuffStep = 0; renderStuffStep(); };
+  $('stuffSpeed').oninput = () => { /* read on next tick */ };
+  $('stuffInput').oninput = () => {
+    if (stuffInputTimer) clearTimeout(stuffInputTimer);
+    stuffInputTimer = setTimeout(() => { stuffInputTimer = null; rebuildStuffing(); }, 140);
+  };
+  $('stuffRaceBtn').onclick = runStuffRace;
+  $('stuffPyCopy').onclick = () => copyText(STUFF_PY, 'stuffing.py (Python core)');
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopStuffPlay(); });
+  document.querySelectorAll('.labTab').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.labtab !== 'stuffing') stopStuffPlay();
+  }));
+  setStuffDir('encode');
+  setStuffMode('bit');
+}
+initStuffingLab();
+
 /* ---------- Rust Tools: JSON / Base64 / CSV (Rust-WASM) ---------- */
 async function writeTextBuf(str) {
   const bytes = enc.encode(str);

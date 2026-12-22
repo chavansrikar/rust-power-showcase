@@ -2,8 +2,8 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-const html = readFileSync('docs/index.html', 'utf8');
-const main = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+// The XP block moved from inline index.html into app.js during the 2.0 redesign.
+const main = readFileSync('docs/assets/js/app.js', 'utf8');
 const a = main.indexOf('const XP_LEVELS');
 const b = main.indexOf('let xpTotal');
 assert.ok(a >= 0 && b > a, 'XP block not found');

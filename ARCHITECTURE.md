@@ -26,6 +26,7 @@ wasm-snake/                 WebAssembly crate (cdylib, panic=abort, LTO)
 docs/                       deployed static site (Vercel root + GitHub Pages)
   index.html                single HTML shell: metadata, 8 views, header/footer
   rust-snake.wasm           compiled Rust/WASM engines loaded by the page
+  stuffing.py               Python reference for all 6 stuffing schemes (embedded in lab)
   og.svg / og.png           1200x630 Open Graph share card
   assets/css/site.css       legacy base styles
   assets/css/redesign.css   2.0 theme: warm paper light + night blueprint
@@ -88,9 +89,11 @@ docs/rust-snake.wasm       (wasm-snake/src/lib.rs)
             ├─ nbody_new / nbody_step / nbody_spawn                    (gravity → STATE_BUF)
             ├─ boids_new / boids_step / boids_mouse                    (flock → STATE_BUF)
             ├─ sort_u32 (bench buffer) · fnv1a32_buf · analyze_text
+            ├─ stuff_encode / stuff_decode / stuff_bench               (stuffing lab)
             ├─ json_tool · csv_tool · b64_encode / b64_decode          (tools lab)
             ├─ image_filter · rle_encode / rle_decode                  (media lab)
             └─ state_ptr/state_len · img_buf_ptr · text_buf_ptr · bench_ptr
+               · stuff_in_ptr / stuff_out_ptr / stuff_dec_ptr
 ```
 
 **Shared-buffer rule:** `STATE_BUF` is one 16 KB buffer reused by every engine

@@ -29,7 +29,7 @@ static files. Real Rust logic runs in the browser through
 |---|---|---|
 | `#/home` | **Home** | Hero with the live Three.js **Ferris Reactor** (sculpted crab on an obsidian turntable) and an animated **KPI dashboard strip** in the hero (4 live tiles + pausable highlights ticker), capability cards with category filters, stats, guided tour path (XP, levels). |
 | `#/learn` | **Learn Rust** | Six-chapter interactive course (ownership, borrowing, mutability, lifetimes, thread safety), live 3D ownership engine, borrow-checker state machine, quiz with explanations, progress tracking. |
-| `#/lab` | **Live Lab** | Real Rust/WASM demos: playable Snake (smooth simulation), raycaster Maze, Mandelbrot explorer, N-body gravity, boids flocking, polyglot comparison, Rust-vs-JS sorting/image-filter races, text analyzer, JSON/Base64/CSV tools, upload → encode/decode media lab, squishy ASCII physics. |
+| `#/lab` | **Live Lab** | Real Rust/WASM demos: playable Snake (smooth simulation), raycaster Maze, Mandelbrot explorer, N-body gravity, boids flocking, polyglot comparison, Rust-vs-JS sorting/image-filter races, step-by-step Stuffing Lab (HDLC/CAN bit, DLE character, PPP byte, SLIP, COBS + Rust-vs-JS race + embedded Python core), text analyzer, JSON/Base64/CSV tools, upload → encode/decode media lab, squishy ASCII physics. |
 | `#/systems` | **Systems** | Interactive cloud / request-lifecycle explorer (CDN → edge → origin) and real-world heavy-job case studies (rav1e, Discord, ripgrep, Cloudflare, Firefox). |
 | `#/studio` | **Studio** | Customizable ASCII Motion Studio with an animated crab built from glyphs; editable scene parameters. |
 | `#/code` | **Code** | Cloud-harness code editor with a mini Rust interpreter whose ▶ Run executes your code locally. **Labelled as simulated.** |
@@ -191,6 +191,7 @@ adaptive DPR are the guarantees.
 - **Mandelbrot** — fractal explorer (`mandel_*`).
 - **N-body** gravity (`nbody_*`), **Boids** flocking (`boids_*`, also the hero count "Rust boids / frame").
 - **Benchmarks** — `sort_u32`, `fnv1a32_buf`, `analyze_text`.
+- **Stuffing Lab** — `stuff_encode(mode, len)`, `stuff_decode(mode, len)`, `stuff_bench(mode, len, rounds)` over `STUFF_IN` / `STUFF_OUT` / `STUFF_DEC` buffers (`stuff_in_ptr`, `stuff_out_ptr`, `stuff_dec_ptr`); modes 1–6 = HDLC bit, CAN bit, DLE character, PPP byte, SLIP, COBS. The embedded Python reference lives in `docs/stuffing.py` (`python3 docs/stuffing.py --test|--bench`, not executed in-browser).
 - **Tools** — `json_tool`, `csv_tool`, `b64_encode`, `b64_decode`.
 - **Media** — `image_filter`, `rle_encode`, `rle_decode`.
 
@@ -228,6 +229,7 @@ Headless Chromium CDP runs against `python3 -m http.server 8099 --directory docs
 - Home: animated KPI dashboard in hero (4 tiles, count-ups, pausable ticker, off-screen/tab-hidden pause), 10 capability cards, category filter (systems → 2 cards), confetti. `#view-home` ships `.view.active` so Home renders with JS disabled; other views need JS.
 - Responsive: no horizontal overflow at 320 / 375 / 768 / 1280 on Home and
   Learn; footer full-bleed width matches viewport (1280 at 1280).
+- **Stuffing Lab** (new tab): 6 schemes (HDLC bit, CAN bit, DLE character, PPP byte, SLIP, COBS) with encode/decode step simulation, play/pause/speed/step controls, presets, token tapes, per-step notes, live Rust-WASM = JS proof + FNV checksum, Rust-vs-JS 64 KB race, embedded copyable/downloadable Python core (`docs/stuffing.py`); ABI + Python parity covered by `wasm-snake/tests-node/test-stuffing.mjs`.
 - Theme: fresh load light → toggle night → toggle light, persisted.
 - Logo crab asset loads; `rust-snake.wasm` and `og.png` present.
 - Idle: reactor stopped off Home; ownership deferred at boot and stopped off

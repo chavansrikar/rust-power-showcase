@@ -297,6 +297,14 @@ static mut IMG_BUF: [u8; 1024 * 1024 * 4] = [0; 1024 * 1024 * 4];
 /// RLE-encoded output buffer (worst case: 2 bytes per input byte).
 static mut RLE_BUF: [u8; 1024 * 1024 * 4] = [0; 1024 * 1024 * 4];
 
+/// Stuffing Lab buffers: input payload, encoded stream, destuffed payload.
+const STUFF_IN_CAP: usize = 128 * 1024;
+const STUFF_OUT_CAP: usize = 1024 * 1024;
+const STUFF_DEC_CAP: usize = 512 * 1024;
+static mut STUFF_IN: [u8; STUFF_IN_CAP] = [0; STUFF_IN_CAP];
+static mut STUFF_OUT: [u8; STUFF_OUT_CAP] = [0; STUFF_OUT_CAP];
+static mut STUFF_DEC: [u8; STUFF_DEC_CAP] = [0; STUFF_DEC_CAP];
+
 #[allow(static_mut_refs)]
 fn publish(s: &str) {
     let n = s.len().min(16384);
@@ -658,6 +666,480 @@ pub fn fnv1a32(data: &[u8]) -> u32 {
 pub extern "C" fn fnv1a32_buf(ptr: u32, len: u32) -> u32 {
     let slice = unsafe { std::slice::from_raw_parts(ptr as *const u8, len as usize) };
     fnv1a32(slice)
+}
+
+// ---------------------------------------------------------------------------
+// Stuffing Lab — bit, CAN, character (DLE), PPP byte, SLIP and COBS stuffing.
+// Modes: 1 = bit (HDLC), 2 = CAN, 3 = char (DLE/STX/ETX), 4 = byte (PPP),
+//        5 = SLIP, 6 = COBS. Bit modes use ASCII '0'/'1' bytes as input/output.
+// ---------------------------------------------------------------------------
+const MODE_BIT: u32 = 1;
+const MODE_CAN: u32 = 2;
+const MODE_CHAR: u32 = 3;
+const MODE_BYTE: u32 = 4;
+const MODE_SLIP: u32 = 5;
+const MODE_COBS: u32 = 6;
+const DLE: u8 = 0x10;
+const STX: u8 = 0x02;
+const ETX: u8 = 0x03;
+const PPP_FLAG: u8 = 0x7E;
+const PPP_ESC: u8 = 0x7D;
+const SLIP_END: u8 = 0xC0;
+const SLIP_ESC: u8 = 0xDB;
+const SLIP_ESC_END: u8 = 0xDC;
+const SLIP_ESC_ESC: u8 = 0xDD;
+
+fn put_byte(dst: &mut [u8], out: &mut usize, b: u8) -> Result<(), ()> {
+    if *out >= dst.len() {
+        return Err(());
+    }
+    dst[*out] = b;
+    *out += 1;
+    Ok(())
+}
+
+fn bit_char(b: u8) -> Result<u8, ()> {
+    match b {
+        b'0' | b'1' => Ok(b),
+        _ => Err(()),
+    }
+}
+
+fn bit_stuff_into(src: &[u8], dst: &mut [u8]) -> Result<usize, ()> {
+    let mut out = 0usize;
+    let mut run = 0u8;
+    for &raw in src {
+        let b = bit_char(raw)?;
+        put_byte(dst, &mut out, b)?;
+        if b == b'1' {
+            run += 1;
+            if run == 5 {
+                put_byte(dst, &mut out, b'0')?;
+                run = 0;
+            }
+        } else {
+            run = 0;
+        }
+    }
+    Ok(out)
+}
+
+fn bit_destuff_into(src: &[u8], dst: &mut [u8]) -> Result<usize, ()> {
+    let mut out = 0usize;
+    let mut run = 0u8;
+    for &raw in src {
+        let b = bit_char(raw)?;
+        if run == 5 {
+            if b != b'0' {
+                return Err(());
+            }
+            run = 0;
+            continue;
+        }
+        put_byte(dst, &mut out, b)?;
+        if b == b'1' {
+            run += 1;
+        } else {
+            run = 0;
+        }
+    }
+    Ok(out)
+}
+
+fn can_stuff_into(src: &[u8], dst: &mut [u8]) -> Result<usize, ()> {
+    let mut out = 0usize;
+    let mut last: u8 = b'0';
+    let mut have = false;
+    let mut run = 0u8;
+    for &raw in src {
+        let b = bit_char(raw)?;
+        put_byte(dst, &mut out, b)?;
+        if have && b == last {
+            run += 1;
+        } else {
+            last = b;
+            have = true;
+            run = 1;
+        }
+        if run == 5 {
+            let stuff = if b == b'0' { b'1' } else { b'0' };
+            put_byte(dst, &mut out, stuff)?;
+            last = stuff;
+            run = 1;
+        }
+    }
+    Ok(out)
+}
+
+fn can_destuff_into(src: &[u8], dst: &mut [u8]) -> Result<usize, ()> {
+    let mut out = 0usize;
+    let mut last: u8 = b'0';
+    let mut have = false;
+    let mut run = 0u8;
+    for &raw in src {
+        let b = bit_char(raw)?;
+        if run == 5 {
+            if have && b == last {
+                return Err(());
+            }
+            last = b;
+            have = true;
+            run = 1;
+            continue;
+        }
+        put_byte(dst, &mut out, b)?;
+        if have && b == last {
+            run += 1;
+        } else {
+            last = b;
+            have = true;
+            run = 1;
+        }
+    }
+    Ok(out)
+}
+
+fn char_stuff_into(src: &[u8], dst: &mut [u8]) -> Result<usize, ()> {
+    let mut out = 0usize;
+    put_byte(dst, &mut out, DLE)?;
+    put_byte(dst, &mut out, STX)?;
+    for &b in src {
+        if b == DLE {
+            put_byte(dst, &mut out, DLE)?;
+        }
+        put_byte(dst, &mut out, b)?;
+    }
+    put_byte(dst, &mut out, DLE)?;
+    put_byte(dst, &mut out, ETX)?;
+    Ok(out)
+}
+
+fn char_destuff_into(src: &[u8], dst: &mut [u8]) -> Result<usize, ()> {
+    if src.len() < 4 || src[0] != DLE || src[1] != STX {
+        return Err(());
+    }
+    let mut out = 0usize;
+    let mut i = 2usize;
+    loop {
+        if i >= src.len() {
+            return Err(());
+        }
+        let b = src[i];
+        i += 1;
+        if b == DLE {
+            if i >= src.len() {
+                return Err(());
+            }
+            let n = src[i];
+            i += 1;
+            if n == ETX {
+                if i != src.len() {
+                    return Err(());
+                }
+                return Ok(out);
+            } else if n == DLE {
+                put_byte(dst, &mut out, DLE)?;
+            } else {
+                return Err(());
+            }
+        } else {
+            put_byte(dst, &mut out, b)?;
+        }
+    }
+}
+
+fn byte_stuff_into(src: &[u8], dst: &mut [u8]) -> Result<usize, ()> {
+    let mut out = 0usize;
+    put_byte(dst, &mut out, PPP_FLAG)?;
+    for &b in src {
+        if b == PPP_FLAG || b == PPP_ESC || b < 0x20 {
+            put_byte(dst, &mut out, PPP_ESC)?;
+            put_byte(dst, &mut out, b ^ 0x20)?;
+        } else {
+            put_byte(dst, &mut out, b)?;
+        }
+    }
+    put_byte(dst, &mut out, PPP_FLAG)?;
+    Ok(out)
+}
+
+fn byte_destuff_into(src: &[u8], dst: &mut [u8]) -> Result<usize, ()> {
+    if src.len() < 2 || src[0] != PPP_FLAG {
+        return Err(());
+    }
+    let mut out = 0usize;
+    let mut i = 1usize;
+    loop {
+        if i >= src.len() {
+            return Err(());
+        }
+        let b = src[i];
+        i += 1;
+        if b == PPP_FLAG {
+            if i != src.len() {
+                return Err(());
+            }
+            return Ok(out);
+        }
+        if b == PPP_ESC {
+            if i >= src.len() {
+                return Err(());
+            }
+            let n = src[i];
+            i += 1;
+            let orig = n ^ 0x20;
+            if !(orig == PPP_FLAG || orig == PPP_ESC || orig < 0x20) {
+                return Err(());
+            }
+            put_byte(dst, &mut out, orig)?;
+        } else {
+            if b < 0x20 {
+                return Err(());
+            }
+            put_byte(dst, &mut out, b)?;
+        }
+    }
+}
+
+fn slip_stuff_into(src: &[u8], dst: &mut [u8]) -> Result<usize, ()> {
+    let mut out = 0usize;
+    put_byte(dst, &mut out, SLIP_END)?;
+    for &b in src {
+        match b {
+            SLIP_END => {
+                put_byte(dst, &mut out, SLIP_ESC)?;
+                put_byte(dst, &mut out, SLIP_ESC_END)?;
+            }
+            SLIP_ESC => {
+                put_byte(dst, &mut out, SLIP_ESC)?;
+                put_byte(dst, &mut out, SLIP_ESC_ESC)?;
+            }
+            _ => put_byte(dst, &mut out, b)?,
+        }
+    }
+    put_byte(dst, &mut out, SLIP_END)?;
+    Ok(out)
+}
+
+fn slip_destuff_into(src: &[u8], dst: &mut [u8]) -> Result<usize, ()> {
+    if src.len() < 2 || src[0] != SLIP_END {
+        return Err(());
+    }
+    let mut out = 0usize;
+    let mut i = 1usize;
+    loop {
+        if i >= src.len() {
+            return Err(());
+        }
+        let b = src[i];
+        i += 1;
+        if b == SLIP_END {
+            if i != src.len() {
+                return Err(());
+            }
+            return Ok(out);
+        }
+        if b == SLIP_ESC {
+            if i >= src.len() {
+                return Err(());
+            }
+            let n = src[i];
+            i += 1;
+            let orig = match n {
+                SLIP_ESC_END => SLIP_END,
+                SLIP_ESC_ESC => SLIP_ESC,
+                _ => return Err(()),
+            };
+            put_byte(dst, &mut out, orig)?;
+        } else {
+            put_byte(dst, &mut out, b)?;
+        }
+    }
+}
+
+fn cobs_encode_into(src: &[u8], dst: &mut [u8]) -> Result<usize, ()> {
+    if dst.is_empty() {
+        return Err(());
+    }
+    let mut out = 1usize;
+    dst[0] = 0;
+    let mut code_idx = 0usize;
+    let mut code: u8 = 1;
+    for &b in src {
+        if b == 0 {
+            dst[code_idx] = code;
+            if out >= dst.len() {
+                return Err(());
+            }
+            code_idx = out;
+            dst[out] = 0;
+            out += 1;
+            code = 1;
+        } else {
+            if out >= dst.len() {
+                return Err(());
+            }
+            dst[out] = b;
+            out += 1;
+            code += 1;
+            if code == 0xFF {
+                dst[code_idx] = code;
+                if out >= dst.len() {
+                    return Err(());
+                }
+                code_idx = out;
+                dst[out] = 0;
+                out += 1;
+                code = 1;
+            }
+        }
+    }
+    dst[code_idx] = code;
+    Ok(out)
+}
+
+fn cobs_decode_into(src: &[u8], dst: &mut [u8]) -> Result<usize, ()> {
+    let mut out = 0usize;
+    let mut i = 0usize;
+    while i < src.len() {
+        let c = src[i];
+        i += 1;
+        if c == 0 {
+            return Err(());
+        }
+        let n = (c - 1) as usize;
+        if i + n > src.len() {
+            return Err(());
+        }
+        for _ in 0..n {
+            let b = src[i];
+            i += 1;
+            if b == 0 {
+                return Err(());
+            }
+            put_byte(dst, &mut out, b)?;
+        }
+        // Code 0xFF is a full 254-byte block split, not a zero boundary.
+        if i < src.len() && c != 0xFF {
+            put_byte(dst, &mut out, 0)?;
+        }
+    }
+    Ok(out)
+}
+
+fn stuff_encode_into(mode: u32, src: &[u8], dst: &mut [u8]) -> Result<usize, ()> {
+    match mode {
+        MODE_BIT => bit_stuff_into(src, dst),
+        MODE_CAN => can_stuff_into(src, dst),
+        MODE_CHAR => char_stuff_into(src, dst),
+        MODE_BYTE => byte_stuff_into(src, dst),
+        MODE_SLIP => slip_stuff_into(src, dst),
+        MODE_COBS => cobs_encode_into(src, dst),
+        _ => Err(()),
+    }
+}
+
+fn stuff_decode_into(mode: u32, src: &[u8], dst: &mut [u8]) -> Result<usize, ()> {
+    match mode {
+        MODE_BIT => bit_destuff_into(src, dst),
+        MODE_CAN => can_destuff_into(src, dst),
+        MODE_CHAR => char_destuff_into(src, dst),
+        MODE_BYTE => byte_destuff_into(src, dst),
+        MODE_SLIP => slip_destuff_into(src, dst),
+        MODE_COBS => cobs_decode_into(src, dst),
+        _ => Err(()),
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn stuff_in_ptr() -> *mut u8 {
+    #[allow(static_mut_refs)]
+    unsafe {
+        STUFF_IN.as_mut_ptr()
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn stuff_out_ptr() -> *mut u8 {
+    #[allow(static_mut_refs)]
+    unsafe {
+        STUFF_OUT.as_mut_ptr()
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn stuff_dec_ptr() -> *mut u8 {
+    #[allow(static_mut_refs)]
+    unsafe {
+        STUFF_DEC.as_mut_ptr()
+    }
+}
+
+/// Encodes STUFF_IN[..len] into STUFF_OUT; returns output length or u32::MAX.
+#[no_mangle]
+pub extern "C" fn stuff_encode(mode: u32, len: u32) -> u32 {
+    let n = len as usize;
+    if n > STUFF_IN_CAP {
+        return u32::MAX;
+    }
+    #[allow(static_mut_refs)]
+    unsafe {
+        let src = &STUFF_IN[..n];
+        match stuff_encode_into(mode, src, &mut STUFF_OUT) {
+            Ok(out) => out as u32,
+            Err(_) => u32::MAX,
+        }
+    }
+}
+
+/// Decodes STUFF_OUT[..len] into STUFF_DEC; returns decoded length or u32::MAX.
+#[no_mangle]
+pub extern "C" fn stuff_decode(mode: u32, len: u32) -> u32 {
+    let n = len as usize;
+    if n > STUFF_OUT_CAP {
+        return u32::MAX;
+    }
+    #[allow(static_mut_refs)]
+    unsafe {
+        let src = &STUFF_OUT[..n];
+        match stuff_decode_into(mode, src, &mut STUFF_DEC) {
+            Ok(out) => out as u32,
+            Err(_) => u32::MAX,
+        }
+    }
+}
+
+/// Runs `rounds` encode + FNV + destuff-verify loops on STUFF_IN[..len].
+/// Returns the FNV-1a 32 checksum over every encoded output, or 0 on error.
+#[no_mangle]
+pub extern "C" fn stuff_bench(mode: u32, len: u32, rounds: u32) -> u32 {
+    let n = len as usize;
+    if n > STUFF_IN_CAP {
+        return 0;
+    }
+    #[allow(static_mut_refs)]
+    unsafe {
+        let input = &STUFF_IN[..n];
+        let mut h: u32 = 2166136261;
+        for _ in 0..rounds {
+            let out_n = match stuff_encode_into(mode, input, &mut STUFF_OUT) {
+                Ok(v) => v,
+                Err(_) => return 0,
+            };
+            for &b in &STUFF_OUT[..out_n] {
+                h ^= u32::from(b);
+                h = h.wrapping_mul(16777619);
+            }
+            let dec_n = match stuff_decode_into(mode, &STUFF_OUT[..out_n], &mut STUFF_DEC) {
+                Ok(v) => v,
+                Err(_) => return 0,
+            };
+            if dec_n != input.len() || &STUFF_DEC[..dec_n] != input {
+                return 0;
+            }
+        }
+        h
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -2008,5 +2490,234 @@ mod tests {
             assert_eq!(&px[..3], &[10u8, 10, 10]);
             assert_eq!(px[3], 255); // alpha preserved
         }
+    }
+
+    fn enc(buf: &[u8], mode: u32) -> Vec<u8> {
+        let mut out = vec![0u8; buf.len() * 3 + 16];
+        let n = stuff_encode_into(mode, buf, &mut out).unwrap();
+        out.truncate(n);
+        out
+    }
+
+    fn dec(buf: &[u8], mode: u32) -> Vec<u8> {
+        let mut out = vec![0u8; buf.len() + 16];
+        let n = stuff_decode_into(mode, buf, &mut out).unwrap();
+        out.truncate(n);
+        out
+    }
+
+    fn roundtrip(buf: &[u8], mode: u32) {
+        let e = enc(buf, mode);
+        let d = dec(&e, mode);
+        assert_eq!(d, buf, "roundtrip failed for mode {mode}");
+    }
+
+    #[test]
+    fn bit_stuff_known_vectors_and_roundtrip() {
+        assert_eq!(enc(b"11111", MODE_BIT), b"111110");
+        assert_eq!(dec(b"111110", MODE_BIT), b"11111");
+        assert_eq!(enc(b"111111", MODE_BIT), b"1111101");
+        assert_eq!(enc(b"111110111111", MODE_BIT), b"11111001111101");
+        for s in [
+            "0",
+            "1",
+            "11111",
+            "1111111111",
+            "011111101111111111011111",
+            "0000000000",
+        ] {
+            roundtrip(s.as_bytes(), MODE_BIT);
+        }
+        assert!(stuff_encode_into(MODE_BIT, b"1012", &mut [0u8; 64]).is_err());
+        assert!(stuff_decode_into(MODE_BIT, b"111111", &mut [0u8; 64]).is_err());
+    }
+
+    #[test]
+    fn can_stuff_known_vectors_and_roundtrip() {
+        assert_eq!(enc(b"00000", MODE_CAN), b"000001");
+        assert_eq!(enc(b"111111", MODE_CAN), b"1111101");
+        assert_eq!(dec(b"1111101", MODE_CAN), b"111111");
+        for s in [
+            "0",
+            "00000",
+            "0000011111",
+            "1111100000",
+            "1010101010101010",
+            "11111111111111111111",
+        ] {
+            let e = enc(s.as_bytes(), MODE_CAN);
+            dassert_can_max_run(&e);
+            assert_eq!(dec(&e, MODE_CAN), s.as_bytes());
+            roundtrip(s.as_bytes(), MODE_CAN);
+        }
+    }
+
+    fn dassert_can_max_run(bits: &[u8]) {
+        let mut run = 0usize;
+        let mut last = 0u8;
+        for &b in bits {
+            if b == last {
+                run += 1;
+            } else {
+                last = b;
+                run = 1;
+            }
+            assert!(
+                run <= 5,
+                "CAN wire run exceeded 5: {:?}",
+                String::from_utf8_lossy(bits)
+            );
+        }
+    }
+
+    #[test]
+    fn char_stuff_dle_vectors_and_roundtrip() {
+        assert_eq!(
+            enc(b"A\x10B", MODE_CHAR),
+            [DLE, STX, b'A', DLE, DLE, b'B', DLE, ETX]
+        );
+        assert_eq!(
+            dec(&[DLE, STX, b'A', DLE, DLE, b'B', DLE, ETX], MODE_CHAR),
+            b"A\x10B"
+        );
+        // STX/ETX in data need no escape because only DLE is special.
+        let with_stx = b"\x02start\x03\x10!";
+        assert_eq!(
+            enc(with_stx, MODE_CHAR),
+            [DLE, STX, 0x02, b's', b't', b'a', b'r', b't', 0x03, DLE, DLE, b'!', DLE, ETX]
+        );
+        for s in [
+            &b""[..],
+            &b"plain text"[..],
+            &b"\x10"[..],
+            &b"\x10\x10\x10end"[..],
+            &b"\x02\x03"[..],
+        ] {
+            roundtrip(s, MODE_CHAR);
+        }
+        assert!(stuff_decode_into(MODE_CHAR, &[DLE, STX, b'a'], &mut [0u8; 16]).is_err());
+        assert!(
+            stuff_decode_into(MODE_CHAR, &[DLE, STX, DLE, b'X', DLE, ETX], &mut [0u8; 16]).is_err()
+        );
+    }
+
+    #[test]
+    fn byte_stuff_ppp_vectors_and_roundtrip() {
+        assert_eq!(enc(b"A~B", MODE_BYTE), [0x7E, b'A', 0x7D, 0x5E, b'B', 0x7E]);
+        assert_eq!(enc(b"\x0a", MODE_BYTE), [0x7E, 0x7D, 0x2A, 0x7E]);
+        assert_eq!(dec(&[0x7E, 0x7D, 0x5E, 0x7E], MODE_BYTE), b"~");
+        assert_eq!(dec(&[0x7E, 0x7D, 0x2A, 0x7E], MODE_BYTE), b"\n");
+        for s in [
+            &b""[..],
+            &b"Ferris ~ loves\nRust\x7d"[..],
+            &b"\x00\x01\x1f\x20\x7e\x7d\xff"[..],
+        ] {
+            roundtrip(s, MODE_BYTE);
+        }
+        assert!(stuff_decode_into(MODE_BYTE, &[0x7E, 0x0a, 0x7E], &mut [0u8; 16]).is_err());
+    }
+
+    #[test]
+    fn slip_vectors_and_roundtrip() {
+        assert_eq!(
+            enc(b"\xc0\xdbA", MODE_SLIP),
+            [0xC0, 0xDB, 0xDC, 0xDB, 0xDD, b'A', 0xC0]
+        );
+        assert_eq!(
+            dec(&[0xC0, 0xDB, 0xDC, 0xDB, 0xDD, b'A', 0xC0], MODE_SLIP),
+            b"\xc0\xdbA"
+        );
+        for s in [&b""[..], &b"plain"[..], &b"\xc0\xdb\xc0"[..]] {
+            roundtrip(s, MODE_SLIP);
+        }
+        assert!(stuff_decode_into(MODE_SLIP, &[0xC0, 0xDB, 0x00, 0xC0], &mut [0u8; 16]).is_err());
+    }
+
+    #[test]
+    fn cobs_vectors_and_roundtrip() {
+        assert_eq!(enc(b"", MODE_COBS), [1]);
+        assert_eq!(enc(b"\x00", MODE_COBS), [1, 1]);
+        assert_eq!(
+            enc(b"\x11\x22\x00\x33", MODE_COBS),
+            [3, 0x11, 0x22, 2, 0x33]
+        );
+        assert_eq!(enc(b"\x11\x00", MODE_COBS), [2, 0x11, 1]);
+        assert_eq!(
+            dec(&[3, 0x11, 0x22, 2, 0x33], MODE_COBS),
+            b"\x11\x22\x00\x33"
+        );
+        assert_eq!(dec(&[1, 1], MODE_COBS), b"\x00");
+        // Boundary: 254 non-zero bytes fill one 0xFF block; the encoder then
+        // appends an empty 0x01 block (standard COBS). The 255th starts a new block.
+        let n254 = vec![0xAAu8; 254];
+        let e254 = enc(&n254, MODE_COBS);
+        assert_eq!(e254.len(), 256);
+        assert_eq!(e254[0], 0xFF);
+        assert_eq!(e254[255], 1);
+        assert_eq!(dec(&e254, MODE_COBS), n254);
+        let mut with_zero = n254.clone();
+        with_zero.push(0);
+        let ez = enc(&with_zero, MODE_COBS);
+        assert_eq!(ez.len(), 257);
+        assert_eq!(&ez[255..], &[1, 1]);
+        assert_eq!(dec(&ez, MODE_COBS), with_zero);
+        let n255 = vec![0xAAu8; 255];
+        let e255 = enc(&n255, MODE_COBS);
+        assert_eq!(e255.len(), 257);
+        assert_eq!(&e255[..2], [0xFF, 0xAA]);
+        assert_eq!(&e255[255..], [2, 0xAA]);
+        assert_eq!(dec(&e255, MODE_COBS), n255);
+        let mixed: Vec<u8> = (0..80)
+            .map(|i| if i % 7 == 0 { 0 } else { (i % 251) as u8 })
+            .collect();
+        roundtrip(&mixed, MODE_COBS);
+        assert!(stuff_decode_into(MODE_COBS, &[0, 1], &mut [0u8; 16]).is_err());
+        assert!(stuff_decode_into(MODE_COBS, &[5, 1], &mut [0u8; 16]).is_err());
+    }
+
+    #[test]
+    fn stuff_exports_roundtrip_and_bench_checksum() {
+        let bit_src = b"11111011111100011111";
+        for mode in 1..=2u32 {
+            #[allow(static_mut_refs)]
+            unsafe {
+                STUFF_IN[..bit_src.len()].copy_from_slice(bit_src);
+            }
+            let n = stuff_encode(mode, bit_src.len() as u32);
+            assert_ne!(n, u32::MAX, "mode {mode}");
+            let m = stuff_decode(mode, n);
+            assert_eq!(m as usize, bit_src.len(), "mode {mode}");
+            #[allow(static_mut_refs)]
+            unsafe {
+                assert_eq!(&STUFF_DEC[..bit_src.len()], bit_src);
+            }
+        }
+        let src = b"Ferris ~ loves \x10stuffing\n\x7e COBS\x00!";
+        #[allow(static_mut_refs)]
+        unsafe {
+            STUFF_IN[..src.len()].copy_from_slice(src);
+        }
+        for mode in 3..=6u32 {
+            let n = stuff_encode(mode, src.len() as u32);
+            assert_ne!(n, u32::MAX, "mode {mode}");
+            let m = stuff_decode(mode, n);
+            assert_eq!(m as usize, src.len(), "mode {mode}");
+            #[allow(static_mut_refs)]
+            unsafe {
+                assert_eq!(&STUFF_DEC[..src.len()], src);
+            }
+        }
+        // Bench checksum should equal FNV-1a over the encoded output repeated 3×.
+        let n = stuff_encode(MODE_COBS, src.len() as u32) as usize;
+        #[allow(static_mut_refs)]
+        let encoded = unsafe { STUFF_OUT[..n].to_vec() };
+        let mut expected = Vec::new();
+        for _ in 0..3 {
+            expected.extend_from_slice(&encoded);
+        }
+        assert_eq!(
+            stuff_bench(MODE_COBS, src.len() as u32, 3),
+            fnv1a32(&expected)
+        );
     }
 }

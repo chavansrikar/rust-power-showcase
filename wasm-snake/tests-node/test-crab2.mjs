@@ -2,8 +2,8 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-const html = readFileSync('docs/index.html', 'utf8');
-const main = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+// The studio walk code moved from inline index.html into app.js during the 2.0 redesign.
+const main = readFileSync('docs/assets/js/app.js', 'utf8');
 const a = main.indexOf('const CRAB_WALK_A');
 const b = main.indexOf('function renderBanner');
 assert.ok(a >= 0 && b > a, 'walk block not found');

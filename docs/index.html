@@ -100,7 +100,7 @@
       <div class="dash-tiles">
         <article class="dash-tile">
           <div class="dash-tile-head"><h3 class="live-pill"><i aria-hidden="true"></i> WASM ENGINE</h3><span class="mono">wasm32</span></div>
-          <div class="dash-metric"><b data-count="155">155</b><span>KB</span></div>
+          <div class="dash-metric"><b data-count="159">159</b><span>KB</span></div>
           <p>Real Rust compiled to WebAssembly — zero install.</p>
           <div class="dash-bar" aria-hidden="true"><i style="--w:86%"></i></div>
         </article>
@@ -440,9 +440,9 @@
   <div class="view" id="view-lab">
 <!-- ============ LIVE LAB (TABBED) ============ -->
   <section id="lab">
-    <p class="eyebrow">11 REAL RUST DEMOS</p>
+    <p class="eyebrow">12 REAL RUST DEMOS</p>
     <h2 data-kicker="PLAY / VERIFY / BREAK">Don’t read the proof. Play it.</h2>
-    <p class="sub">Eleven hands-on tabs. Each one runs real Rust in your browser. Numbers are computed <b>twice on identical data</b> — once by Rust, once by JavaScript. The checksums must match. Nothing you type leaves this page.</p>
+    <p class="sub">Twelve hands-on tabs. Each one runs real Rust in your browser. Numbers are computed <b>twice on identical data</b> — once by Rust, once by JavaScript. The checksums must match. Nothing you type leaves this page.</p>
     <div class="labtabs" role="tablist" aria-label="Live lab demos">
       <button class="labTab" id="labtab-nbody" data-labtab="nbody" role="tab" aria-selected="false" aria-controls="lab-nbody">🪐 Gravity</button>
       <button class="labTab" id="labtab-maze" data-labtab="maze" role="tab" aria-selected="false" aria-controls="lab-maze">🎮 3D Maze</button>
@@ -451,6 +451,7 @@
       <button class="labTab active" id="labtab-sort" data-labtab="sort" role="tab" aria-selected="true" aria-controls="lab-sort">🏁 Sort Race</button>
       <button class="labTab" id="labtab-image" data-labtab="image" role="tab" aria-selected="false" aria-controls="lab-image">🖼️ Image Filters</button>
       <button class="labTab" id="labtab-text" data-labtab="text" role="tab" aria-selected="false" aria-controls="lab-text">🔎 Text Lab</button>
+      <button class="labTab" id="labtab-stuffing" data-labtab="stuffing" role="tab" aria-selected="false" aria-controls="lab-stuffing">🧵 Stuffing Lab</button>
       <button class="labTab" id="labtab-poly" data-labtab="poly" role="tab" aria-selected="false" aria-controls="lab-poly">🌐 Polyglot Lab</button>
       <button class="labTab" id="labtab-media" data-labtab="media" role="tab" aria-selected="false" aria-controls="lab-media">🎬 Upload &amp; Encode</button>
       <button class="labTab" id="labtab-tools" data-labtab="tools" role="tab" aria-selected="false" aria-controls="lab-tools">🧰 Rust Tools</button>
@@ -565,6 +566,83 @@
         <button id="analyzeBtn">Analyze with Rust</button>
       </div>
       <div id="textOut"><p class="muted">Press “Analyze with Rust”…</p></div>
+    </div>
+
+    <div class="card labpanel" id="lab-stuffing" role="tabpanel" aria-labelledby="labtab-stuffing" hidden aria-hidden="true">
+      <h3>🧵 Stuffing Lab — simulate bit, character &amp; byte stuffing step by step</h3>
+      <p>Pick a framing scheme, edit the payload, then step or play through every inserted bit or escape byte. Six real protocols — HDLC bit stuffing, CAN bit stuffing, DLE character stuffing, PPP byte stuffing, SLIP and COBS. Rust (WebAssembly) and JavaScript run the same algorithms live and must produce identical bytes; the Python core code is embedded below to run locally.</p>
+      <div class="stuffModeRow" role="group" aria-label="Stuffing scheme">
+        <button type="button" class="secondary stuffMode active" data-smode="bit" aria-pressed="true">Bits · HDLC</button>
+        <button type="button" class="secondary stuffMode" data-smode="can" aria-pressed="false">Bits · CAN</button>
+        <button type="button" class="secondary stuffMode" data-smode="char" aria-pressed="false">Character · DLE</button>
+        <button type="button" class="secondary stuffMode" data-smode="byte" aria-pressed="false">Byte · PPP</button>
+        <button type="button" class="secondary stuffMode" data-smode="slip" aria-pressed="false">Byte · SLIP</button>
+        <button type="button" class="secondary stuffMode" data-smode="cobs" aria-pressed="false">COBS</button>
+      </div>
+      <div class="stuffDirRow" role="group" aria-label="Stuffing direction">
+        <button type="button" class="secondary stuffDir active" data-sdir="encode" aria-pressed="true">Encode → stuff</button>
+        <button type="button" class="secondary stuffDir" data-sdir="decode" aria-pressed="false">Decode → destuff</button>
+      </div>
+      <p class="muted stuffModeBlurb" id="stuffModeBlurb"></p>
+      <div class="stuffEditor">
+        <label for="stuffInput" id="stuffInputLabel">Payload</label>
+        <textarea id="stuffInput" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Payload bits — only 0 and 1 (spaces ignored, max 1024 bits)."></textarea>
+        <div class="row stuffPresetsRow">
+          <span class="muted">Presets:</span>
+          <div class="stuffPresets" id="stuffPresets"></div>
+        </div>
+      </div>
+      <p class="err" id="stuffErr" role="alert" style="display:none"></p>
+      <div class="stuffStage">
+        <div class="stuffTapeCol">
+          <div class="stuffTapeHead"><span id="stuffInLabel">Payload</span></div>
+          <div class="stuffTape" id="stuffInTape"></div>
+        </div>
+        <div class="stuffTapeCol">
+          <div class="stuffTapeHead"><span id="stuffOutLabel">Stuffed output</span><span class="muted" id="stuffOutSummary"></span></div>
+          <div class="stuffTape" id="stuffOutTape" aria-live="polite"></div>
+        </div>
+      </div>
+      <p class="stuffNote" id="stuffStepNote" aria-live="polite"></p>
+      <div class="stuffControls">
+        <button type="button" class="secondary" id="stuffStart" aria-label="Jump to first step">⏮️ Start</button>
+        <button type="button" class="secondary" id="stuffPrev" aria-label="Previous step">◀️ Prev</button>
+        <button type="button" id="stuffPlay" aria-label="Play or pause simulation">▶️ Play</button>
+        <button type="button" class="secondary" id="stuffNext" aria-label="Next step">Next ▶️</button>
+        <button type="button" class="secondary" id="stuffEnd" aria-label="Jump to last step">End ⏭️</button>
+        <button type="button" class="secondary" id="stuffReset" aria-label="Reset simulation">🔄 Reset</button>
+        <span class="muted stuffStepLabel" id="stuffStepLabel">Step 1 / 1</span>
+        <label class="stuffSpeedWrap" for="stuffSpeed"><span id="stuffSpeedWrapLabel">Speed</span>
+          <input type="range" id="stuffSpeed" min="1" max="10" value="5" step="1">
+        </label>
+      </div>
+      <div class="stats stuffStats">
+        <div class="stat"><div class="v" id="stuffStatIn">—</div><div class="k" id="stuffStatInLabel">Input</div></div>
+        <div class="stat"><div class="v" id="stuffStatOut">—</div><div class="k" id="stuffStatOutLabel">Output</div></div>
+        <div class="stat"><div class="v" id="stuffStatOver">—</div><div class="k" id="stuffStatOverLabel">Overhead</div></div>
+        <div class="stat"><div class="v" id="stuffStatItems">—</div><div class="k" id="stuffStatItemsLabel">Stuffed</div></div>
+      </div>
+      <p class="proof" id="stuffProof">Checking Rust WASM against JavaScript…</p>
+      <div class="card stuffRaceCard">
+        <h4>🏎️ Rust WASM vs JavaScript — same algorithm, same checksum</h4>
+        <p class="muted">Repeats your visible payload to 64 KB and runs 24 encode → FNV-1a checksum → destuff → verify rounds per trial, median of 3 trials. Both sides must match the same checksum.</p>
+        <div class="row">
+          <button type="button" id="stuffRaceBtn">🏎️ Race Rust vs JS</button>
+          <span id="stuffRaceVerdict" class="stuffVerdict" aria-live="polite"></span>
+        </div>
+        <div class="barwrap"><div class="barlabel"><span>🦀 Rust → WebAssembly</span><b id="stuffRustTime">—</b></div><div class="bartrack"><div class="barfill rust" id="stuffRustBar" style="width:0%"></div></div></div>
+        <div class="barwrap"><div class="barlabel"><span>🌐 JavaScript</span><b id="stuffJsTime">—</b></div><div class="bartrack"><div class="barfill js" id="stuffJsBar" style="width:0%"></div></div></div>
+        <p class="muted" id="stuffRaceProof">Not run yet — click Race to compare on this scheme and payload.</p>
+      </div>
+      <div class="card stuffPyCard">
+        <h4>🐍 Python core — run it locally</h4>
+        <div class="row stuffPyActions">
+          <button type="button" class="secondary" id="stuffPyCopy">⧉ Copy Python code</button>
+          <a class="stuffDownload" href="stuffing.py" download>⬇️ Download stuffing.py</a>
+          <span class="muted" id="stuffPyStatus">Same encode/decode algorithms as Rust/WASM and JS. Python is not executed in this browser page — run <code>python3 stuffing.py --test</code> or <code>--bench</code> locally.</span>
+        </div>
+        <pre class="code stuffPyCode" id="stuffPy" tabindex="0" aria-label="Python reference implementation of all six stuffing schemes"></pre>
+      </div>
     </div>
 
     <div class="card labpanel" id="lab-media" role="tabpanel" aria-labelledby="labtab-media" hidden aria-hidden="true">
@@ -950,7 +1028,7 @@ cargo test                                               # 42 tests + 5 WASM-cra
         </div>
       </div>
       <p style="margin-top:12px">He builds fast, safe software with Rust and ships it live in the browser. This showcase — the 3D maze, flocking sim, snake, gravity sandbox and every tool — is compiled Rust running as WebAssembly.</p>
-      <p><span class="chip">🦀 11 interactive Rust demos</span> <span class="chip">⚙️ 15 native + WASM tests</span> <span class="chip">🌐 155 KB WASM engine</span></p>
+      <p><span class="chip">🦀 12 interactive Rust demos</span> <span class="chip">⚙️ 15 native + WASM tests</span> <span class="chip">🌐 159 KB WASM engine</span></p>
       <p>📬 <b>Contact:</b> <a href="https://github.com/chavansrikar" target="_blank" rel="noopener">GitHub @chavansrikar</a> · <a href="mailto:chavansrikar@gmail.com">chavansrikar@gmail.com</a></p>
       <p>💛 <b>Sponsor this work / collaborate:</b> sponsorship helps buy hardware — a better laptop for heavier Rust experiments, embedded boards, and the tools to keep building in public. I'm open to any sponsorship and collaboration projects — <a href="mailto:chavansrikar@gmail.com">chavansrikar@gmail.com</a>.</p>
       <p><a class="chip" href="https://github.com/sponsors/chavansrikar" target="_blank" rel="noopener" style="font-weight:800;background:linear-gradient(180deg,#F97316,#DC2626);color:#fff;border-color:transparent">💛 Sponsor on GitHub — fuel the next build</a></p>
@@ -984,7 +1062,7 @@ cargo test                                               # 42 tests + 5 WASM-cra
     </div>
   </div>
   <div class="footer-bottom">
-    <span>🦀 11 interactive Rust demos · 155 KB real WASM · Snake, races, codec &amp; editor run compiled Rust in your browser · Terminal = simulated shell</span>
+    <span>🦀 12 interactive Rust demos · 159 KB real WASM · Snake, races, stuffing, codec &amp; editor run compiled Rust in your browser · Terminal = simulated shell</span>
     <span><a href="#main">Back to top ↑</a></span>
   </div>
 </footer>
