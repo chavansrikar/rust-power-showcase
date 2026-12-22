@@ -205,10 +205,11 @@ function autopilotAngle(st) {
   }
   return Math.atan2(sy, sx);
 }
-let snakeStarted = false, snakeLoopStarted = false, snakeVisible = true, snakeLastTs = 0;
+let snakeStarted = false, snakeRaf = 0, snakeVisible = !window.IntersectionObserver, snakeLastTs = 0;
+function snakeShouldRun() { return !!wasm && snakeStarted && !document.hidden && snakeVisible; }
 function snakeLoop(ts) {
-  requestAnimationFrame(snakeLoop);
-  if (!wasm || !snakeStarted || document.hidden || !snakeVisible) { snakeLastTs = ts; return; }
+  snakeRaf = 0;
+  if (!snakeShouldRun()) { snakeLastTs = ts; return; }
   const dt = snakeLastTs ? Math.min(50, ts - snakeLastTs) : 16.7;
   snakeLastTs = ts;
   if (autopilot) {
@@ -225,9 +226,23 @@ function snakeLoop(ts) {
   }
   wasm.snake_step(dt);
   drawSnake(readState());
+  if (snakeShouldRun()) snakeRaf = requestAnimationFrame(snakeLoop);
+}
+function syncSnakeLoop() {
+  const should = snakeShouldRun();
+  if (should && !snakeRaf) {
+    snakeLastTs = performance.now();
+    snakeRaf = requestAnimationFrame(snakeLoop);
+  } else if (!should && snakeRaf) {
+    cancelAnimationFrame(snakeRaf);
+    snakeRaf = 0;
+  }
 }
 if (window.IntersectionObserver) {
-  const visIO = new IntersectionObserver(es => { snakeVisible = es.some(e => e.isIntersecting); });
+  const visIO = new IntersectionObserver(es => {
+    snakeVisible = es.some(e => e.isIntersecting);
+    syncSnakeLoop();
+  });
   const c1 = $('snakeCv'), c2 = $('snakeMini');
   if (c1) visIO.observe(c1);
   if (c2) visIO.observe(c2);
@@ -242,7 +257,7 @@ async function snakeNew() {
     snakeMilestones = {};
     drawSnake(readState());
     snakeStarted = true;
-    if (!snakeLoopStarted) { snakeLoopStarted = true; snakeLastTs = performance.now(); requestAnimationFrame(snakeLoop); }
+    syncSnakeLoop();
     $('wasmProof').textContent = '🦀 Rust (WebAssembly) ready — make your move!';
   } catch (e) {
     $('snakeStatus').textContent = 'Could not load Rust WASM (' + e.message + ') — needs a modern browser with JavaScript.';
@@ -473,21 +488,27 @@ function renderStudio() {
   });
 }
 let studioRaf = null, studioLast = 0, studioAcc = 0;
+function studioShouldRun() {
+  return studioPlaying && !document.hidden && document.body.dataset.view === 'studio';
+}
 function studioInterval() {
-  if (studioPlaying && !studioRaf) {
+  const should = studioShouldRun();
+  if (should && !studioRaf) {
     studioLast = performance.now(); studioAcc = 0;
     const loop = (ts) => {
-      if (!studioPlaying) { studioRaf = null; return; }
+      studioRaf = null;
+      if (!studioShouldRun()) return;
       const dt = Math.min(100, ts - studioLast); studioLast = ts; studioAcc += dt;
       const speed = parseInt($('speedRange').value, 10);
       if (studioAcc >= 120 - speed * 9) { studioAcc = 0; studioTick++; renderStudio(); }
-      studioRaf = requestAnimationFrame(loop);
+      if (studioShouldRun()) studioRaf = requestAnimationFrame(loop);
     };
     studioRaf = requestAnimationFrame(loop);
-  } else if (!studioPlaying && studioRaf) {
+  } else if (!should && studioRaf) {
     cancelAnimationFrame(studioRaf); studioRaf = null;
   }
 }
+document.addEventListener('visibilitychange', studioInterval);
 document.querySelectorAll('.sceneBtn').forEach(b => b.onclick = () => {
   document.querySelectorAll('.sceneBtn').forEach(x => x.classList.toggle('active', x === b));
   studioScene = b.dataset.scene; studioTick = 0; renderStudio();
@@ -524,8 +545,16 @@ $('asciiStage').onclick = () => {
   }
 };
 if (reduced) $('studioPlay').textContent = '▶️ Play';
-renderStudio(); studioInterval();
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderStudio());
+if (document.body.dataset.view === 'studio') renderStudio();
+studioInterval();
+window.addEventListener('rustrush:view', e => {
+  const name = e.detail && e.detail.name;
+  if (name === 'studio') { renderStudio(); studioInterval(); }
+  else studioInterval();
+});
+document.fonts && document.fonts.ready && document.fonts.ready.then(() => {
+  if (document.body.dataset.view === 'studio') renderStudio();
+});
 
 /* ---------- Lab tabs ---------- */
 document.querySelectorAll('.labTab').forEach(b => b.onclick = () => {
@@ -540,6 +569,7 @@ document.querySelectorAll('.labTab').forEach(b => b.onclick = () => {
     p.hidden = !on;
     p.setAttribute('aria-hidden', String(!on));
   });
+  syncFrameLoops();
 });
 
 /* ---------- Sort race (median of 3) ---------- */
@@ -1013,7 +1043,8 @@ $('editorEdit').addEventListener('input', () => {
 /* ---------- flocking simulation preview (Rust/WASM, replaces mini snake) ---------- */
 const simCanvas = $('simCanvas');
 const simCtx = simCanvas ? simCanvas.getContext('2d') : null;
-let simRunning = true, simStarted = false, simLast = 0, simPrev = [], simVisible = true, lastPointerAt = 0;
+let simRunning = true, simStarted = false, simLast = 0, simPrev = [], simVisible = !window.IntersectionObserver, lastPointerAt = 0, simRaf = 0;
+function simShouldRun() { return !!wasm && simStarted && simRunning && !document.hidden && simVisible; }
 async function simNew() {
   try {
     await loadWasm();
@@ -1024,6 +1055,7 @@ async function simNew() {
     simPrev = [];
     const sc = $('simCount');
     if (sc) sc.textContent = '260';
+    syncSimLoop();
   } catch (_) {}
 }
 function drawBoidsOn(x, boids, W, H) {
@@ -1055,17 +1087,26 @@ function drawBoids(boids) {
   simPrev = boids.map(p => [p[0], p[1]]);
 }
 function simLoop(ts) {
-  requestAnimationFrame(simLoop);
-  if (!wasm || !simStarted || document.hidden || !simVisible) { simLast = ts; return; }
+  simRaf = 0;
+  if (!simShouldRun()) { simLast = ts; return; }
   const dt = simLast ? Math.min(50, ts - simLast) : 16.7;
   simLast = ts;
-  if (simRunning) {
-    if (performance.now() - lastPointerAt > 3000) {
-      wasm.boids_mouse(50 + 30 * Math.sin(ts / 2400), 50 + 22 * Math.sin(ts / 1700), 0.7);
-    }
-    wasm.boids_step(dt);
-    const st = readState();
-    if (st && st.boids) drawBoids(st.boids);
+  if (performance.now() - lastPointerAt > 3000) {
+    wasm.boids_mouse(50 + 30 * Math.sin(ts / 2400), 50 + 22 * Math.sin(ts / 1700), 0.7);
+  }
+  wasm.boids_step(dt);
+  const st = readState();
+  if (st && st.boids) drawBoids(st.boids);
+  if (simShouldRun()) simRaf = requestAnimationFrame(simLoop);
+}
+function syncSimLoop() {
+  const should = simShouldRun();
+  if (should && !simRaf) {
+    simLast = performance.now();
+    simRaf = requestAnimationFrame(simLoop);
+  } else if (!should && simRaf) {
+    cancelAnimationFrame(simRaf);
+    simRaf = 0;
   }
 }
 if (simCanvas) {
@@ -1096,7 +1137,10 @@ if (simCanvas) {
     $('simPauseHero').onclick = () => $('simPause').click();
   }
   if (window.IntersectionObserver) {
-    const simIO = new IntersectionObserver(es => { simVisible = es.some(en => en.isIntersecting); });
+    const simIO = new IntersectionObserver(es => {
+      simVisible = es.some(en => en.isIntersecting);
+      syncSimLoop();
+    });
     simIO.observe(simCanvas);
     if (heroCv) simIO.observe(heroCv);
   }
@@ -1106,9 +1150,10 @@ if (simCanvas) {
     $('simPause').textContent = simRunning ? '⏸️ Pause' : '▶️ Resume';
     const hp = $('simPauseHero');
     if (hp) hp.textContent = simRunning ? '⏸️ Pause' : '▶️ Resume';
+    syncSimLoop();
   };
   simNew();
-  requestAnimationFrame(simLoop);
+  syncSimLoop();
 }
 
 /* ---------- mini Rust interpreter (simulated, honestly labelled) ---------- */
@@ -1996,6 +2041,39 @@ const STUFF_MODES = {
   }
 };
 
+const STUFF_UI = {
+  bit: { meterLabel: 'Trailing ones on the wire' },
+  can: { meterLabel: 'Identical wire bits in a row' },
+  char: {
+    chips: [
+      { label: 'DLE', sub: '0x10', test: t => t.v === 0x10 },
+      { label: 'STX', sub: '0x02', test: t => t.v === 0x02 },
+      { label: 'ETX', sub: '0x03', test: t => t.v === 0x03 }
+    ]
+  },
+  byte: {
+    chips: [
+      { label: 'FLAG', sub: '0x7E', test: t => t.v === 0x7E },
+      { label: 'ESC', sub: '0x7D', test: t => t.v === 0x7D },
+      { label: 'CTRL', sub: '< 0x20', test: t => t.type === 'byte' && t.v < 0x20 }
+    ]
+  },
+  slip: {
+    chips: [
+      { label: 'END', sub: '0xC0', test: t => t.v === 0xC0 },
+      { label: 'ESC', sub: '0xDB', test: t => t.v === 0xDB },
+      { label: 'ESC_END', sub: '0xDC', test: t => t.v === 0xDC },
+      { label: 'ESC_ESC', sub: '0xDD', test: t => t.v === 0xDD }
+    ]
+  },
+  cobs: {
+    chips: [
+      { label: 'CODE', sub: '0x01–FF', test: t => t.kind === 'code' },
+      { label: 'ZERO', sub: '0x00 omitted', test: t => t.type === 'byte' && t.v === 0 }
+    ]
+  }
+};
+
 let stuffMode = 'bit';
 let stuffDir = 'encode';
 let stuffParsed = null;
@@ -2009,6 +2087,8 @@ let stuffProofSeq = 0;
 let stuffRaceBusy = false;
 let stuffInSpans = [];
 let stuffOutSpans = [];
+let stuffWireSegs = [];
+let stuffChipEls = [];
 
 function hex2(b) { return b.toString(16).toUpperCase().padStart(2, '0'); }
 function hex32(n) { return (n >>> 0).toString(16).toUpperCase().padStart(8, '0'); }
@@ -2735,10 +2815,19 @@ function renderStuffPresets() {
 function renderStuffTape(el, tokens, isInput) {
   el.innerHTML = '';
   const frag = document.createDocumentFragment();
-  tokens.forEach(tok => {
+  tokens.forEach((tok, idx) => {
     const span = document.createElement('span');
     span.className = 'stok ' + (tok.kind || 'data') + (tok.type === 'bit' ? ' bit' : ' byte');
-    span.title = tok.title || '';
+    let step = isInput ? tok.inStep : tok.step;
+    if (!Number.isFinite(step)) step = null;
+    const baseTitle = tok.title || (tok.type === 'bit' ? 'Bit ' + tok.bit : 'Byte 0x' + tok.text);
+    span.title = baseTitle + (step === null ? ' · not reached' : ' · click to jump to step ' + (step + 1));
+    span.dataset.idx = String(idx);
+    span.dataset.input = isInput ? '1' : '0';
+    if (tok.type === 'bit') span.dataset.bit = tok.bit;
+    span.tabIndex = 0;
+    span.setAttribute('role', 'button');
+    span.setAttribute('aria-label', baseTitle + (step === null ? '' : ', jump to step ' + (step + 1)));
     span.textContent = tok.text;
     if (tok.type === 'byte' && tok.sub) {
       const small = document.createElement('small');
@@ -2751,12 +2840,371 @@ function renderStuffTape(el, tokens, isInput) {
   return Array.from(el.children);
 }
 
+function clearStuffPanels() {
+  const spec = stuffSpec();
+  const tl = $('stuffTimeline');
+  tl.max = '0'; tl.value = '0'; tl.style.setProperty('--p', '0%');
+  $('stuffTimelineMarks').innerHTML = '';
+  const wire = $('stuffWire');
+  wire.innerHTML = '';
+  wire.classList.remove('dense');
+  $('stuffWireLegend').innerHTML = '';
+  $('stuffWireInfo').textContent = '';
+  $('stuffWireLabel').textContent = 'Wire anatomy';
+  stuffWireSegs = [];
+  const row = $('stuffEventRow');
+  row.innerHTML = '';
+  row.hidden = true;
+  const pill = $('stuffEventPill');
+  pill.textContent = 'IDLE';
+  pill.className = 'stuffEventPill';
+  $('stuffMeterCells').innerHTML = '';
+  $('stuffMeterChips').innerHTML = '';
+  stuffChipEls = [];
+  $('stuffMeterCells').hidden = !spec.isBit;
+  $('stuffMeterChips').hidden = !!spec.isBit;
+  $('stuffMeterText').textContent = '—';
+  $('stuffMeterLabel').textContent = spec.isBit ? ((STUFF_UI[stuffMode] && STUFF_UI[stuffMode].meterLabel) || 'Wire run') : 'Special byte detector';
+  $('stuffRatioIn').style.width = '0%';
+  $('stuffRatioOut').style.width = '0%';
+  $('stuffRatioInVal').textContent = '—';
+  $('stuffRatioOutVal').textContent = '—';
+}
+
+function setupStuffMonitor() {
+  const spec = stuffSpec();
+  const ui = STUFF_UI[stuffMode] || {};
+  const cells = $('stuffMeterCells');
+  const chips = $('stuffMeterChips');
+  cells.innerHTML = '';
+  chips.innerHTML = '';
+  stuffChipEls = [];
+  if (spec.isBit) {
+    cells.hidden = false;
+    chips.hidden = true;
+    for (let i = 0; i < 5; i++) {
+      const c = document.createElement('span');
+      c.className = 'smcell';
+      c.textContent = '·';
+      cells.appendChild(c);
+    }
+    $('stuffMeterLabel').textContent = ui.meterLabel || 'Wire run';
+  } else {
+    cells.hidden = true;
+    chips.hidden = false;
+    (ui.chips || []).forEach(def => {
+      const chip = document.createElement('span');
+      chip.className = 'stuffChip';
+      const b = document.createElement('b');
+      b.textContent = def.label;
+      const small = document.createElement('small');
+      small.textContent = def.sub;
+      chip.appendChild(b);
+      chip.appendChild(small);
+      chips.appendChild(chip);
+      stuffChipEls.push(chip);
+    });
+    $('stuffMeterLabel').textContent = 'Special byte detector';
+  }
+}
+
+function stuffStepTokens(trace, stepIdx) {
+  const st = trace.steps[stepIdx] || {};
+  const out = [];
+  (st.src || []).forEach(i => { if (trace.inTokens[i]) out.push(trace.inTokens[i]); });
+  (st.emit || []).forEach(t => out.push(t));
+  (st.dropped || []).forEach(i => { if (trace.inTokens[i]) out.push(trace.inTokens[i]); });
+  return out;
+}
+
+function stuffBitRun(trace, stepIdx) {
+  const isEnc = stuffDir === 'encode';
+  const bits = [];
+  const addTok = t => {
+    if (!t) return;
+    bits.push(t.type === 'bit' ? t.bit : String.fromCharCode(t.v));
+  };
+  if (isEnc) {
+    for (const t of trace.outTokens) {
+      if (t.step < stepIdx) addTok(t);
+      else if (t.step === stepIdx && t.kind !== 'stuffed') addTok(t);
+    }
+  } else {
+    for (const t of trace.inTokens) {
+      if (t.inStep < stepIdx) addTok(t);
+      else if (t.inStep === stepIdx && !t.dropped) addTok(t);
+    }
+  }
+  if (!bits.length) return { run: 0, bit: '' };
+  if (stuffMode === 'bit') {
+    let run = 0;
+    for (let i = bits.length - 1; i >= 0 && bits[i] === '1'; i--) run++;
+    return { run, bit: '1' };
+  }
+  const last = bits[bits.length - 1];
+  let run = 0;
+  for (let i = bits.length - 1; i >= 0 && bits[i] === last; i--) run++;
+  return { run, bit: last };
+}
+
+function renderStuffWire(trace) {
+  const el = $('stuffWire');
+  const legend = $('stuffWireLegend');
+  el.innerHTML = '';
+  legend.innerHTML = '';
+  stuffWireSegs = [];
+  const isEnc = stuffDir === 'encode';
+  const tokens = isEnc ? trace.outTokens : trace.inTokens;
+  const u = stuffUnitWord();
+  $('stuffWireLabel').textContent = isEnc ? 'Stuffed wire anatomy' : 'Incoming wire anatomy';
+  $('stuffWireInfo').textContent = tokens.length + ' ' + u + (isEnc ? ' on the wire' : ' in the frame');
+  if (!tokens.length) {
+    const empty = document.createElement('span');
+    empty.className = 'stuffWireEmpty';
+    empty.textContent = 'no tokens';
+    el.appendChild(empty);
+    return;
+  }
+  el.classList.toggle('dense', tokens.length > 140);
+  const frag = document.createDocumentFragment();
+  tokens.forEach((tok, idx) => {
+    const seg = document.createElement('span');
+    seg.className = 'swseg ' + (tok.kind || 'data');
+    const st = isEnc ? tok.step : tok.inStep;
+    seg.dataset.step = String(Number.isFinite(st) ? st : 0);
+    seg.dataset.idx = String(idx);
+    const base = tok.title || (tok.type === 'bit' ? 'Bit ' + tok.bit : 'Byte 0x' + tok.text);
+    seg.title = base + (Number.isFinite(st) ? ' · step ' + (st + 1) : '');
+    frag.appendChild(seg);
+  });
+  el.appendChild(frag);
+  stuffWireSegs = Array.from(el.children);
+  const kinds = new Set(tokens.map(t => t.kind || 'data'));
+  const labels = { data: 'data', frame: 'frame', esc: 'escape prefix', stuffed: 'escaped / stuffed', code: 'COBS code', restored: 'restored' };
+  ['data', 'frame', 'esc', 'stuffed', 'code', 'restored'].forEach(k => {
+    if (!kinds.has(k)) return;
+    const item = document.createElement('span');
+    item.className = 'swleg ' + k;
+    const sw = document.createElement('i');
+    const txt = document.createElement('span');
+    txt.textContent = labels[k];
+    item.appendChild(sw);
+    item.appendChild(txt);
+    legend.appendChild(item);
+  });
+}
+
+function renderStuffTimelineMarks(trace) {
+  const el = $('stuffTimelineMarks');
+  el.innerHTML = '';
+  const total = trace.steps.length;
+  if (!total) return;
+  const marks = [];
+  trace.steps.forEach((st, idx) => {
+    const emit = st.emit || [];
+    let kind = '';
+    let label = '';
+    if ((st.dropped || []).length) { kind = 'drop'; label = 'destuff'; }
+    else if (emit.some(t => t.kind === 'stuffed')) { kind = 'stuff'; label = 'stuff'; }
+    else if (emit.some(t => t.kind === 'esc')) { kind = 'stuff'; label = 'escape'; }
+    else if (emit.some(t => t.kind === 'frame')) { kind = 'frame'; label = 'frame'; }
+    else if (emit.some(t => t.kind === 'code')) { kind = 'code'; label = 'COBS code'; }
+    else if (emit.some(t => t.kind === 'restored')) { kind = 'restored'; label = 'restored'; }
+    else if (!(st.src || []).length && emit.length) { kind = 'frame'; label = 'frame'; }
+    if (kind) marks.push({ idx, kind, label });
+  });
+  const stride = marks.length > 180 ? Math.ceil(marks.length / 180) : 1;
+  const frag = document.createDocumentFragment();
+  marks.forEach((m, i) => {
+    if (i % stride !== 0) return;
+    const tick = document.createElement('span');
+    tick.className = 'stmark ' + m.kind;
+    tick.style.left = total > 1 ? (m.idx / (total - 1) * 100).toFixed(2) + '%' : '0%';
+    tick.title = 'Step ' + (m.idx + 1) + ': ' + m.label;
+    frag.appendChild(tick);
+  });
+  el.appendChild(frag);
+}
+
+function renderStuffBitPad() {
+  const pad = $('stuffBitPad');
+  const spec = stuffSpec();
+  if (!spec.isBit) { pad.hidden = true; return; }
+  pad.hidden = false;
+  const wrap = $('stuffBitPadBits');
+  const more = $('stuffBitPadMore');
+  const add0 = $('stuffBitAdd0'), add1 = $('stuffBitAdd1'), del = $('stuffBitDel');
+  wrap.innerHTML = '';
+  more.hidden = true;
+  more.textContent = '';
+  const bits = stuffParsed ? stuffParsed.units.map(u => String.fromCharCode(u.v)).join('') : '';
+  if (!bits.length) {
+    const empty = document.createElement('span');
+    empty.className = 'sbpEmpty';
+    empty.textContent = 'Fix the bit payload above to edit it here.';
+    wrap.appendChild(empty);
+    add0.disabled = true; add1.disabled = true; del.disabled = true;
+    return;
+  }
+  add0.disabled = add1.disabled = bits.length >= spec.max;
+  del.disabled = false;
+  const frag = document.createDocumentFragment();
+  const shown = bits.slice(0, 72);
+  for (let i = 0; i < shown.length; i++) {
+    const ch = shown[i];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sbpBit b' + ch;
+    b.textContent = ch;
+    b.title = 'Bit ' + (i + 1) + ': ' + ch + ' — click to flip';
+    b.setAttribute('aria-label', 'Bit ' + (i + 1) + ' is ' + ch + '. Click to flip to ' + (ch === '1' ? '0' : '1') + '.');
+    b.dataset.bitIdx = String(i);
+    frag.appendChild(b);
+  }
+  wrap.appendChild(frag);
+  if (bits.length > shown.length) {
+    more.hidden = false;
+    more.textContent = '+' + (bits.length - shown.length) + ' more bits — edit above or use − Del.';
+  }
+}
+
+function deriveStuffEvent(st, spec) {
+  const emit = st.emit || [];
+  const has = k => emit.some(t => t.kind === k);
+  if (has('frame')) return { code: 'frame', label: stuffDir === 'encode' ? 'FRAME DELIMITER' : 'FRAME STRIPPED' };
+  if (has('stuffed')) {
+    if (stuffMode === 'cobs') return { code: 'code', label: 'COBS CODE BYTE' };
+    return { code: 'stuff', label: spec.isBit ? 'STUFFED BIT INSERTED' : 'ESCAPE BYTE ADDED' };
+  }
+  if (has('esc')) return { code: 'stuff', label: spec.isBit ? 'STUFFED BIT INSERTED' : 'ESCAPE PREFIX' };
+  if (has('code')) return { code: 'code', label: 'COBS CODE BYTE' };
+  if ((st.dropped || []).length) return { code: 'drop', label: spec.isBit ? 'STUFFED BIT REMOVED' : 'ENCODED BYTE REMOVED' };
+  if (has('restored')) return { code: 'restore', label: 'ORIGINAL BYTE RESTORED' };
+  if (!(st.src || []).length && emit.length) return { code: 'frame', label: 'FRAME EVENT' };
+  return { code: 'data', label: spec.isBit ? 'DATA BIT' : 'DATA BYTE' };
+}
+
+function renderStuffEventRow(trace, st, spec) {
+  const row = $('stuffEventRow');
+  row.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  const add = (key, tok, role) => {
+    const el = document.createElement('span');
+    el.className = 'sev sev-' + role;
+    const k = document.createElement('span');
+    k.className = 'sevK';
+    k.textContent = key;
+    const val = document.createElement('span');
+    val.textContent = tok.type === 'bit' ? tok.text : '0x' + tok.text;
+    el.appendChild(k);
+    el.appendChild(val);
+    frag.appendChild(el);
+  };
+  (st.src || []).forEach(i => { const t = trace.inTokens[i]; if (t) add('IN', t, 'in'); });
+  (st.emit || []).forEach(t => {
+    const kind = t.kind || 'data';
+    const key = kind === 'stuffed' ? (spec.isBit ? 'STUFF' : "ESC'D") : kind === 'esc' ? 'ESC' : kind === 'frame' ? 'FRAME' : kind === 'code' ? 'CODE' : kind === 'restored' ? 'RESTORE' : 'OUT';
+    const role = kind === 'stuffed' ? 'stuffed' : kind;
+    add(key, t, role);
+  });
+  (st.dropped || []).forEach(i => { const t = trace.inTokens[i]; if (t) add('DROP', t, 'drop'); });
+  row.appendChild(frag);
+  row.hidden = !row.children.length;
+}
+
+function jumpStuffStep(step) {
+  const tr = currentStuffTrace();
+  if (!tr) return;
+  stopStuffPlay();
+  stuffStep = Math.max(0, Math.min(tr.steps.length - 1, step));
+  renderStuffStep();
+}
+
+function jumpStuffToken(idx, isInput) {
+  const tr = currentStuffTrace();
+  if (!tr) return;
+  const tok = (isInput ? tr.inTokens : tr.outTokens)[idx];
+  if (!tok) return;
+  const st = isInput ? tok.inStep : tok.step;
+  jumpStuffStep(Number.isFinite(st) ? st : tr.steps.length - 1);
+}
+
+function appendStuffBit(ch) {
+  const spec = stuffSpec();
+  if (!spec.isBit) return;
+  const cur = $('stuffInput').value.replace(/\s+/g, '');
+  if (cur && !/^[01]+$/.test(cur)) return;
+  if (cur.length >= spec.max) return;
+  stopStuffPlay();
+  $('stuffInput').value = cur + ch;
+  rebuildStuffing();
+  const tr = currentStuffTrace();
+  if (tr) { stuffStep = tr.steps.length - 1; renderStuffStep(); }
+}
+
+function flipStuffBit(idx) {
+  const base = stuffParsed ? stuffParsed.units.map(u => String.fromCharCode(u.v)).join('') : '';
+  if (idx < 0 || idx >= base.length) return;
+  stopStuffPlay();
+  $('stuffInput').value = base.slice(0, idx) + (base[idx] === '1' ? '0' : '1') + base.slice(idx + 1);
+  rebuildStuffing(true);
+}
+
+function randomStuffPayload() {
+  const spec = stuffSpec();
+  const rnd = n => Math.floor(Math.random() * n);
+  const pick = arr => arr[rnd(arr.length)];
+  if (spec.isBit) {
+    let bits = '';
+    const len = 14 + rnd(8);
+    for (let i = 0; i < len; i++) bits += Math.random() < 0.5 ? '0' : '1';
+    const runLen = 5 + rnd(3);
+    const bit = stuffMode === 'bit' ? '1' : (Math.random() < 0.5 ? '0' : '1');
+    const pos = rnd(Math.max(1, bits.length - runLen + 1));
+    bits = bits.slice(0, pos) + bit.repeat(runLen) + bits.slice(pos + runLen);
+    return bits.slice(0, 48);
+  }
+  const letters = 'rustferrisRUST019xyz'.split('');
+  const specials = {
+    char: ['\\x10', '\\x10', '\\x10', '\\x02', '\\x03'],
+    byte: ['\\x7e', '\\x7d', '\\n', '\\x01', '\\x1f', '\\x00'],
+    slip: ['\\xc0', '\\xc0', '\\xdb'],
+    cobs: ['\\x00', '\\x00', '\\x11', '\\x2a', '\\x7f']
+  }[stuffMode] || ['\\x00'];
+  let out = '';
+  const n = 5 + rnd(5);
+  for (let i = 0; i < n; i++) {
+    if (Math.random() < 0.42) out += pick(specials);
+    else out += pick(letters);
+  }
+  return out;
+}
+
 function scrollStuffNow(el) {
   if (!el || !el.parentElement) return;
   const tape = el.parentElement;
   if (tape.scrollHeight <= tape.clientHeight + 2) return;
   const top = el.offsetTop - tape.clientHeight / 2 + el.offsetHeight / 2;
   tape.scrollTop = Math.max(0, top);
+}
+
+function setStuffSpanState(el, key) {
+  if (el._sst === key) return;
+  el._sst = key;
+  const drop = key.length > 5;
+  const phase = drop ? key.slice(0, 5) : key;
+  el.classList.toggle('pending', phase === 'pendi');
+  el.classList.toggle('now', phase === 'now00');
+  el.classList.toggle('done', phase === 'done0');
+  el.classList.toggle('dropped', drop);
+}
+function setStuffWireState(seg, key) {
+  if (seg._wst === key) return;
+  seg._wst = key;
+  seg.classList.toggle('pending', key[0] === 'p');
+  seg.classList.toggle('now', key[0] === 'n');
+  seg.classList.toggle('done', key[0] === 'd');
+  seg.classList.toggle('dropped', key[1] === 'D');
 }
 
 function renderStuffStep() {
@@ -2784,26 +3232,87 @@ function renderStuffStep() {
     ? ' · +' + trace.stats.stuffed + ' ' + extraWord
     : ' · destuffed from ' + trace.stats.inCount + ' ' + u);
   $('stuffOutSummary').textContent = outSummary;
+  let inNow = null, outNow = null;
   stuffInSpans.forEach((el, idx) => {
     const tok = trace.inTokens[idx];
     const st = tok && tok.inStep !== undefined ? tok.inStep : Infinity;
-    el.classList.toggle('pending', st > stuffStep);
-    el.classList.toggle('now', st === stuffStep);
-    el.classList.toggle('done', st < stuffStep);
-    el.classList.toggle('dropped', !!(tok && tok.dropped) && st <= stuffStep);
+    const phase = st > stuffStep ? 'pendi' : st === stuffStep ? 'now00' : 'done0';
+    setStuffSpanState(el, phase + (tok && tok.dropped && st <= stuffStep ? 'D' : ''));
+    if (phase === 'now00') inNow = el;
   });
   stuffOutSpans.forEach((el, idx) => {
     const tok = trace.outTokens[idx];
     const st = tok && tok.step !== undefined ? tok.step : 0;
-    el.classList.toggle('pending', st > stuffStep);
-    el.classList.toggle('now', st === stuffStep);
-    el.classList.toggle('done', st < stuffStep);
+    const phase = st > stuffStep ? 'pendi' : st === stuffStep ? 'now00' : 'done0';
+    setStuffSpanState(el, phase);
+    if (phase === 'now00') outNow = el;
   });
   const noteEl = $('stuffStepNote');
   const step = trace.steps[stuffStep];
   noteEl.textContent = step ? step.note : '';
-  const inNow = stuffInSpans.find(el => el.classList.contains('now'));
-  const outNow = stuffOutSpans.find(el => el.classList.contains('now'));
+
+  // Timeline scrubber
+  const tl = $('stuffTimeline');
+  tl.max = String(Math.max(0, total - 1));
+  tl.value = String(stuffStep);
+  tl.style.setProperty('--p', total > 1 ? (stuffStep / (total - 1) * 100).toFixed(1) + '%' : '100%');
+
+  // Wire anatomy segments
+  const isEnc = stuffDir === 'encode';
+  if (isEnc) {
+    stuffWireSegs.forEach((seg, idx) => {
+      const tok = trace.outTokens[idx];
+      if (!tok) return;
+      const st = tok.step;
+      const finite = Number.isFinite(st);
+      const phase = !finite || st > stuffStep ? 'p' : st === stuffStep ? 'n' : 'd';
+      setStuffWireState(seg, phase + (tok.dropped && finite && st <= stuffStep ? 'D' : ''));
+    });
+  } else {
+    stuffWireSegs.forEach((seg, idx) => {
+      const tok = trace.inTokens[idx];
+      if (!tok) return;
+      const st = tok.inStep;
+      const finite = Number.isFinite(st);
+      const phase = !finite || st > stuffStep ? 'p' : st === stuffStep ? 'n' : 'd';
+      setStuffWireState(seg, phase + (tok.dropped && finite && st <= stuffStep ? 'D' : ''));
+    });
+  }
+
+  // Wire monitor (run meter for bit modes, special-byte detector for byte modes)
+  if (step) {
+    if (spec.isBit) {
+      const r = stuffBitRun(trace, stuffStep);
+      const run = Math.min(5, r.run);
+      const trigger = (step.emit || []).some(t => t.kind === 'stuffed') || (step.dropped || []).length > 0;
+      const cells = $('stuffMeterCells').children;
+      for (let i = 0; i < cells.length; i++) {
+        const on = i < run;
+        cells[i].classList.toggle('on', on);
+        cells[i].classList.toggle('full', on && run >= 5);
+        cells[i].textContent = on ? (stuffMode === 'bit' ? '1' : (r.bit || '1')) : '·';
+      }
+      const runLabel = stuffMode === 'bit' ? 'trailing ones' : 'identical run';
+      $('stuffMeterText').textContent = run + ' / 5 ' + runLabel + (trigger && run >= 5 ? ' · rule fired' : '');
+    } else {
+      const ui = STUFF_UI[stuffMode] || {};
+      const curToks = stuffStepTokens(trace, stuffStep);
+      const hits = [];
+      stuffChipEls.forEach((chipEl, idx) => {
+        const def = (ui.chips || [])[idx];
+        const hit = !!(def && curToks.some(t => def.test(t)));
+        chipEl.classList.toggle('hit', hit);
+        if (hit) hits.push(def.label);
+      });
+      $('stuffMeterText').textContent = hits.length ? hits.join(' · ') : 'no special byte this step';
+    }
+    const ev = deriveStuffEvent(step, spec);
+    const pill = $('stuffEventPill');
+    pill.textContent = ev.label;
+    pill.className = 'stuffEventPill ev-' + ev.code;
+    renderStuffEventRow(trace, step, spec);
+  }
+
   scrollStuffNow(inNow); scrollStuffNow(outNow);
   $('stuffStart').disabled = stuffStep === 0;
   $('stuffPrev').disabled = stuffStep === 0;
@@ -2837,6 +3346,11 @@ function updateStuffStats() {
     $('stuffStatOver').textContent = '−' + Math.abs(s.delta).toLocaleString() + ' (−' + Math.abs(s.pct).toFixed(1) + '%)';
     $('stuffStatItems').textContent = s.dropped.toLocaleString();
   }
+  const maxCount = Math.max(s.inCount, s.outCount, 1);
+  $('stuffRatioIn').style.width = Math.max(4, s.inCount / maxCount * 100).toFixed(1) + '%';
+  $('stuffRatioOut').style.width = Math.max(4, s.outCount / maxCount * 100).toFixed(1) + '%';
+  $('stuffRatioInVal').textContent = s.inCount.toLocaleString();
+  $('stuffRatioOutVal').textContent = s.outCount.toLocaleString();
 }
 
 function showStuffError(msg) {
@@ -2852,19 +3366,31 @@ function resetStuffRace() {
   $('stuffJsBar').style.width = '0%';
   $('stuffRaceVerdict').textContent = '';
   $('stuffRaceProof').textContent = 'Not run yet — click Race to compare on this scheme and payload.';
+  const card = $('stuffRaceCard');
+  if (card) card.classList.remove('racing', 'done');
+  ['stuffLaneRust', 'stuffLaneJs'].forEach(id => {
+    const lane = $(id);
+    if (lane) lane.classList.remove('winner');
+  });
 }
 
 function renderStuffing() {
   const trace = currentStuffTrace();
   const spec = stuffSpec();
+  const panel = $('lab-stuffing');
+  if (panel) panel.dataset.smode = stuffMode;
   $('stuffModeBlurb').textContent = spec.blurb + (stuffDir === 'decode' ? ' Decode view steps through destuffing the generated stuffed stream.' : '');
   $('stuffInputLabel').textContent = spec.isBit
     ? 'Payload bits (0/1; spaces ignored)' + (stuffDir === 'decode' ? ' — destuffing steps shown below' : '')
     : 'Payload (text or \\xNN escapes)' + (stuffDir === 'decode' ? ' — destuffing steps shown below' : '');
   $('stuffInput').placeholder = spec.hint;
+  renderStuffBitPad();
   if (!trace) return;
+  setupStuffMonitor();
   stuffInSpans = renderStuffTape($('stuffInTape'), trace.inTokens, true);
   stuffOutSpans = renderStuffTape($('stuffOutTape'), trace.outTokens, false);
+  renderStuffWire(trace);
+  renderStuffTimelineMarks(trace);
   updateStuffStats();
   renderStuffStep();
 }
@@ -2902,7 +3428,8 @@ async function updateStuffProof(parsed, encBytes, decBytes, mode) {
   }
 }
 
-function rebuildStuffing() {
+function rebuildStuffing(keepStep) {
+  const prevStep = stuffStep;
   stopStuffPlay();
   if (stuffInputTimer) { clearTimeout(stuffInputTimer); stuffInputTimer = null; }
   const mode = stuffMode;
@@ -2917,11 +3444,15 @@ function rebuildStuffing() {
     showStuffError(parsed.error);
     $('stuffInTape').innerHTML = '';
     $('stuffOutTape').innerHTML = '';
+    stuffInSpans = [];
+    stuffOutSpans = [];
     $('stuffStepNote').textContent = '';
     $('stuffStepLabel').textContent = 'Step 0 / 0';
     $('stuffInLabel').textContent = 'Payload';
     $('stuffOutLabel').textContent = 'Output';
     $('stuffOutSummary').textContent = '';
+    clearStuffPanels();
+    renderStuffBitPad();
     $('stuffProof').classList.remove('err');
     $('stuffProof').textContent = 'Fix the payload above to run the Rust WASM proof.';
     $('stuffStart').disabled = true; $('stuffPrev').disabled = true; $('stuffNext').disabled = true; $('stuffEnd').disabled = true; $('stuffPlay').disabled = true;
@@ -2941,12 +3472,21 @@ function rebuildStuffing() {
     stuffStep = 0;
     $('stuffPlay').disabled = false;
     renderStuffing();
+    if (keepStep === true) {
+      const tr = currentStuffTrace();
+      if (tr) {
+        stuffStep = Math.max(0, Math.min(prevStep, tr.steps.length - 1));
+        renderStuffStep();
+      }
+    }
     updateStuffProof(parsed, encBytes, decBytes, mode);
   } catch (err) {
     stuffEncodeTrace = null;
     stuffDecodeTrace = null;
     showStuffError(err.message);
     $('stuffStepNote').textContent = '';
+    clearStuffPanels();
+    renderStuffBitPad();
     $('stuffProof').classList.add('err');
     $('stuffProof').textContent = 'Simulation error: ' + err.message;
   }
@@ -2956,6 +3496,8 @@ function setStuffMode(mode) {
   if (!STUFF_MODES[mode]) return;
   stopStuffPlay();
   stuffMode = mode;
+  const panel = $('lab-stuffing');
+  if (panel) panel.dataset.smode = mode;
   document.querySelectorAll('.stuffMode').forEach(b => {
     const on = b.dataset.smode === mode;
     b.classList.toggle('active', on);
@@ -3000,6 +3542,9 @@ async function runStuffRace() {
   const parsed = stuffParsed;
   stuffRaceBusy = true;
   const btn = $('stuffRaceBtn');
+  const card = $('stuffRaceCard');
+  if (card) { card.classList.add('racing'); card.classList.remove('done'); }
+  ['stuffLaneRust', 'stuffLaneJs'].forEach(id => { const lane = $(id); if (lane) lane.classList.remove('winner'); });
   btn.disabled = true;
   btn.textContent = '🏎️ Racing…';
   $('stuffRaceVerdict').textContent = 'Warming up JIT…';
@@ -3060,20 +3605,28 @@ async function runStuffRace() {
     else if (rustMs < jsMs) verdict = '🏆 Rust WASM faster by ' + ratio.toFixed(1) + '×';
     else verdict = '🌐 JavaScript faster by ' + ratio.toFixed(1) + '×';
     $('stuffRaceVerdict').textContent = verdict;
+    if (card) { card.classList.remove('racing'); card.classList.add('done'); }
+    if (ratio >= 1.08) {
+      const winner = $(rustMs < jsMs ? 'stuffLaneRust' : 'stuffLaneJs');
+      if (winner) winner.classList.add('winner');
+    }
     $('stuffRaceProof').innerHTML = '✓ Same output checksum on both sides: <code>0x' + hex32(rH) + '</code> (FNV-1a over every encoded byte, ' + rounds + ' rounds × ' + target.toLocaleString() + ' ' + (spec.isBit ? 'bits' : 'bytes') + ') · both destuffed back to identical input.<br><span class="muted">Timing = median of 3 browser trials; results vary by device/JIT. Python is not executed in this page — copy the Python core below and run it locally to compare.</span>';
     awardXP(15, 'Stuffing race checksum verified', 'stuffing-race-first');
   } catch (err) {
+    if (card) card.classList.remove('racing');
     $('stuffRaceVerdict').textContent = '';
     $('stuffRaceProof').innerHTML = '<span class="err">Race error: ' + esc(err.message) + '</span>';
   } finally {
+    if (card) card.classList.remove('racing');
     stuffRaceBusy = false;
     btn.disabled = false;
     btn.textContent = '🏎️ Race Rust vs JS';
   }
 }
 
-function initStuffingLab() {
-  if (!$('lab-stuffing')) return;
+function ensureStuffingLab() {
+  if ($('lab-stuffing').dataset.booted) return;
+  $('lab-stuffing').dataset.booted = '1';
   $('stuffPy').textContent = STUFF_PY;
   document.querySelectorAll('.stuffMode').forEach(b => b.onclick = () => setStuffMode(b.dataset.smode));
   document.querySelectorAll('.stuffDir').forEach(b => b.onclick = () => setStuffDir(b.dataset.sdir));
@@ -3091,11 +3644,73 @@ function initStuffingLab() {
     scheduleStuffNext();
   };
   $('stuffReset').onclick = () => { stopStuffPlay(); stuffStep = 0; renderStuffStep(); };
-  $('stuffSpeed').oninput = () => { /* read on next tick */ };
+  const syncSpeedVal = () => { const out = $('stuffSpeedVal'); if (out) out.textContent = $('stuffSpeed').value; };
+  $('stuffSpeed').oninput = syncSpeedVal;
+  syncSpeedVal();
+  $('stuffTimeline').oninput = () => {
+    const v = parseInt($('stuffTimeline').value, 10);
+    if (Number.isFinite(v)) jumpStuffStep(v);
+  };
   $('stuffInput').oninput = () => {
     if (stuffInputTimer) clearTimeout(stuffInputTimer);
     stuffInputTimer = setTimeout(() => { stuffInputTimer = null; rebuildStuffing(); }, 140);
   };
+  $('stuffBitPadBits').addEventListener('click', e => {
+    const b = e.target.closest('.sbpBit');
+    if (!b) return;
+    flipStuffBit(parseInt(b.dataset.bitIdx, 10));
+  });
+  $('stuffBitAdd0').onclick = () => appendStuffBit('0');
+  $('stuffBitAdd1').onclick = () => appendStuffBit('1');
+  $('stuffBitDel').onclick = () => {
+    const base = stuffParsed ? stuffParsed.units.map(u => String.fromCharCode(u.v)).join('') : '';
+    if (!base.length) return;
+    stopStuffPlay();
+    $('stuffInput').value = base.slice(0, -1);
+    rebuildStuffing(true);
+  };
+  $('stuffRandom').onclick = () => {
+    stopStuffPlay();
+    $('stuffInput').value = randomStuffPayload();
+    rebuildStuffing();
+  };
+  const tapeKey = isInput => e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const tok = e.target.closest('.stok');
+    if (!tok) return;
+    e.preventDefault();
+    e.stopPropagation();
+    jumpStuffToken(parseInt(tok.dataset.idx, 10), isInput);
+  };
+  $('stuffInTape').addEventListener('click', e => {
+    const tok = e.target.closest('.stok');
+    if (tok) jumpStuffToken(parseInt(tok.dataset.idx, 10), true);
+  });
+  $('stuffOutTape').addEventListener('click', e => {
+    const tok = e.target.closest('.stok');
+    if (tok) jumpStuffToken(parseInt(tok.dataset.idx, 10), false);
+  });
+  $('stuffInTape').addEventListener('keydown', tapeKey(true));
+  $('stuffOutTape').addEventListener('keydown', tapeKey(false));
+  $('stuffWire').addEventListener('click', e => {
+    const seg = e.target.closest('.swseg');
+    if (!seg) return;
+    const st = parseInt(seg.dataset.step, 10);
+    if (Number.isFinite(st)) jumpStuffStep(st);
+  });
+  $('lab-stuffing').addEventListener('keydown', e => {
+    if ($('lab-stuffing').hidden) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const t = e.target;
+    if (t && t.closest && t.closest('textarea, input, select, button, a, .stok, [contenteditable="true"]')) return;
+    const tr = currentStuffTrace();
+    if (!tr) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); jumpStuffStep(stuffStep - 1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); jumpStuffStep(stuffStep + 1); }
+    else if (e.key === 'Home') { e.preventDefault(); jumpStuffStep(0); }
+    else if (e.key === 'End') { e.preventDefault(); jumpStuffStep(tr.steps.length - 1); }
+    else if (e.key === ' ') { e.preventDefault(); $('stuffPlay').click(); }
+  });
   $('stuffRaceBtn').onclick = runStuffRace;
   $('stuffPyCopy').onclick = () => copyText(STUFF_PY, 'stuffing.py (Python core)');
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopStuffPlay(); });
@@ -3104,6 +3719,19 @@ function initStuffingLab() {
   }));
   setStuffDir('encode');
   setStuffMode('bit');
+}
+
+/* Boot the Stuffing Lab only when its tab is first opened (keeps initial page load light). */
+function initStuffingLab() {
+  const panel = $('lab-stuffing');
+  if (!panel) return;
+  const boot = () => { if (!panel.hidden) ensureStuffingLab(); };
+  document.querySelectorAll('.labTab').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.labtab === 'stuffing') boot();
+    else stopStuffPlay();
+  }));
+  window.addEventListener('rustrush:view', boot);
+  boot();
 }
 initStuffingLab();
 
@@ -3188,8 +3816,23 @@ $('csvRun').onclick = async () => {
 };
 
 /* ---------- 3D Maze (Rust raycaster) ---------- */
-let mazeRunning = true, mazeStarted = false, mazeLast = 0, mazeKeys = 0, mazeDragDx = 0, mazeMap = null;
+let mazeRunning = true, mazeStarted = false, mazeLast = 0, mazeKeys = 0, mazeDragDx = 0, mazeMap = null, mazeRaf = 0;
 const mazeCv = $('mazeCv');
+function mazeShouldRun() {
+  if (!wasm || !mazeStarted || !mazeRunning || document.hidden) return false;
+  const panel = $('lab-maze');
+  return !!panel && !panel.hidden;
+}
+function syncMazeLoop() {
+  const should = mazeShouldRun();
+  if (should && !mazeRaf) {
+    mazeLast = performance.now();
+    mazeRaf = requestAnimationFrame(mazeLoop);
+  } else if (!should && mazeRaf) {
+    cancelAnimationFrame(mazeRaf);
+    mazeRaf = 0;
+  }
+}
 async function mazeNew() {
   try {
     await loadWasm();
@@ -3199,6 +3842,7 @@ async function mazeNew() {
     const st = readState();
     if (st && st.map) mazeMap = st.map.split('/');
     $('mazeStatus').textContent = 'Engine ready — WASD / arrows to walk, drag to look';
+    syncMazeLoop();
   } catch (e) { $('mazeStatus').textContent = '⚠️ ' + e.message; }
 }
 function drawMinimap(st) {
@@ -3223,22 +3867,19 @@ function drawMinimap(st) {
   x.lineTo(px + Math.cos(st.a) * 12, py + Math.sin(st.a) * 12); x.stroke();
 }
 function mazeLoop(ts) {
-  requestAnimationFrame(mazeLoop);
-  if (!wasm || !mazeStarted || document.hidden) { mazeLast = ts; return; }
-  const panel = $('lab-maze');
-  if (!panel || !panel.classList.contains('active')) { mazeLast = ts; return; }
+  mazeRaf = 0;
+  if (!mazeShouldRun()) { mazeLast = ts; return; }
   const dt = mazeLast ? Math.min(50, ts - mazeLast) : 16.7;
   mazeLast = ts;
-  if (mazeRunning) {
-    wasm.maze_step(dt, mazeKeys, mazeDragDx);
-    mazeDragDx = 0;
-    const st = readState();
-    const len = 480 * 320 * 4;
-    const bytes = new Uint8ClampedArray(wasm.memory.buffer, wasm.img_buf_ptr(), len);
-    mazeCv.getContext('2d').putImageData(new ImageData(bytes, 480, 320), 0, 0);
-    drawMinimap(st);
-    awardXP(10, 'Entered the 3D maze', 'maze-first');
-  }
+  wasm.maze_step(dt, mazeKeys, mazeDragDx);
+  mazeDragDx = 0;
+  const st = readState();
+  const len = 480 * 320 * 4;
+  const bytes = new Uint8ClampedArray(wasm.memory.buffer, wasm.img_buf_ptr(), len);
+  mazeCv.getContext('2d').putImageData(new ImageData(bytes, 480, 320), 0, 0);
+  drawMinimap(st);
+  awardXP(10, 'Entered the 3D maze', 'maze-first');
+  if (mazeShouldRun()) mazeRaf = requestAnimationFrame(mazeLoop);
 }
 const MAZE_KEY_BITS = {KeyW:1, ArrowUp:1, KeyS:2, ArrowDown:2, KeyA:4, ArrowLeft:4, KeyD:8, ArrowRight:8};
 addEventListener('keydown', e => {
@@ -3280,9 +3921,10 @@ if (mazeCv) {
   $('mazePause').onclick = () => {
     mazeRunning = !mazeRunning;
     $('mazePause').textContent = mazeRunning ? '⏸️ Pause' : '▶️ Resume';
+    syncMazeLoop();
   };
   mazeNew();
-  requestAnimationFrame(mazeLoop);
+  syncMazeLoop();
 }
 
 /* ---------- Mandelbrot explorer (Rust, on-demand render) ---------- */
@@ -3313,11 +3955,41 @@ $('mandelCv').addEventListener('click', async e => {
 });
 $('mandelReset').onclick = async () => { await loadWasm(); wasm.mandel_reset(); renderMandel(); };
 $('mandelIter').onchange = renderMandel;
-renderMandel();
+/* Render the hidden Fractal tab lazily when it is first opened (avoids ~80 ms of work on page load). */
+(function initMandelLazy() {
+  let booted = false;
+  const boot = () => {
+    if (booted) return;
+    const panel = $('lab-mandel');
+    if (!panel || panel.hidden) return;
+    booted = true;
+    renderMandel();
+  };
+  document.querySelectorAll('.labTab').forEach(b => {
+    if (b.dataset.labtab === 'mandel') b.addEventListener('click', boot);
+  });
+  window.addEventListener('rustrush:view', boot);
+  boot();
+})();
 
 /* ---------- N-body gravity sandbox (Rust/WASM) ---------- */
-let nbodyRunning = true, nbodyStarted = false, nbodyLast = 0, nbodyPrev = [];
+let nbodyRunning = true, nbodyStarted = false, nbodyLast = 0, nbodyPrev = [], nbodyRaf = 0;
 const nbodyCv = $('nbodyCv');
+function nbodyShouldRun() {
+  if (!wasm || !nbodyStarted || !nbodyRunning || document.hidden) return false;
+  const panel = $('lab-nbody');
+  return !!panel && !panel.hidden;
+}
+function syncNbodyLoop() {
+  const should = nbodyShouldRun();
+  if (should && !nbodyRaf) {
+    nbodyLast = performance.now();
+    nbodyRaf = requestAnimationFrame(nbodyLoop);
+  } else if (!should && nbodyRaf) {
+    cancelAnimationFrame(nbodyRaf);
+    nbodyRaf = 0;
+  }
+}
 async function nbodyNew() {
   try {
     await loadWasm();
@@ -3328,6 +4000,7 @@ async function nbodyNew() {
     nbodyPrev = [];
     const c = $('nbodyCount');
     if (c) c.textContent = '221';
+    syncNbodyLoop();
   } catch (_) {}
 }
 function drawNbody(bodies) {
@@ -3367,17 +4040,14 @@ function drawNbody(bodies) {
   if (c) c.textContent = String(bodies.length);
 }
 function nbodyLoop(ts) {
-  requestAnimationFrame(nbodyLoop);
-  if (!wasm || !nbodyStarted || document.hidden) { nbodyLast = ts; return; }
-  const panel = $('lab-nbody');
-  if (!panel || !panel.classList.contains('active')) { nbodyLast = ts; return; }
+  nbodyRaf = 0;
+  if (!nbodyShouldRun()) { nbodyLast = ts; return; }
   const dt = nbodyLast ? Math.min(50, ts - nbodyLast) : 16.7;
   nbodyLast = ts;
-  if (nbodyRunning) {
-    wasm.nbody_step(dt);
-    const st = readState();
-    if (st && st.bodies) drawNbody(st.bodies);
-  }
+  wasm.nbody_step(dt);
+  const st = readState();
+  if (st && st.bodies) drawNbody(st.bodies);
+  if (nbodyShouldRun()) nbodyRaf = requestAnimationFrame(nbodyLoop);
 }
 if (nbodyCv) {
   let dragStart = null;
@@ -3406,10 +4076,20 @@ if (nbodyCv) {
   $('nbodyPause').onclick = () => {
     nbodyRunning = !nbodyRunning;
     $('nbodyPause').textContent = nbodyRunning ? '⏸️ Pause' : '▶️ Resume';
+    syncNbodyLoop();
   };
   nbodyNew();
-  requestAnimationFrame(nbodyLoop);
+  syncNbodyLoop();
 }
+
+function syncFrameLoops() {
+  if (typeof syncSnakeLoop === 'function') syncSnakeLoop();
+  if (typeof syncSimLoop === 'function') syncSimLoop();
+  if (typeof syncMazeLoop === 'function') syncMazeLoop();
+  if (typeof syncNbodyLoop === 'function') syncNbodyLoop();
+}
+window.addEventListener('rustrush:view', syncFrameLoops);
+document.addEventListener('visibilitychange', syncFrameLoops);
 
 /* Entrances are handled by motion-layer.js (Motion One) so content stays visible if a CDN fails. */
 
@@ -3513,11 +4193,11 @@ function checkMilestones(score) {
 
 /* ---------- proximity interactions (fine pointers only) ---------- */
 if (window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced) {
-  document.querySelectorAll('button, .tourstep, nav.topnav a').forEach(el => {
+  document.querySelectorAll('button:not(:disabled), .tourstep, nav.topnav a').forEach(el => {
     el.addEventListener('pointermove', e => {
       const r = el.getBoundingClientRect();
       const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-      el.style.transform = `translate(${Math.max(-12, Math.min(12, dx * 0.12))}px, ${Math.max(-12, Math.min(12, dy * 0.18))}px)`;
+      el.style.transform = `translate(${Math.max(-4, Math.min(4, dx * 0.05))}px, ${Math.max(-5, Math.min(5, dy * 0.07))}px)`;
     }, { passive: true });
     el.addEventListener('pointerleave', () => { el.style.transform = ''; });
   });
@@ -3528,19 +4208,74 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced)
       card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
     }, { passive: true });
   });
+}
+
+/* ---------- minimal adaptive cursor halo (fine pointers, motion-safe) ----------
+   A soft 16px halo that follows the pointer with a light, natural spring:
+   - grows gently (to 28px) over clickable things
+   - fades out over text fields so the native caret stays clear
+   - gives a small tactile press on click
+   - stops its rAF loop when settled, hides on touch / reduced motion */
+if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   const ring = $('cursorRing');
   if (ring) {
-    let tx = -100, ty = -100, x = -100, y = -100, s = 1, ts = 1;
-    addEventListener('pointermove', e => {
+    const INTERACTIVE = 'button, a, [role="button"], summary, label, select, [role="tab"], [role="switch"], input[type="range"], input[type="checkbox"], input[type="radio"], .card, .tourstep, .stok, .chip, canvas, .swatch';
+    const TEXT_INPUT = 'textarea, [contenteditable="true"], input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"])';
+    const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let tx = -100, ty = -100, x = -100, y = -100;
+    let scale = 1, vScale = 0, baseScale = 1, raf = 0, lastT = 0, pressed = false, visible = false;
+    const goalScale = () => baseScale * (pressed ? 0.8 : 1);
+    const draw = () => {
+      ring.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${Math.max(0.2, scale).toFixed(3)})`;
+    };
+    const tick = now => {
+      raf = 0;
+      if (mqReduce.matches) { ring.classList.remove('on'); return; }
+      const dt = Math.min(0.032, Math.max(0.001, (now - lastT) / 1000 || 0.016));
+      lastT = now;
+      const follow = 1 - Math.exp(-dt * 22);
+      x += (tx - x) * follow;
+      y += (ty - y) * follow;
+      const goal = goalScale();
+      const accel = (goal - scale) * 320 - vScale * 27;
+      vScale += accel * dt;
+      scale += vScale * dt;
+      draw();
+      const settled = Math.abs(tx - x) < 0.06 && Math.abs(ty - y) < 0.06 &&
+        Math.abs(goal - scale) < 0.002 && Math.abs(vScale) < 0.02;
+      if (!settled) raf = requestAnimationFrame(tick);
+      else { x = tx; y = ty; scale = goal; vScale = 0; draw(); }
+    };
+    const kick = () => { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); } };
+    const sync = (e, show) => {
+      if (e.pointerType === 'touch' || mqReduce.matches) return;
       tx = e.clientX; ty = e.clientY;
-      ring.classList.add('on');
-      ts = e.target.closest('button, a, input, textarea, select, canvas, .card') ? 1.65 : 1;
+      if (show && !visible) { visible = true; x = tx; y = ty; ring.classList.add('on'); }
+      const el = e.target && e.target.closest ? e.target : null;
+      const inText = !!(el && el.closest(TEXT_INPUT));
+      const clickable = !inText && !!(el && el.closest(INTERACTIVE)) && !el.closest(':disabled');
+      ring.classList.toggle('is-text', inText);
+      ring.classList.toggle('is-interactive', clickable);
+      baseScale = inText ? 0.65 : clickable ? 1.75 : 1;
+      kick();
+    };
+    addEventListener('pointermove', e => sync(e, true), { passive: true });
+    addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch' || mqReduce.matches) return;
+      pressed = true; ring.classList.add('is-pressed'); sync(e, true);
     }, { passive: true });
-    (function cursorLoop() {
-      x += (tx - x) * 0.18; y += (ty - y) * 0.18; s += (ts - s) * 0.18;
-      ring.style.transform = `translate(${x}px, ${y}px) translate(-50%,-50%) scale(${s})`;
-      requestAnimationFrame(cursorLoop);
-    })();
+    const release = e => {
+      if (!pressed) return;
+      pressed = false; ring.classList.remove('is-pressed');
+      if (e && e.pointerType !== 'touch') sync(e, true); else kick();
+    };
+    addEventListener('pointerup', release, { passive: true });
+    addEventListener('pointercancel', () => { pressed = false; ring.classList.remove('is-pressed'); kick(); }, { passive: true });
+    const hideRing = () => { visible = false; ring.classList.remove('on'); };
+    document.documentElement.addEventListener('pointerleave', hideRing);
+    addEventListener('blur', hideRing);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { hideRing(); if (raf) { cancelAnimationFrame(raf); raf = 0; } } });
+    if (mqReduce.addEventListener) mqReduce.addEventListener('change', () => { if (mqReduce.matches) hideRing(); });
   }
 }
 

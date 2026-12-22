@@ -166,6 +166,8 @@ CPU/GPU only when needed and to stop when idle:
 | Adaptive quality | If measured FPS stays below 20, pixel ratio drops to 1 (desktop) before shedding frames. |
 | Idle stop | Loops run only when the stage is **visible** (`IntersectionObserver`), the **view is active** (`rustrush:view`), the document is **not hidden**, not paused by the user, not reduced-motion, and the WebGL context is alive. |
 | Lazy scene boot | Ownership module defers Three.js import until Learn opens; reactor defers when the initial view isn't Home. |
+| Lazy lab boot | Stuffing Lab and Fractal (Mandelbrot) only initialize when their tab first opens; Studio renders only once its view is active; hidden lab loops (Snake, Maze, N-body, Floyd–Steinberg/ASCII) start/stop on view, tab, visibility and intersection changes. Cursor halo stops its rAF loop when settled. |
+| Initial load | Non-blocking Google Fonts (`preload` → stylesheet swap), deferred third-party CDN scripts, lazy Hidden-tab rendering (avoids ~80 ms Mandelbrot render at boot). |
 | Geometry/particles | Static molded geometry, shared materials (limit `MeshPhysicalMaterial` to shell/claws/eyes/platform), mote count scales with CPU cores (48–100), reduced light count, no dynamic shadow maps (baked radial contact shadow), no `backdrop-filter` over animating canvases (`contain: layout paint` on stages). |
 | Legacy loops | Lab/animation loops gate on `panel.active` so hidden panels cost ~0 CPU. |
 
@@ -229,7 +231,7 @@ Headless Chromium CDP runs against `python3 -m http.server 8099 --directory docs
 - Home: animated KPI dashboard in hero (4 tiles, count-ups, pausable ticker, off-screen/tab-hidden pause), 10 capability cards, category filter (systems → 2 cards), confetti. `#view-home` ships `.view.active` so Home renders with JS disabled; other views need JS.
 - Responsive: no horizontal overflow at 320 / 375 / 768 / 1280 on Home and
   Learn; footer full-bleed width matches viewport (1280 at 1280).
-- **Stuffing Lab** (new tab): 6 schemes (HDLC bit, CAN bit, DLE character, PPP byte, SLIP, COBS) with encode/decode step simulation, play/pause/speed/step controls, presets, token tapes, per-step notes, live Rust-WASM = JS proof + FNV checksum, Rust-vs-JS 64 KB race, embedded copyable/downloadable Python core (`docs/stuffing.py`); ABI + Python parity covered by `wasm-snake/tests-node/test-stuffing.mjs`.
+- **Stuffing Lab** (redesigned): 6 protocol cards (HDLC bit, CAN bit, DLE character, PPP byte, SLIP, COBS) with wire-rule mini diagrams and mode-specific accent colours; encode/decode segmented control; bit-pad editor for bit modes; presets + guaranteed-trigger random payload; wire monitor (5-cell run meter for bit modes, special-byte detector chips for byte modes); clickable wire-anatomy strip; token tapes with click/keyboard jump; event pills and per-step notes; timeline scrubber with event markers; keyboard shortcuts (←/→/Home/End/Space); ratio bars; upgraded Rust-vs-JS 64 KB race lanes (racing/winner states, crown); embedded copyable/downloadable Python core (`docs/stuffing.py`, not executed in-browser); live Rust-WASM = JS proof + FNV checksum. Per-step DOM updates only touch changed tokens/segments. ABI + Python parity covered by `wasm-snake/tests-node/test-stuffing.mjs`.
 - Theme: fresh load light → toggle night → toggle light, persisted.
 - Logo crab asset loads; `rust-snake.wasm` and `og.png` present.
 - Idle: reactor stopped off Home; ownership deferred at boot and stopped off
@@ -315,6 +317,7 @@ fast, safe systems actually work.
   monochrome rust ramp across motion; vector Ferris crab logo + favicons + new
   OG card; footer restructure/full-bleed fix; a11y pass; honest simulated
   labels.
+- **Stuffing Lab UI + cursor + speed pass:** redesigned Stuffing Lab workbench (protocol cards, bit pad, wire monitor, interactive wire anatomy, timeline with marks, event pills, clickable tokens, keyboard shortcuts, ratio bars, race winner states, Python editor frame); redesigned cursor from a 32 px lagging ring (≈53 px expanded) into a 16 px adaptive halo (≈28 px over interactive elements, hidden over text fields, tactile press, spring that stops its rAF loop when settled, off on touch/reduced motion), with gentler button proximity pull; performance pass: non-blocking fonts, deferred CDN scripts, lazy Stuffing/Mandelbrot/Studio boot, all canvas/ASCII/lab loops gated to visible+active views, and incremental per-step DOM updates for the Stuffing Lab.
 - **Earlier:** red-orange theme batch, WebGL fallback guard + inline favicon,
   OG/Twitter cards, founder/sponsor + FUNDING, night button visibility, upload
   media lab, keyboard view shortcuts, monochrome ASCII studio renderer, mobile

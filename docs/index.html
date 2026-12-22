@@ -30,7 +30,8 @@
 <!-- CSS is split into assets/css/site.css (base) + assets/css/redesign.css (2.0 theme) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="stylesheet" href="assets/css/redesign.css">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js">
@@ -568,32 +569,100 @@
       <div id="textOut"><p class="muted">Press “Analyze with Rust”…</p></div>
     </div>
 
-    <div class="card labpanel" id="lab-stuffing" role="tabpanel" aria-labelledby="labtab-stuffing" hidden aria-hidden="true">
-      <h3>🧵 Stuffing Lab — simulate bit, character &amp; byte stuffing step by step</h3>
-      <p>Pick a framing scheme, edit the payload, then step or play through every inserted bit or escape byte. Six real protocols — HDLC bit stuffing, CAN bit stuffing, DLE character stuffing, PPP byte stuffing, SLIP and COBS. Rust (WebAssembly) and JavaScript run the same algorithms live and must produce identical bytes; the Python core code is embedded below to run locally.</p>
-      <div class="stuffModeRow" role="group" aria-label="Stuffing scheme">
-        <button type="button" class="secondary stuffMode active" data-smode="bit" aria-pressed="true">Bits · HDLC</button>
-        <button type="button" class="secondary stuffMode" data-smode="can" aria-pressed="false">Bits · CAN</button>
-        <button type="button" class="secondary stuffMode" data-smode="char" aria-pressed="false">Character · DLE</button>
-        <button type="button" class="secondary stuffMode" data-smode="byte" aria-pressed="false">Byte · PPP</button>
-        <button type="button" class="secondary stuffMode" data-smode="slip" aria-pressed="false">Byte · SLIP</button>
-        <button type="button" class="secondary stuffMode" data-smode="cobs" aria-pressed="false">COBS</button>
+    <div class="card labpanel" id="lab-stuffing" role="tabpanel" aria-labelledby="labtab-stuffing" hidden aria-hidden="true" data-smode="bit">
+      <div class="stuffHero">
+        <div class="stuffHeroCopy">
+          <p class="stuffEyebrow">Interactive framing lab · 6 protocols</p>
+          <h3>🧵 Stuffing Lab — simulate bit, character &amp; byte stuffing step by step</h3>
+          <p>Pick a framing scheme, edit the payload, then step, scrub or play through every inserted bit or escape byte. Six real protocols — HDLC bit stuffing, CAN bit stuffing, DLE character stuffing, PPP byte stuffing, SLIP and COBS. Rust (WebAssembly) and JavaScript run the same algorithms live and must produce identical bytes; the Python core code is embedded below to run locally.</p>
+        </div>
+        <div class="stuffHeroBadges" aria-hidden="true">
+          <span class="stuffHeroBadge">⚡ Step-through</span>
+          <span class="stuffHeroBadge">🦀 Rust WASM live</span>
+          <span class="stuffHeroBadge">🌐 JS parity proof</span>
+          <span class="stuffHeroBadge">🐍 Python core</span>
+        </div>
       </div>
-      <div class="stuffDirRow" role="group" aria-label="Stuffing direction">
-        <button type="button" class="secondary stuffDir active" data-sdir="encode" aria-pressed="true">Encode → stuff</button>
-        <button type="button" class="secondary stuffDir" data-sdir="decode" aria-pressed="false">Decode → destuff</button>
+      <div class="stuffModeGrid" role="group" aria-label="Stuffing scheme">
+        <button type="button" class="secondary stuffMode active" data-smode="bit" aria-pressed="true">
+          <span class="smTop"><span class="smIcon" aria-hidden="true">🧬</span><span class="smTag">HDLC</span></span>
+          <span class="smName">Bit stuffing</span>
+          <span class="smRule"><span class="smMini">11111<i>0</i></span><span class="smRuleText">five 1s → insert 0</span></span>
+        </button>
+        <button type="button" class="secondary stuffMode" data-smode="can" aria-pressed="false">
+          <span class="smTop"><span class="smIcon" aria-hidden="true">🚗</span><span class="smTag">CAN</span></span>
+          <span class="smName">CAN bit stuffing</span>
+          <span class="smRule"><span class="smMini">00000<i>1</i></span><span class="smRuleText">five equal → opposite</span></span>
+        </button>
+        <button type="button" class="secondary stuffMode" data-smode="char" aria-pressed="false">
+          <span class="smTop"><span class="smIcon" aria-hidden="true">🔤</span><span class="smTag">DLE</span></span>
+          <span class="smName">Character stuffing</span>
+          <span class="smRule"><span class="smMini">DLE<i>DLE</i></span><span class="smRuleText">double DLE · STX…ETX</span></span>
+        </button>
+        <button type="button" class="secondary stuffMode" data-smode="byte" aria-pressed="false">
+          <span class="smTop"><span class="smIcon" aria-hidden="true">📦</span><span class="smTag">PPP</span></span>
+          <span class="smName">Byte stuffing</span>
+          <span class="smRule"><span class="smMini">7E<i>7D 5E</i></span><span class="smRuleText">FLAG · ESC · CTRL</span></span>
+        </button>
+        <button type="button" class="secondary stuffMode" data-smode="slip" aria-pressed="false">
+          <span class="smTop"><span class="smIcon" aria-hidden="true">🐧</span><span class="smTag">SLIP</span></span>
+          <span class="smName">SLIP stuffing</span>
+          <span class="smRule"><span class="smMini">C0<i>DB DC</i></span><span class="smRuleText">END · ESC</span></span>
+        </button>
+        <button type="button" class="secondary stuffMode" data-smode="cobs" aria-pressed="false">
+          <span class="smTop"><span class="smIcon" aria-hidden="true">🧭</span><span class="smTag">COBS</span></span>
+          <span class="smName">COBS framing</span>
+          <span class="smRule"><span class="smMini">03<i>11 22</i></span><span class="smRuleText">code then literals</span></span>
+        </button>
       </div>
-      <p class="muted stuffModeBlurb" id="stuffModeBlurb"></p>
+      <div class="stuffFlowRow">
+        <div class="stuffDirSeg" role="group" aria-label="Stuffing direction">
+          <button type="button" class="secondary stuffDir active" data-sdir="encode" aria-pressed="true">Encode → stuff</button>
+          <button type="button" class="secondary stuffDir" data-sdir="decode" aria-pressed="false">Decode → destuff</button>
+        </div>
+        <p class="muted stuffModeBlurb" id="stuffModeBlurb"></p>
+      </div>
       <div class="stuffEditor">
         <label for="stuffInput" id="stuffInputLabel">Payload</label>
         <textarea id="stuffInput" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Payload bits — only 0 and 1 (spaces ignored, max 1024 bits)."></textarea>
+        <div class="stuffBitPad" id="stuffBitPad" hidden>
+          <div class="sbpHead">
+            <span class="sbpTitle">Bit pad <small>tap a bit to flip 0 ↔ 1</small></span>
+            <span class="sbpActions">
+              <button type="button" class="secondary" id="stuffBitAdd0" title="Append a 0 bit">+ 0</button>
+              <button type="button" class="secondary" id="stuffBitAdd1" title="Append a 1 bit">+ 1</button>
+              <button type="button" class="secondary" id="stuffBitDel" title="Remove the last bit">− Del</button>
+            </span>
+          </div>
+          <div class="sbpBits" id="stuffBitPadBits"></div>
+          <p class="sbpMore muted" id="stuffBitPadMore" hidden></p>
+        </div>
         <div class="row stuffPresetsRow">
           <span class="muted">Presets:</span>
           <div class="stuffPresets" id="stuffPresets"></div>
+          <button type="button" class="secondary stuffRandom" id="stuffRandom">🎲 Random</button>
         </div>
       </div>
       <p class="err" id="stuffErr" role="alert" style="display:none"></p>
-      <div class="stuffStage">
+      <div class="stuffMonitor" id="stuffMonitor">
+        <div class="stuffMonHead">
+          <span class="stuffMonTitle"><span class="smDot" aria-hidden="true"></span> Wire monitor</span>
+          <span class="stuffEventPill" id="stuffEventPill" aria-live="polite">READY</span>
+        </div>
+        <div class="stuffMonBody">
+          <div class="stuffMeter" id="stuffMeter">
+            <div class="stuffMeterTop"><span id="stuffMeterLabel">Wire run</span><span class="stuffMeterText" id="stuffMeterText">—</span></div>
+            <div class="stuffMeterCells" id="stuffMeterCells" aria-hidden="true"></div>
+            <div class="stuffChips" id="stuffMeterChips" aria-hidden="true"></div>
+          </div>
+          <div class="stuffWireWrap">
+            <div class="stuffWireHead"><span id="stuffWireLabel">Wire anatomy</span><span class="muted" id="stuffWireInfo"></span></div>
+            <div class="stuffWire" id="stuffWire" aria-label="Wire anatomy — click a segment to jump to its step"></div>
+            <div class="stuffWireLegend" id="stuffWireLegend" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+      <div class="stuffStage" id="stuffStage" tabindex="0" aria-label="Token tapes. Click any token to jump to its step. Use left and right arrow keys to step.">
         <div class="stuffTapeCol">
           <div class="stuffTapeHead"><span id="stuffInLabel">Payload</span></div>
           <div class="stuffTape" id="stuffInTape"></div>
@@ -603,7 +672,12 @@
           <div class="stuffTape" id="stuffOutTape" aria-live="polite"></div>
         </div>
       </div>
+      <div class="stuffEventRow" id="stuffEventRow" aria-label="Current step events"></div>
       <p class="stuffNote" id="stuffStepNote" aria-live="polite"></p>
+      <div class="stuffTimelineWrap">
+        <input type="range" id="stuffTimeline" min="0" max="0" value="0" step="1" aria-label="Simulation step scrubber">
+        <div class="stuffTimelineMarks" id="stuffTimelineMarks" aria-hidden="true"></div>
+      </div>
       <div class="stuffControls">
         <button type="button" class="secondary" id="stuffStart" aria-label="Jump to first step">⏮️ Start</button>
         <button type="button" class="secondary" id="stuffPrev" aria-label="Previous step">◀️ Prev</button>
@@ -614,34 +688,60 @@
         <span class="muted stuffStepLabel" id="stuffStepLabel">Step 1 / 1</span>
         <label class="stuffSpeedWrap" for="stuffSpeed"><span id="stuffSpeedWrapLabel">Speed</span>
           <input type="range" id="stuffSpeed" min="1" max="10" value="5" step="1">
+          <output id="stuffSpeedVal" for="stuffSpeed">5</output>
         </label>
       </div>
+      <p class="stuffKeysHint muted"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Home</kbd> <kbd>End</kbd> jump · <kbd>Space</kbd> play / pause · click any token, wire segment or drag the timeline</p>
       <div class="stats stuffStats">
         <div class="stat"><div class="v" id="stuffStatIn">—</div><div class="k" id="stuffStatInLabel">Input</div></div>
         <div class="stat"><div class="v" id="stuffStatOut">—</div><div class="k" id="stuffStatOutLabel">Output</div></div>
         <div class="stat"><div class="v" id="stuffStatOver">—</div><div class="k" id="stuffStatOverLabel">Overhead</div></div>
         <div class="stat"><div class="v" id="stuffStatItems">—</div><div class="k" id="stuffStatItemsLabel">Stuffed</div></div>
       </div>
+      <div class="stuffRatio" aria-hidden="true">
+        <div class="stuffRatioRow"><span class="stuffRatioLab" id="stuffRatioInLab">In</span><div class="stuffRatioTrack"><div class="stuffRatioFill in" id="stuffRatioIn"></div></div><b id="stuffRatioInVal">—</b></div>
+        <div class="stuffRatioRow"><span class="stuffRatioLab" id="stuffRatioOutLab">Out</span><div class="stuffRatioTrack"><div class="stuffRatioFill out" id="stuffRatioOut"></div></div><b id="stuffRatioOutVal">—</b></div>
+      </div>
       <p class="proof" id="stuffProof">Checking Rust WASM against JavaScript…</p>
-      <div class="card stuffRaceCard">
-        <h4>🏎️ Rust WASM vs JavaScript — same algorithm, same checksum</h4>
-        <p class="muted">Repeats your visible payload to 64 KB and runs 24 encode → FNV-1a checksum → destuff → verify rounds per trial, median of 3 trials. Both sides must match the same checksum.</p>
-        <div class="row">
+      <div class="card stuffRaceCard" id="stuffRaceCard">
+        <div class="stuffCardHead">
+          <div>
+            <h4>🏎️ Rust WASM vs JavaScript — same algorithm, same checksum</h4>
+            <p class="muted">Repeats your visible payload to 64 KB and runs 24 encode → FNV-1a checksum → destuff → verify rounds per trial, median of 3 trials. Both sides must match the same checksum.</p>
+          </div>
+          <span class="stuffRaceBadge">64 KB × 24 rounds</span>
+        </div>
+        <div class="row stuffRaceActions">
           <button type="button" id="stuffRaceBtn">🏎️ Race Rust vs JS</button>
           <span id="stuffRaceVerdict" class="stuffVerdict" aria-live="polite"></span>
         </div>
-        <div class="barwrap"><div class="barlabel"><span>🦀 Rust → WebAssembly</span><b id="stuffRustTime">—</b></div><div class="bartrack"><div class="barfill rust" id="stuffRustBar" style="width:0%"></div></div></div>
-        <div class="barwrap"><div class="barlabel"><span>🌐 JavaScript</span><b id="stuffJsTime">—</b></div><div class="bartrack"><div class="barfill js" id="stuffJsBar" style="width:0%"></div></div></div>
+        <div class="stuffLanes">
+          <div class="barwrap stuffLane" id="stuffLaneRust">
+            <div class="barlabel"><span class="laneName"><span class="laneIcon" aria-hidden="true">🦀</span> Rust → WebAssembly</span><b id="stuffRustTime">—</b></div>
+            <div class="bartrack"><div class="barfill rust" id="stuffRustBar" style="width:0%"></div></div>
+          </div>
+          <div class="stuffVs" aria-hidden="true">VS</div>
+          <div class="barwrap stuffLane" id="stuffLaneJs">
+            <div class="barlabel"><span class="laneName"><span class="laneIcon" aria-hidden="true">🌐</span> JavaScript</span><b id="stuffJsTime">—</b></div>
+            <div class="bartrack"><div class="barfill js" id="stuffJsBar" style="width:0%"></div></div>
+          </div>
+        </div>
         <p class="muted" id="stuffRaceProof">Not run yet — click Race to compare on this scheme and payload.</p>
       </div>
       <div class="card stuffPyCard">
-        <h4>🐍 Python core — run it locally</h4>
+        <div class="stuffCardHead">
+          <h4>🐍 Python core — run it locally</h4>
+          <span class="stuffPyBadge">Reference · not executed here</span>
+        </div>
         <div class="row stuffPyActions">
           <button type="button" class="secondary" id="stuffPyCopy">⧉ Copy Python code</button>
           <a class="stuffDownload" href="stuffing.py" download>⬇️ Download stuffing.py</a>
           <span class="muted" id="stuffPyStatus">Same encode/decode algorithms as Rust/WASM and JS. Python is not executed in this browser page — run <code>python3 stuffing.py --test</code> or <code>--bench</code> locally.</span>
         </div>
-        <pre class="code stuffPyCode" id="stuffPy" tabindex="0" aria-label="Python reference implementation of all six stuffing schemes"></pre>
+        <div class="stuffPyFrame">
+          <div class="stuffPyBar" aria-hidden="true"><span class="pyDots"><i></i><i></i><i></i></span><span>stuffing.py</span><span class="stuffPyMeta">6 schemes · encode + decode</span></div>
+          <pre class="code stuffPyCode" id="stuffPy" tabindex="0" aria-label="Python reference implementation of all six stuffing schemes"></pre>
+        </div>
       </div>
     </div>
 
@@ -1068,9 +1168,9 @@ cargo test                                               # 42 tests + 5 WASM-cra
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cursorRing" aria-hidden="true"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/motion@15.0.3/dist/motion.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/motion@15.0.3/dist/motion.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>
 <script src="assets/js/app.js" defer></script>
 <script src="assets/js/motion-layer.js" defer></script>
 <script src="assets/js/learn.js" defer></script>
