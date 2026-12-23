@@ -1,21 +1,35 @@
 /* RustRush 2.0 — ACE Engineering College, Ghatkesar · Stylized 3D Campus + Student Complete Guide
    ----------------------------------------------------------------------------------------------
-   Rebuilt from frame-by-frame study of public ACE Ghatkesar campus-tour videos (see the
-   Student Complete Guide sources panel). This is a STYLIZED illustration, not an official
-   campus map and not a surveyed scale model.
+   Scene features taken directly from the official campus tour (OakXwCxhMkQ) and public
+   walk videos (see the Student Complete Guide sources panel). This is a STYLIZED
+   illustration, not an official campus map and not a surveyed scale model.
 
    In the scene (approx. layout, gate at the south end, north = academic core):
-   - Ochre gate wall with blue ACE crest, cream canopy bridge, red-brick pillars, slatted red
-     gates, security cabin, yellow bus bay with buses and a blue service truck
-   - Straight palm-lined avenue with dashed centre line, blue banners and direction boards
-   - "I ❤ ACE" lawn, central garden, canteen with blue awnings + food stalls, sports zone
-     (painted basketball court with chain-link fence, green cricket nets, open gym)
-   - Academic Block 1 "Mallikarjuna" (red brick + blue glass, cream bands, external stairs)
-   - Academic Block 2 (yellow/cream U-block, maroon columns, white railings, green courtyard)
-   - Academic Block 3 (cream labs block with blue window bands)
-   - Central Library (red brick + white bands + blue glass, exterior steps)
-   - Auditorium (mustard stone with dark-green slit windows, sweeping white curved roof)
-   - Boys Hostel + Mess and Girls Hostel (yellow/beige, balconies, roof tanks)
+   - Main gate as filmed: taller terracotta left wall with Telugu lettering + window, warm
+     peach right wall with bronze/silver ACE crest, "ACE Engineering College / UGC
+     AUTONOMOUS", flat white slab canopy with floodlights, brick pillars, white slatted
+     gates, TEDx ACE hoarding, planters of spiky shrubs
+   - Straight palm-lined avenue with dashed centre line, white zig-zag kerbs, lamps, and a
+     white two-panel campus directory board (SATHYAM BLOCK & staff quarters / Ramaiah
+     Auditorium / Subham Girls Hostel / Subhash Boys Hostel)
+   - "I ❤ ACE" chrome-letter lawn with red heart on a dark rail, dense royal-palm grove
+   - Sports zone: blue basketball court with coral-red keys, yellow/black hoop pads, green
+     chain-link fence; three green-framed cricket nets; sand volleyball court with white
+     net; green/yellow open-gym bars; red-earth ground
+   - Canteen & Food Court with blue awnings, snack counter, kiosks and outdoor seating
+   - Academic Block 1 "Mallikarjuna": white 4-storey block, peach parapet and central
+     peach stair tower with MALLIKARJUNA and tall teal glass, grey stone panels, portico
+     signed "ACADEMIC BLOCK", external stairs, rooftop AC units
+   - Sathyam Block (Central Library): white and grey stone facade, two terracotta/red-oxide
+     panels lettered CENTRAL LIBRARY, INCUBATION CENTRE and EXAMINATION CELL, a central
+     SATHYAM tower with tall teal glass, exterior steps, rooftop AC and solar array
+   - Academic Block 2 (cream courtyard U-block, maroon columns, white railings)
+   - Academic Block 3 Labs + Microsoft Innovation Center (MIC) plaque
+   - Ramaiah Auditorium (cream/mustard facade, white fins, sweeping white curved roof,
+     crest medallions, wide steps)
+   - Subhash Boys Hostel + Mess and Subham Girls Hostel (white/cream 4-storey blocks with
+     open balconies, railings, roof water tanks and solar)
+   - Bus bay with bright-yellow college buses (white roofs, black window frames) + van
    - Perimeter wall, hedges, instanced rain trees, royal palms, flowers, lamps, clouds, stars
 
    Camera & guide
@@ -73,96 +87,96 @@
      ===================================================================== */
   const STOPS = [
     {
-      id: 'gate', name: 'Main Gate', short: 'Entrance · ochre wall & canopy',
-      what: 'The ochre entrance wall with the blue ACE crest and lettering, a cream canopy bridge, red-brick pillars with white bands, slatted red gate leaves and a small security cabin.',
+      id: 'gate', name: 'Main Gate', short: 'Entrance · terracotta & peach walls',
+      what: 'The tour’s opening shot: an asymmetric terracotta left wall with Telugu lettering and a security window, a taller warm-peach right wall carrying the bronze crest and “ACE Engineering College · UGC AUTONOMOUS”, a flat white slab canopy with floodlights, red-brick pillars, white slatted gate leaves and a small security cabin.',
       students: 'First checkpoint for ID checks, visitor entries and day-scholar buses. It is the natural meeting point if your group splits up.',
-      tip: 'Keep your ID card handy and note the gate timings. Buses board from the bus bay just inside, to the left.',
+      tip: 'Keep your ID card handy and note the gate timings. The bus bay is just inside on the left; the I ❤ ACE lawn is on the right.',
       nearby: ['iloveace', 'busbay', 'canteen'],
       pos: [0, 8.8, 100], tgt: [0, 6.8, 64], fov: 42, label: [0, 12.4, 64]
     },
     {
-      id: 'iloveace', name: 'I ❤ ACE Lawn', short: 'Photo lawn · inside the gate',
-      what: 'A landscaped lawn just inside the gate with the big “I ❤ ACE” letters, low hedges, flower beds and palms.',
+      id: 'iloveace', name: 'I ❤ ACE Lawn', short: 'Photo lawn · chrome letters & palms',
+      what: 'Just inside the gate, a lawn with mirror-finish chrome “I ❤ ACE” letters and a red heart on a low dark rail, a dense royal-palm grove behind and white kerbs along the avenue.',
       students: 'The favourite first-day, farewell and convocation photo spot — and an easy landmark to orient yourself when you walk in.',
       tip: 'The letters photograph best from the avenue side in the evening light.',
       nearby: ['gate', 'sports', 'canteen'],
       pos: [14, 6.2, 60.5], tgt: [25, 2.1, 51], fov: 48, label: [25, 5.6, 51]
     },
     {
-      id: 'sports', name: 'Sports & Games Zone', short: 'Basketball · cricket nets · gym',
-      what: 'A painted red-and-blue basketball court behind a green chain-link fence, green-framed cricket nets on red earth, open-gym bars and a large ground.',
-      students: 'Evening practice, inter-branch matches and informal games between periods.',
+      id: 'sports', name: 'Sports & Games Zone', short: 'Basketball · volleyball · badminton · cricket · gym',
+      what: 'The sports zone from the tour: a blue basketball court with coral-red keys, a yellow centre circle and yellow-black hoop pads behind a green chain-link fence; a sand volleyball court with white net poles; a green badminton court with a white net; three green-framed cricket nets on red earth; a sand long-jump pit with a clay runway; green-and-yellow open-gym bars; and an open red-earth ground.',
+      students: 'Evening practice, inter-branch matches and informal games between periods — the tour shows students playing basketball, volleyball and cricket here.',
       tip: 'Courts are busiest after the last period; carry your own gear and a water bottle.',
       nearby: ['iloveace', 'auditorium', 'busbay'],
       pos: [30, 16, 69], tgt: [56, 3, 42], fov: 48, label: [53, 11.5, 43]
     },
     {
-      id: 'canteen', name: 'Canteen & Food Court', short: 'Snacks · meals · outdoor seating',
-      what: 'A low cream canteen with blue awnings, a wooden snack counter, juice and snack stalls and shaded outdoor seating.',
+      id: 'canteen', name: 'Canteen & Food Court', short: 'Snack counter · juice stalls · seating',
+      what: 'A low cream canteen with blue awnings, a wooden service counter, juice and snack kiosks and shaded outdoor tables and umbrellas. The campus directory lists “Cafeteria / Canteen” under Sathyam Block; this kiosk-style court stands in for it in the stylized model.',
       students: 'Lunch break, chai and quick snacks between classes or labs.',
       tip: 'The rush peaks right after bells; carry a water bottle and keep small change handy.',
       nearby: ['gate', 'library', 'block2'],
       pos: [-33, 9, 51], tgt: [-47, 3.8, 37], fov: 46, label: [-46, 8.4, 34]
     },
     {
-      id: 'library', name: 'Central Library', short: 'Reading halls · book stacks',
-      what: 'A red-brick, white and blue-glass building with exterior steps, reading tables and grey-green book stacks inside.',
-      students: 'Textbooks, reference reading and quiet study time, especially around internals and semester exams.',
-      tip: 'Carry your ID; check the current opening hours and borrowing rules on the notice board.',
+      id: 'library', name: 'Central Library · Sathyam Block', short: 'Library · Incubation · Exam Cell',
+      what: 'The white-and-grey Sathyam Block: grey stone-clad window bays, two terracotta/red-oxide panels lettered “CENTRAL LIBRARY”, “INCUBATION CENTRE” and “EXAMINATION CELL”, a tall central “SATHYAM” tower with a teal glass stair bay, exterior steps, rooftop AC units and a solar array. The campus directory also places the Principal Office, Exam Branch, Administrative Cell, Training & Placement Cell and Cafeteria here.',
+      students: 'Textbooks, reference reading and quiet study, plus incubation and startup activity, placement and exam-cell paperwork.',
+      tip: 'Carry your ID; check current opening hours and borrowing rules on the notice board. Exam and placement notices are posted in Sathyam Block.',
       nearby: ['block2', 'canteen', 'block1'],
-      pos: [-4, 15, 38], tgt: [-44, 7, 14], fov: 46, label: [-44, 17.2, 14]
+      pos: [-4, 15, 38], tgt: [-44, 8, 14], fov: 46, label: [-44, 21.8, 14]
     },
     {
-      id: 'block1', name: 'Academic Block 1 · Mallikarjuna', short: 'Flagship academic block',
-      what: 'The five-storey red-brick and blue-glass flagship block with cream floor bands, a palm-lined forecourt, “MALLIKARJUNA” roof sign and an external staircase.',
+      id: 'block1', name: 'Academic Block 1 · Mallikarjuna', short: 'Academic block · MALLIKARJUNA',
+      what: 'The Mallikarjuna academic block from the tour: a four-storey white and grey block with a warm peach parapet and central peach stair tower carrying “MALLIKARJUNA” over a tall teal glass bay, grey stone panels with glass strips, an entrance portico signed “ACADEMIC BLOCK”, an external staircase and rooftop AC units. Its portico faces the palm-lined avenue, with the big central garden and its circular palm island just to the south.',
       students: 'Core theory classes, tutorials and department offices — most morning sessions start here.',
-      tip: 'Room numbers are posted at the portico; the external stairs are the quickest way up at change of period.',
+      tip: 'Classroom and department notices are posted at the portico; the external stairs are the quickest way up at change of period.',
       nearby: ['library', 'block2', 'block3'],
-      pos: [2, 13, 2], tgt: [0, 12, -42], fov: 46, label: [0, 28.4, -44]
+      pos: [2, 13, 2], tgt: [0, 12, -42], fov: 46, label: [0, 24.0, -46]
     },
     {
       id: 'block2', name: 'Academic Block 2', short: 'Courtyard classrooms',
-      what: 'A yellow-cream U-shaped block with maroon columns, white railings and a green courtyard with palms and benches.',
+      what: 'A cream-white U-shaped classroom wing with maroon pilasters, open balconies with white railings and a lawn courtyard with palms and benches. The tour’s directory names the Sathyam and Mallikarjuna blocks, so treat “Block 2” as the model’s label for this courtyard wing — confirm room allocation on the notice board.',
       students: 'Classrooms and faculty rooms arranged around the courtyard across the wings.',
       tip: 'The courtyard is a shaded shortcut between the east and west wings.',
       nearby: ['library', 'block1', 'canteen'],
       pos: [-19, 25, 5], tgt: [-50, 8, -25], fov: 46, label: [-49, 20.2, -33]
     },
     {
-      id: 'block3', name: 'Academic Block 3 · Labs', short: 'Engineering & computer labs',
-      what: 'A cream laboratory block with blue window bands, teal accents and covered access from the avenue side.',
-      students: 'Computer labs, workshop spaces and specialised engineering laboratories.',
-      tip: 'Lab sessions usually need closed shoes and a lab coat; check the lab notice board for batch lists.',
+      id: 'block3', name: 'Academic Block 3 · Labs & MIC', short: 'Labs · workshops · Microsoft Innovation Center',
+      what: 'The labs and workshops block: computer labs with rows of desktops, the Microsoft Innovation Center (MIC) with its steel wall plaque and MIC Skill Center, electronics and machine-shop equipment, fluid-machinery rigs, welding and carpentry benches, and a large bright examination hall.',
+      students: 'Computer and programming labs, workshop practice, specialised engineering laboratories and exam sessions.',
+      tip: 'Lab and workshop sessions usually need closed shoes and a lab coat; check the lab notice board for batch lists and timings.',
       nearby: ['block1', 'block2', 'auditorium'],
       pos: [18, 17, 8], tgt: [48, 8, -27], fov: 48, label: [49, 19.4, -30]
     },
     {
-      id: 'auditorium', name: 'Auditorium', short: 'Events · lectures · fests',
-      what: 'A golden mustard stone-clad hall with narrow dark-green slit windows, wooden double doors, wide white-and-black steps and a sweeping white curved roof.',
+      id: 'auditorium', name: 'Ramaiah Auditorium', short: 'Events · lectures · fests',
+      what: 'Ramaiah Auditorium, named on the campus directory board: a broad hall with a sweeping white curved roof, cream and mustard facade with slim white fins, wooden doors, wide white-and-black steps and circular ACE crest medallions. It faces the central lawn with its circular palm-island garden, ring path and round planters. The tour also shows its interior: blue seats, golden ceiling slats, white wall fins, round ACE emblems and a stage screen.',
       students: 'Guest lectures, inductions, cultural nights and college fests.',
-      tip: 'Big events fill up early; the wide steps are a handy place to meet before the doors open.',
+      tip: 'Big events fill up early; the wide steps are a handy place to meet before the doors open. Confirm event timings with the college.',
       nearby: ['block3', 'girlshostel', 'sports'],
       pos: [33, 15, 47], tgt: [50, 8.5, 14], fov: 48, label: [50, 18.4, 14]
     },
     {
-      id: 'boyshostel', name: 'Boys Hostel & Mess', short: 'Residence · dining hall',
-      what: 'A four-storey yellow-beige block with balconies, roof water tanks and the attached mess hall.',
+      id: 'boyshostel', name: 'Subhash Boys Hostel & Mess', short: 'Residence · Subhash Boys Hostel + Mess',
+      what: 'Subhash Boys Hostel — a four-storey cream-white residence with open balconies and railings around a lawn courtyard, rooms with beds and red accent walls, roof water tanks and solar panels, and the attached mess hall.',
       students: 'Hostel residents live here; the mess hall serves shared meals for boarders.',
       tip: 'Visitor rules, entry timings and mess timings change — confirm current details at the warden’s office.',
       nearby: ['block2', 'block3', 'library'],
-      pos: [-69, 16, -45], tgt: [-50, 8, -63], fov: 46, label: [-50, 17.4, -62]
+      pos: [-69, 16, -45], tgt: [-50, 8.5, -63], fov: 46, label: [-50, 20.2, -62]
     },
     {
-      id: 'girlshostel', name: 'Girls Hostel', short: 'Residence · north-east side',
-      what: 'A cream-yellow four-storey hostel block on the north-east side among trees, with balconies and roof water tanks.',
+      id: 'girlshostel', name: 'Subham Girls Hostel', short: 'Residence · Subham Girls Hostel',
+      what: 'Subham Girls Hostel — a cream-white four-storey residence on the north-east side among trees, with balconied corridors, railings, courtyard greenery and roof water tanks.',
       students: 'Hostel residents and their registered visitors.',
       tip: 'Entry timings and visitor rules are strict — always check with the warden in advance.',
       nearby: ['auditorium', 'block3', 'boyshostel'],
-      pos: [69, 16, -45], tgt: [50, 8, -63], fov: 46, label: [51, 17.4, -62]
+      pos: [69, 16, -45], tgt: [50, 8.5, -63], fov: 46, label: [51, 20.2, -62]
     },
     {
-      id: 'busbay', name: 'Bus Bay & Transport', short: 'College buses · service bay',
-      what: 'A yard just inside the gate on the left with a row of yellow college buses and a blue service vehicle.',
+      id: 'busbay', name: 'Bus Bay & Transport', short: 'Yellow college buses · parking yard',
+      what: 'A parking yard just inside the gate on the left with rows of bright-yellow college buses — white roofs, black window frames and ACE lettering — plus a white service van. More buses park beyond the volleyball ground in the tour.',
       students: 'Day scholars board route buses here in the morning and evening.',
       tip: 'Note your route number and be at the bay on time; departure timings often shift on exam days.',
       nearby: ['gate', 'canteen', 'sports'],
@@ -186,7 +200,7 @@
         b.type = 'button';
         b.dataset.campusView = s.id;
         b.setAttribute('aria-pressed', 'false');
-        b.textContent = s.name.replace(' · Mallikarjuna', ' (Mallikarjuna)').replace(' · Labs', ' Labs');
+        b.textContent = s.name.replace(' · Mallikarjuna', ' (Mallikarjuna)').replace(' · Labs & MIC', ' Labs & MIC');
         b.addEventListener('click', () => goToStop(s.id));
         viewsEl.appendChild(b);
         chipEls.set(s.id, b);
@@ -268,7 +282,7 @@
       } else {
         guideDetailEl.innerHTML = '<div class="campusDetailTag">Campus overview</div>' +
           '<h4>Start at the gate, finish at the bus bay.</h4>' +
-          '<p class="campusDetailTagline">The guided tour walks all 12 stops in a sensible order: gate → I ❤ ACE lawn → sports → canteen → library → Academic Block 1 → Block 2 → Block 3 → auditorium → Boys Hostel → Girls Hostel → bus bay.</p>' +
+          '<p class="campusDetailTagline">The guided tour walks all 12 stops in a sensible order: gate → I ❤ ACE lawn → sports → canteen → Central Library (Sathyam Block) → Academic Block 1 (Mallikarjuna) → Block 2 → Block 3 Labs & MIC → Ramaiah Auditorium → Subhash Boys Hostel → Subham Girls Hostel → bus bay.</p>' +
           '<p class="campusDetailEmpty">Pick any card to read <b>what it is</b>, <b>what it is used for</b> and a <b>good-to-know</b> tip, then press <b>Show in 3D</b> (or just tap the card) to fly the camera there. The guide keeps working even if 3D is unavailable on your device.</p>';
       }
     }
@@ -472,95 +486,301 @@
     g.globalAlpha = 1;
   }
 
-  const texGrass = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#5f8a3e'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, ['#537c33', '#6f9a46', '#4c7530', '#7aa552'], 850, 1, 4, 0.35);
-  });
-  const texLawn = canvasTex(128, 128, (g, w, h) => {
-    g.fillStyle = '#6fa346'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 6;
-    for (let x = 0; x < w; x += 18) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-    speckle(g, w, h, ['#7cb14f', '#63943d'], 260, 1, 3, 0.3);
-  });
-  const texEarth = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#a95d3d'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, ['#93502f', '#ba6c49', '#c47c58', '#8a482b'], 700, 1, 5, 0.35);
-  });
-  const texRoad = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#4a4d50'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, ['#55595c', '#404346', '#606468'], 900, 1, 2.4, 0.28);
-    g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(40, 0); g.lineTo(60, 120); g.lineTo(52, 256); g.stroke();
-    g.beginPath(); g.moveTo(200, 10); g.lineTo(180, 140); g.stroke();
-  });
-  const texFoot = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#a85a45'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#8b4636'; g.lineWidth = 2;
-    for (let y = 0; y <= h; y += 21) {
-      g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
-      const off = ((y / 21) % 2) * 21;
-      for (let x = off; x <= w; x += 42) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 21); g.stroke(); }
+  /* fine grain + weather helpers shared by the upgraded surface textures */
+  const grainSrc = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const im = g.createImageData(128, 128);
+    let s = 424242;
+    for (let i = 0; i < im.data.length; i += 4) {
+      s = (s * 16807) % 2147483647;
+      const v = 96 + Math.floor((s / 2147483647) * 64);
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = v;
+      im.data[i + 3] = 255;
     }
-    speckle(g, w, h, ['#b96c54', '#964c3a', '#c07860'], 320, 1, 4, 0.22);
+    g.putImageData(im, 0, 0);
+    return c;
+  })();
+  function grain(g, w, h, alpha) {
+    g.save();
+    g.globalAlpha = alpha === undefined ? 0.32 : alpha;
+    g.globalCompositeOperation = 'overlay';
+    g.fillStyle = g.createPattern(grainSrc, 'repeat');
+    g.fillRect(0, 0, w, h);
+    g.restore();
+  }
+  function softBlotches(g, w, h, colors, count, minR, maxR, alpha, seed0) {
+    let s = seed0 || 1337;
+    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    g.save();
+    for (let i = 0; i < count; i++) {
+      const x = r() * w, y = r() * h, rad = minR + r() * (maxR - minR);
+      const col = colors[Math.floor(r() * colors.length)];
+      const grd = g.createRadialGradient(x, y, 0, x, y, rad);
+      grd.addColorStop(0, col);
+      grd.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalAlpha = alpha * (0.5 + r() * 0.6);
+      g.fillStyle = grd;
+      g.beginPath(); g.arc(x, y, rad, 0, 6.283); g.fill();
+    }
+    g.restore();
+  }
+  function stains(g, w, h, x0, x1, y0, y1, n, rgb, alpha, len) {
+    let s = 7919 + Math.round(x0 * 13 + y0 * 7);
+    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    g.save();
+    for (let i = 0; i < n; i++) {
+      const x = x0 + r() * (x1 - x0);
+      const y = y0 + r() * (y1 - y0);
+      const L = len * (0.35 + r() * 0.65);
+      const wd = 2 + r() * 5;
+      const grd = g.createLinearGradient(0, y, 0, y + L);
+      grd.addColorStop(0, 'rgba(' + rgb + ',' + (alpha * (0.6 + r() * 0.5)).toFixed(3) + ')');
+      grd.addColorStop(0.6, 'rgba(' + rgb + ',' + (alpha * 0.25).toFixed(3) + ')');
+      grd.addColorStop(1, 'rgba(' + rgb + ',0)');
+      g.fillStyle = grd;
+      g.fillRect(x, y, wd, L);
+    }
+    g.restore();
+  }
+  /* running-bond brick / paver field: per-block tone variation + joints + light grain */
+  function blockField(g, w, h, bw, bh, palette, jointCol, jointW, seed0) {
+    let s = seed0 || 99;
+    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    g.fillStyle = jointCol;
+    g.fillRect(0, 0, w, h);
+    const rows = Math.round(h / bh);
+    for (let row = 0; row < rows; row++) {
+      const y = row * bh;
+      const off = (row % 2) * (bw / 2);
+      for (let x = -bw; x < w + bw; x += bw) {
+        const bx = x + off;
+        g.fillStyle = palette[Math.floor(r() * palette.length)];
+        g.fillRect(bx + jointW / 2, y + jointW / 2, bw - jointW, bh - jointW);
+        if (r() > 0.55) {
+          g.fillStyle = 'rgba(255,255,255,0.06)';
+          g.fillRect(bx + jointW / 2, y + jointW / 2, bw - jointW, 2);
+        }
+        if (r() > 0.6) {
+          g.fillStyle = 'rgba(0,0,0,0.07)';
+          g.fillRect(bx + jointW / 2, y + bh - jointW / 2 - 3, bw - jointW, 3);
+        }
+      }
+    }
+    /* slight wrap seam blend so tiles meet without hard lines */
+    g.fillStyle = 'rgba(0,0,0,0.05)';
+    g.fillRect(0, h - 2, w, 2);
+  }
+
+  const texGrass = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#5f8b3f'; g.fillRect(0, 0, w, h);
+    softBlotches(g, w, h, ['#6f9b48', '#537c34', '#7ca550', '#4a742e', '#8b914c'], 30, 28, 105, 0.55, 77);
+    speckle(g, w, h, ['#537c33', '#75a04b', '#486f2e', '#86ad58', '#3f6428'], 2400, 1, 3.2, 0.42);
+    speckle(g, w, h, ['#a5a063', '#b6ab6d'], 130, 1, 2.2, 0.3);
+    grain(g, w, h, 0.42);
   });
-  const texStone = canvasTex(128, 128, (g, w, h) => {
-    g.fillStyle = '#c8c2b4'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 2;
-    for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-    for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-    speckle(g, w, h, ['#d2cdc0', '#b8b2a4'], 120, 1, 4, 0.25);
+  const texLawn = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#6da346'; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 32) {
+      g.fillStyle = (x / 32) % 2 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.045)';
+      g.fillRect(x, 0, 32, h);
+    }
+    softBlotches(g, w, h, ['#7cb350', '#5f943b', '#89bc5e'], 10, 18, 55, 0.4, 311);
+    speckle(g, w, h, ['#7ab250', '#63963f', '#82b85a', '#588a38'], 780, 1, 2.4, 0.34);
+    grain(g, w, h, 0.3);
+  });
+  const texEarth = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#a65b3c'; g.fillRect(0, 0, w, h);
+    softBlotches(g, w, h, ['#b96e4b', '#8f4c2e', '#c27d58', '#7f4228', '#caa07c'], 34, 22, 90, 0.5, 515);
+    speckle(g, w, h, ['#93502f', '#ba6c49', '#c47c58', '#8a482b', '#d6a37e', '#6f3a22'], 2100, 1, 4.2, 0.38);
+    speckle(g, w, h, ['#5f6870', '#8b8f8f', '#b9b2a6'], 110, 1, 2.6, 0.4);
+    grain(g, w, h, 0.46);
+  });
+  const texRoad = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#4a4d50'; g.fillRect(0, 0, w, h);
+    softBlotches(g, w, h, ['#5a5e62', '#3c3f42', '#56595c', '#606366'], 26, 30, 100, 0.35, 808);
+    speckle(g, w, h, ['#55595c', '#404346', '#606468', '#6d7175', '#37393c'], 3400, 1, 2.1, 0.3);
+    /* faint aggregate glints + hairline tar seams + worn wheel bands */
+    speckle(g, w, h, ['#9a9da0', '#c0c2c3'], 260, 0.6, 1.3, 0.3);
+    g.strokeStyle = 'rgba(20,22,24,0.22)'; g.lineWidth = 2;
+    let s = 4321;
+    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let k = 0; k < 3; k++) {
+      let x = r() * w, y = 0;
+      g.beginPath(); g.moveTo(x, y);
+      while (y < h) { y += 38; x += (r() - 0.5) * 26; g.lineTo(x, y); }
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(0,0,0,0.07)';
+    g.fillRect(w * 0.22, 0, w * 0.13, h);
+    g.fillRect(w * 0.65, 0, w * 0.13, h);
+    grain(g, w, h, 0.4);
+  });
+  const texFoot = canvasTex(512, 512, (g, w, h) => {
+    blockField(g, w, h, 64, 32, ['#a85a45', '#b0624c', '#9d5140', '#b56a53', '#a25643', '#bd7259'], '#7d4032', 3, 123);
+    speckle(g, w, h, ['#b96c54', '#964c3a', '#c07860', '#d09a7d'], 520, 0.8, 3, 0.24);
+    grain(g, w, h, 0.36);
+  });
+  const texPaver = canvasTex(512, 512, (g, w, h) => {
+    blockField(g, w, h, 128, 64, ['#d8cab8', '#cfc0ad', '#e0d3c2', '#c7b7a4', '#d4c5b2', '#dbcbb9'], '#a89885', 4, 456);
+    speckle(g, w, h, ['#e5d9ca', '#c0b09c', '#ccbca9'], 460, 0.8, 3, 0.24);
+    grain(g, w, h, 0.32);
+  });
+  const texStone = canvasTex(256, 256, (g, w, h) => {
+    blockField(g, w, h, 128, 64, ['#cbc5b7', '#d3cdc0', '#c3bdb0', '#d8d3c6', '#beb8aa'], '#9b9587', 3, 222);
+    speckle(g, w, h, ['#d6d0c3', '#b8b2a4', '#e0dbcf'], 280, 0.8, 3.4, 0.25);
+    grain(g, w, h, 0.3);
+  });
+  const texConcrete = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#d6d1c6'; g.fillRect(0, 0, w, h);
+    softBlotches(g, w, h, ['#e0dbd1', '#c8c2b6', '#cfc9bd', '#bdb7aa'], 16, 22, 70, 0.45, 901);
+    g.strokeStyle = 'rgba(70,62,50,0.16)'; g.lineWidth = 2;
+    for (let x = 0; x <= w; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (let y = 0; y <= h; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    speckle(g, w, h, ['#e2ddd3', '#b9b3a7', '#f0ece3'], 260, 0.8, 3, 0.28);
+    grain(g, w, h, 0.34);
+  });
+  /* patchwork fields / scrub around the campus, as in the tour's aerials */
+  const texField = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#839a54'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 16) {
+      g.fillStyle = (y / 16) % 2 ? 'rgba(255,255,255,0.055)' : 'rgba(30,50,15,0.07)';
+      g.fillRect(0, y, w, 16);
+    }
+    softBlotches(g, w, h, ['#95ab62', '#6f8746', '#a3995b', '#7a9550'], 12, 22, 70, 0.4, 606);
+    speckle(g, w, h, ['#9db56a', '#6d8a45', '#b0a56a', '#5d7a3b'], 900, 1, 3, 0.3);
+    grain(g, w, h, 0.36);
+  });
+  /* green badminton court with white lines */
+  const texBadminton = canvasTex(256, 512, (g, w, h) => {
+    g.fillStyle = '#3c7f60'; g.fillRect(0, 0, w, h);
+    softBlotches(g, w, h, ['#468a6a', '#357356', '#4f9373'], 10, 20, 70, 0.35, 717);
+    g.fillStyle = '#2f6b50'; g.fillRect(0, 0, 20, h); g.fillRect(w - 20, 0, 20, h);
+    g.strokeStyle = '#f4f1e6'; g.lineWidth = 4;
+    g.strokeRect(26, 26, w - 52, h - 52);
+    g.beginPath(); g.moveTo(26, h * 0.36); g.lineTo(w - 26, h * 0.36); g.stroke();
+    g.beginPath(); g.moveTo(26, h * 0.42); g.lineTo(w - 26, h * 0.42); g.stroke();
+    g.beginPath(); g.moveTo(26, h * 0.58); g.lineTo(w - 26, h * 0.58); g.stroke();
+    g.beginPath(); g.moveTo(26, h * 0.64); g.lineTo(w - 26, h * 0.64); g.stroke();
+    g.beginPath(); g.moveTo(w / 2, h * 0.36); g.lineTo(w / 2, h * 0.64); g.stroke();
+    g.beginPath(); g.moveTo(26, h / 2); g.lineTo(w - 26, h / 2); g.stroke();
+    speckle(g, w, h, ['#4a8f6e', '#337355'], 260, 0.8, 2.6, 0.25);
+    grain(g, w, h, 0.3);
+  }, { clamp: true });
+  const texSand = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#c9a987'; g.fillRect(0, 0, w, h);
+    softBlotches(g, w, h, ['#d6b998', '#bc9b78', '#e0c4a6', '#b3906d'], 14, 18, 55, 0.45, 787);
+    speckle(g, w, h, ['#d4b695', '#bd9c79', '#e0c4a6', '#b3906d', '#8f7253'], 800, 0.8, 3, 0.32);
+    grain(g, w, h, 0.36);
+  });
+  const texNet = canvasTex(64, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = '#f3f1ea'; g.lineWidth = 2;
+    for (let i = 0; i <= w; i += 8) {
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke();
+      g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke();
+    }
   });
 
   /* facades (each tile = one bay × one floor; tile sizes in metres) */
   const TILES = {
-    brickGlass: [4, 4.2], block2: [4.5, 4], block3: [4, 3.9],
-    library: [4, 4.3], auditorium: [2.6, 5], hostel: [4.2, 3.6], canteen: [4, 4.4]
+    brickGlass: [4.4, 3.85], block2: [4.5, 4], block3: [4, 3.9],
+    library: [4.2, 3.8], auditorium: [2.6, 5], hostel: [4.2, 3.6], canteen: [4, 4.4]
   };
-  const texBrickGlass = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#9a3a2b'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(0,0,0,0.13)'; g.lineWidth = 1;
-    for (let y = 0; y < h; y += 14) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-    speckle(g, w, h, ['#a84734', '#8d3124', '#b35440'], 220, 2, 7, 0.25);
-    g.fillStyle = '#ead9b3'; g.fillRect(0, h - 24, w, 24);
-    g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(0, h - 29, w, 5);
-    const gx = 42, gy = 28, gw = w - 84, gh = h - 88;
+  /* subtle stucco/plaster noise (used with material colour) */
+  const texPlaster = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#f7f4ed'; g.fillRect(0, 0, w, h);
+    softBlotches(g, w, h, ['#fdfbf6', '#ece8df', '#f2eee5', '#e6e1d6'], 14, 20, 60, 0.4, 121);
+    speckle(g, w, h, ['#ece8df', '#fdfbf6', '#e4dfd4'], 420, 1, 4, 0.28);
+    stains(g, w, h, 0, w, 0, 10, 8, '120,104,82', 0.05, 70);
+    g.strokeStyle = 'rgba(120,105,85,0.045)'; g.lineWidth = 3;
+    for (let y = 8; y < h; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 3); g.stroke(); }
+    grain(g, w, h, 0.26);
+  });
+  /* white + grey stone + teal glass bays of Academic Block 1 "Mallikarjuna" */
+  function drawBrickGlass(g, w, h) {
+    g.fillStyle = '#f3efe6'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, ['#faf7f0', '#e9e4d9'], 130, 2, 6, 0.22);
+    /* grey ashlar stone pier on the left of the bay */
+    g.fillStyle = '#8e9499'; g.fillRect(0, 0, 36, h);
+    speckle(g, w, h, ['#9aa1a7', '#7f878d'], 60, 2, 5, 0.25);
+    g.strokeStyle = 'rgba(0,0,0,0.16)'; g.lineWidth = 2;
+    for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(36, y); g.stroke(); }
+    g.beginPath(); g.moveTo(36, 0); g.lineTo(36, h); g.stroke();
+    /* peach parapet band at the top of the floor */
+    g.fillStyle = '#e3a777'; g.fillRect(0, 0, w, 20);
+    g.fillStyle = '#f7f3ea'; g.fillRect(0, 20, w, 5);
+    g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(0, 25, w, 4);
+    /* window: white surround + two-pane blue-teal glass */
+    const gx = 62, gy = 54, gw = 164, gh = 140;
+    g.fillStyle = '#d8d2c5'; g.fillRect(gx - 6, gy - 6, gw + 12, gh + 12);
     const grd = g.createLinearGradient(0, gy, 0, gy + gh);
-    grd.addColorStop(0, '#63a3cf'); grd.addColorStop(0.45, '#3574a4'); grd.addColorStop(1, '#1d4a72');
+    grd.addColorStop(0, '#8cc0d4'); grd.addColorStop(0.45, '#43819b'); grd.addColorStop(1, '#25546c');
     g.fillStyle = grd; g.fillRect(gx, gy, gw, gh);
-    g.strokeStyle = '#efe6d2'; g.lineWidth = 7; g.strokeRect(gx, gy, gw, gh);
+    g.strokeStyle = '#e9e4d7'; g.lineWidth = 6; g.strokeRect(gx, gy, gw, gh);
     g.lineWidth = 4; g.beginPath();
-    g.moveTo(w / 2, gy); g.lineTo(w / 2, gy + gh);
-    g.moveTo(gx, gy + gh * 0.42); g.lineTo(gx + gw, gy + gh * 0.42); g.stroke();
-    g.fillStyle = 'rgba(255,255,255,0.16)';
-    g.beginPath(); g.moveTo(gx + 10, gy + gh); g.lineTo(gx + 54, gy); g.lineTo(gx + 84, gy); g.lineTo(gx + 40, gy + gh); g.fill();
-    g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(gx - 4, gy + gh + 4, gw + 8, 6);
+    g.moveTo(gx + gw / 2, gy); g.lineTo(gx + gw / 2, gy + gh);
+    g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.18)';
+    g.beginPath(); g.moveTo(gx + 12, gy + gh); g.lineTo(gx + 54, gy); g.lineTo(gx + 86, gy); g.lineTo(gx + 44, gy + gh); g.fill();
+    g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(gx - 8, gy + gh + 6, gw + 16, 6);
+    /* floor slab line */
+    g.fillStyle = 'rgba(90,80,68,0.16)'; g.fillRect(0, h - 6, w, 6);
+  }
+  const texBrickGlass = canvasTex(512, 512, (g, w, h) => {
+    g.save(); g.scale(2, 2); drawBrickGlass(g, 256, 256); g.restore();
+    /* baked shading: softer light at the top of the bay, dust in the corners, rain streaks */
+    let sh = g.createLinearGradient(0, 0, 0, h);
+    sh.addColorStop(0, 'rgba(255,252,240,0.10)'); sh.addColorStop(0.55, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(60,50,38,0.10)');
+    g.fillStyle = sh; g.fillRect(0, 0, w, h);
+    stains(g, w, h, 0, w, 108, 300, 12, '86,78,64', 0.07, 150);
+    grain(g, w, h, 0.24);
   });
-  const texBlock2 = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#e3c476'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, ['#ecd08a', '#d6b564'], 160, 2, 6, 0.2);
-    g.fillStyle = '#74302c'; g.fillRect(0, 0, 34, h);
-    g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(30, 0, 4, h);
-    g.fillStyle = '#f1ead8'; g.fillRect(0, 0, w, 12);
-    g.fillStyle = '#f1ead8'; g.fillRect(0, h - 46, w, 46);
-    g.strokeStyle = '#b8a98a'; g.lineWidth = 3;
-    for (let x = 46; x < w; x += 18) { g.beginPath(); g.moveTo(x, h - 44); g.lineTo(x, h - 4); g.stroke(); }
-    g.fillStyle = '#f1ead8'; g.fillRect(0, h - 48, w, 5);
-    const gx = 66, gy = 36, gw = w - 100, gh = h - 124;
+  /* cream courtyard wing: maroon pilaster, peach band, open balcony + railing */
+  function drawBlock2(g, w, h) {
+    g.fillStyle = '#f0e9da'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, ['#f8f2e6', '#e6ddca'], 150, 2, 6, 0.2);
+    g.fillStyle = '#76392d'; g.fillRect(0, 0, 32, h);
+    g.fillStyle = 'rgba(255,255,255,0.26)'; g.fillRect(28, 0, 4, h);
+    g.fillStyle = '#ecc7a5'; g.fillRect(0, 0, w, 16);
+    g.fillStyle = '#f8f4ea'; g.fillRect(0, 16, w, 4);
+    /* window */
+    const gx = 62, gy = 38, gw = w - 106, gh = 78;
     const grd = g.createLinearGradient(0, gy, 0, gy + gh);
-    grd.addColorStop(0, '#456a86'); grd.addColorStop(1, '#263f55');
+    grd.addColorStop(0, '#6f97b0'); grd.addColorStop(1, '#33536a');
+    g.fillStyle = '#d9d2c4'; g.fillRect(gx - 5, gy - 5, gw + 10, gh + 10);
     g.fillStyle = grd; g.fillRect(gx, gy, gw, gh);
-    g.strokeStyle = '#f4efe2'; g.lineWidth = 5; g.strokeRect(gx, gy, gw, gh);
-    g.lineWidth = 3; g.beginPath(); g.moveTo((gx + gx + gw) / 2, gy); g.lineTo((gx + gx + gw) / 2, gy + gh); g.stroke();
-    g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(gx - 3, gy + gh + 3, gw + 6, 5);
+    g.strokeStyle = '#f4efe2'; g.lineWidth = 4; g.strokeRect(gx, gy, gw, gh);
+    g.lineWidth = 3; g.beginPath(); g.moveTo(gx + gw / 2, gy); g.lineTo(gx + gw / 2, gy + gh); g.stroke();
+    g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(gx - 6, gy + gh + 5, gw + 12, 5);
+    /* open corridor recess with door + white railing */
+    g.fillStyle = '#b8a795'; g.fillRect(24, 132, w - 34, h - 150);
+    g.fillStyle = '#6c4a37'; g.fillRect(88, 138, 54, h - 160);
+    g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(88, 138, 54, 6);
+    g.fillStyle = '#f2eee3'; g.fillRect(24, h - 46, w - 34, 7);
+    g.strokeStyle = '#f2eee3'; g.lineWidth = 4;
+    for (let x = 34; x < w - 14; x += 16) { g.beginPath(); g.moveTo(x, h - 42); g.lineTo(x, h - 20); g.stroke(); }
+    g.fillStyle = '#d9cdb8'; g.fillRect(24, h - 18, w - 34, 10);
+    g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(0, h - 5, w, 5);
+  }
+  const texBlock2 = canvasTex(512, 512, (g, w, h) => {
+    g.save(); g.scale(2, 2); drawBlock2(g, 256, 256); g.restore();
+    let sh = g.createLinearGradient(0, 0, 0, h);
+    sh.addColorStop(0, 'rgba(255,250,238,0.10)'); sh.addColorStop(0.6, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(60,50,38,0.10)');
+    g.fillStyle = sh; g.fillRect(0, 0, w, h);
+    stains(g, w, h, 0, w, 100, 290, 12, '86,78,64', 0.065, 140);
+    grain(g, w, h, 0.24);
   });
-  const texBlock3 = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#ece2c9'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, ['#f4ecd8', '#ddd1b4'], 140, 2, 6, 0.2);
+  function drawBlock3(g, w, h) {
+    g.fillStyle = '#f0e9db'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, ['#f8f2e6', '#e2d8c2'], 140, 2, 6, 0.2);
     g.fillStyle = '#2f7f8f'; g.fillRect(0, 0, w, 16);
-    g.fillStyle = '#d9cdb2'; g.fillRect(0, h - 26, w, 26);
+    g.fillStyle = '#dfd6c4'; g.fillRect(0, h - 26, w, 26);
     const gy = 52, gh = h - 106;
     const grd = g.createLinearGradient(0, gy, 0, gy + gh);
-    grd.addColorStop(0, '#4f93c4'); grd.addColorStop(1, '#1f4d73');
+    grd.addColorStop(0, '#62a5c8'); grd.addColorStop(0.5, '#3a7ba0'); grd.addColorStop(1, '#235271');
+    g.fillStyle = '#d9d2c2'; g.fillRect(14, gy - 6, w - 28, gh + 12);
     g.fillStyle = grd; g.fillRect(20, gy, w - 40, gh);
     g.strokeStyle = '#f3efe2'; g.lineWidth = 5;
     g.strokeRect(20, gy, w - 40, gh);
@@ -569,55 +789,115 @@
     g.fillStyle = 'rgba(255,255,255,0.14)';
     g.beginPath(); g.moveTo(60, gy + gh); g.lineTo(96, gy); g.lineTo(128, gy); g.lineTo(92, gy + gh); g.fill();
     g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(16, gy + gh + 4, w - 32, 5);
+  }
+  const texBlock3 = canvasTex(512, 512, (g, w, h) => {
+    g.save(); g.scale(2, 2); drawBlock3(g, 256, 256); g.restore();
+    let sh = g.createLinearGradient(0, 0, 0, h);
+    sh.addColorStop(0, 'rgba(255,252,240,0.09)'); sh.addColorStop(0.6, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(55,48,38,0.10)');
+    g.fillStyle = sh; g.fillRect(0, 0, w, h);
+    stains(g, w, h, 0, w, 110, 300, 12, '84,76,62', 0.065, 150);
+    grain(g, w, h, 0.24);
   });
-  const texLibrary = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#9d3d2c'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(0,0,0,0.13)'; g.lineWidth = 1;
-    for (let y = 0; y < h; y += 14) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-    speckle(g, w, h, ['#ab4935', '#8c3224', '#b85843'], 180, 2, 7, 0.25);
-    g.fillStyle = '#efe8d8'; g.fillRect(0, 0, w, 10);
-    g.fillStyle = '#efe8d8'; g.fillRect(0, h - 32, w, 32);
-    const gx = 34, gy = 26, gw = w - 68, gh = h - 94;
+  /* Sathyam Block bays: white walls, grey stone piers, 3-pane teal glass */
+  function drawLibrary(g, w, h) {
+    g.fillStyle = '#f3f0e7'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, ['#faf7f0', '#e8e3d8'], 130, 2, 6, 0.2);
+    g.fillStyle = '#dcd6c8'; g.fillRect(0, 0, w, 12);
+    /* grey ashlar stone cladding strips framing the window (left and right) */
+    for (const sx of [0, 214]) {
+      g.fillStyle = '#8f959b'; g.fillRect(sx, 12, 42, h - 12);
+      g.strokeStyle = 'rgba(0,0,0,0.16)'; g.lineWidth = 2;
+      for (let y = 12; y <= h; y += 32) { g.beginPath(); g.moveTo(sx, y); g.lineTo(sx + 42, y); g.stroke(); }
+      g.beginPath(); g.moveTo(sx + 42, 12); g.lineTo(sx + 42, h); g.stroke();
+    }
+    speckle(g, w, h, ['#9ca3a9', '#7e868c'], 50, 2, 5, 0.22);
+    /* 3-pane teal glass window */
+    const gx = 68, gy = 44, gw = 132, gh = 154;
+    g.fillStyle = '#cfc9bd'; g.fillRect(gx - 6, gy - 6, gw + 12, gh + 12);
     const grd = g.createLinearGradient(0, gy, 0, gy + gh);
-    grd.addColorStop(0, '#69a9d4'); grd.addColorStop(0.5, '#3577a8'); grd.addColorStop(1, '#22517a');
+    grd.addColorStop(0, '#a2cfdd'); grd.addColorStop(0.4, '#4a91aa'); grd.addColorStop(0.75, '#2c6e88'); grd.addColorStop(1, '#1d4f65');
     g.fillStyle = grd; g.fillRect(gx, gy, gw, gh);
-    g.strokeStyle = '#f2ecdd'; g.lineWidth = 7; g.strokeRect(gx, gy, gw, gh);
+    g.strokeStyle = '#f0ece0'; g.lineWidth = 5; g.strokeRect(gx, gy, gw, gh);
     g.lineWidth = 4;
-    for (let x = gx + gw / 3; x < gx + gw - 6; x += gw / 3) { g.beginPath(); g.moveTo(x, gy); g.lineTo(x, gy + gh); g.stroke(); }
-    g.beginPath(); g.moveTo(gx, gy + gh * 0.5); g.lineTo(gx + gw, gy + gh * 0.5); g.stroke();
-    g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(gx - 4, gy + gh + 4, gw + 8, 5);
+    for (let k = 1; k < 3; k++) { const x = gx + gw * k / 3; g.beginPath(); g.moveTo(x, gy); g.lineTo(x, gy + gh); g.stroke(); }
+    g.beginPath(); g.moveTo(gx, gy + gh * 0.52); g.lineTo(gx + gw, gy + gh * 0.52); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.18)';
+    g.beginPath(); g.moveTo(gx + 8, gy + gh); g.lineTo(gx + 44, gy); g.lineTo(gx + 70, gy); g.lineTo(gx + 34, gy + gh); g.fill();
+    g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(gx - 8, gy + gh + 6, gw + 16, 6);
+    g.fillStyle = 'rgba(80,72,60,0.14)'; g.fillRect(0, h - 6, w, 6);
+  }
+  const texLibrary = canvasTex(512, 512, (g, w, h) => {
+    g.save(); g.scale(2, 2); drawLibrary(g, 256, 256); g.restore();
+    let sh = g.createLinearGradient(0, 0, 0, h);
+    sh.addColorStop(0, 'rgba(255,253,244,0.10)'); sh.addColorStop(0.55, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(58,50,40,0.10)');
+    g.fillStyle = sh; g.fillRect(0, 0, w, h);
+    stains(g, w, h, 0, w, 110, 300, 12, '84,78,68', 0.065, 150);
+    /* stone joint lines on the grey piers at full resolution */
+    g.strokeStyle = 'rgba(0,0,0,0.10)'; g.lineWidth = 2;
+    for (const sx of [0, 428]) {
+      for (let y = 88; y <= h; y += 64) { g.beginPath(); g.moveTo(sx, y); g.lineTo(sx + 84, y); g.stroke(); }
+    }
+    grain(g, w, h, 0.24);
   });
-  const texAuditorium = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#c3953c'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, ['#d3a64c', '#b3852f', '#caa04a'], 260, 2, 8, 0.28);
-    g.strokeStyle = 'rgba(70,45,10,0.22)'; g.lineWidth = 2;
+  /* Ramaiah Auditorium: cream-yellow panels, white ribs, dark slit glazing */
+  function drawAuditorium(g, w, h) {
+    g.fillStyle = '#e6cd94'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, ['#f0dbaa', '#d6b976', '#e9d39f'], 240, 2, 8, 0.24);
+    g.strokeStyle = 'rgba(100,75,30,0.16)'; g.lineWidth = 2;
     for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
     for (let y = 0; y < h; y += 64) {
       for (let x = ((y / 32) % 2) * 32; x <= w; x += 64) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke(); }
     }
-    g.fillStyle = '#e2c98f'; g.fillRect(108, 28, 40, h - 50);
-    g.fillStyle = '#1d3a2b'; g.fillRect(116, 36, 24, h - 66);
-    g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(120, 38, 6, h - 70);
+    g.fillStyle = '#f6f1e2'; g.fillRect(0, 0, 22, h); g.fillRect(w - 22, 0, 22, h);
+    g.fillStyle = '#f6f1e2'; g.fillRect(104, 24, 48, h - 44);
+    g.fillStyle = '#203c4c'; g.fillRect(113, 34, 30, h - 62);
+    g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(119, 36, 7, h - 66);
+    g.fillStyle = '#d2c4a6'; g.fillRect(0, h - 18, w, 18);
+  }
+  const texAuditorium = canvasTex(512, 512, (g, w, h) => {
+    g.save(); g.scale(2, 2); drawAuditorium(g, 256, 256); g.restore();
+    let sh = g.createLinearGradient(0, 0, 0, h);
+    sh.addColorStop(0, 'rgba(255,250,230,0.12)'); sh.addColorStop(0.6, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(70,55,30,0.12)');
+    g.fillStyle = sh; g.fillRect(0, 0, w, h);
+    stains(g, w, h, 0, w, 70, 360, 14, '96,78,44', 0.07, 170);
+    grain(g, w, h, 0.26);
   });
-  const texHostel = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#e0b24a'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, ['#ecc266', '#d2a33c'], 160, 2, 7, 0.22);
-    g.fillStyle = '#f2ead6'; g.fillRect(0, 0, w, 10);
-    const gx = 48, gy = 30, gw = w - 96, gh = 56;
+  /* hostels: cream-white walls, peach band, open balcony with white railing */
+  function drawHostel(g, w, h) {
+    g.fillStyle = '#f4efe4'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, ['#fbf8f0', '#e9e1d2'], 160, 2, 7, 0.22);
+    g.fillStyle = '#ecc9a8'; g.fillRect(0, 0, w, 16);
+    g.fillStyle = '#fbf8f0'; g.fillRect(0, 16, w, 4);
+    const gx = 48, gy = 34, gw = w - 96, gh = 64;
+    g.fillStyle = '#d6cdbb'; g.fillRect(gx - 5, gy - 5, gw + 10, gh + 10);
     const grd = g.createLinearGradient(0, gy, 0, gy + gh);
-    grd.addColorStop(0, '#4d718c'); grd.addColorStop(1, '#2a4257');
+    grd.addColorStop(0, '#6f92a9'); grd.addColorStop(1, '#314d62');
     g.fillStyle = grd; g.fillRect(gx, gy, gw, gh);
-    g.strokeStyle = '#f4efe2'; g.lineWidth = 4; g.strokeRect(gx, gy, gw, gh);
-    g.fillStyle = '#5b4424'; g.fillRect(28, 116, w - 56, h - 140);
-    g.fillStyle = '#7d5c30'; g.fillRect(28, 116, w - 56, 8);
-    g.strokeStyle = '#f0e8d5'; g.lineWidth = 4;
-    for (let x = 36; x < w - 30; x += 17) { g.beginPath(); g.moveTo(x, h - 62); g.lineTo(x, h - 26); g.stroke(); }
-    g.beginPath(); g.moveTo(28, h - 64); g.lineTo(w - 28, h - 64); g.stroke();
-    g.fillStyle = '#d9d6ce'; g.fillRect(w - 66, 40, 26, 20);
-    g.strokeStyle = '#8e8b83'; g.lineWidth = 2; g.strokeRect(w - 66, 40, 26, 20);
-    g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(28, h - 24, w - 56, 8);
+    g.strokeStyle = '#7a6650'; g.lineWidth = 5; g.strokeRect(gx, gy, gw, gh);
+    g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2, gy); g.lineTo(w / 2, gy + gh); g.stroke();
+    /* open balcony: shadowed recess, brown door, white railing */
+    g.fillStyle = '#cbbba7'; g.fillRect(26, 112, w - 52, h - 134);
+    g.fillStyle = '#f4efe4'; g.fillRect(26, 112, w - 52, 7);
+    g.fillStyle = 'rgba(70,55,40,0.18)'; g.fillRect(26, 119, w - 52, 16);
+    g.fillStyle = '#6d4c39'; g.fillRect(74, 124, 56, h - 150);
+    g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(74, 124, 56, 6);
+    g.fillStyle = '#6d4c39'; g.fillRect(w - 78, 126, 36, h - 152);
+    g.fillStyle = '#f3efe4'; g.fillRect(26, h - 58, w - 52, 8);
+    g.strokeStyle = '#f3efe4'; g.lineWidth = 4;
+    for (let x = 36; x < w - 24; x += 16) { g.beginPath(); g.moveTo(x, h - 54); g.lineTo(x, h - 30); g.stroke(); }
+    g.fillStyle = '#e4d9c6'; g.fillRect(26, h - 26, w - 52, 12);
+    g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(26, h - 14, w - 52, 6);
+    g.fillStyle = 'rgba(80,70,55,0.14)'; g.fillRect(0, h - 6, w, 6);
+  }
+  const texHostel = canvasTex(512, 512, (g, w, h) => {
+    g.save(); g.scale(2, 2); drawHostel(g, 256, 256); g.restore();
+    let sh = g.createLinearGradient(0, 0, 0, h);
+    sh.addColorStop(0, 'rgba(255,252,242,0.10)'); sh.addColorStop(0.6, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(60,52,40,0.10)');
+    g.fillStyle = sh; g.fillRect(0, 0, w, h);
+    stains(g, w, h, 0, w, 76, 260, 12, '88,78,62', 0.065, 130);
+    grain(g, w, h, 0.24);
   });
-  const texCanteen = canvasTex(256, 256, (g, w, h) => {
+  function drawCanteen(g, w, h) {
     g.fillStyle = '#efe3c8'; g.fillRect(0, 0, w, h);
     speckle(g, w, h, ['#f7eedb', '#e2d4b4'], 140, 2, 6, 0.22);
     g.fillStyle = '#2d6aa8'; g.fillRect(0, 58, w, 24);
@@ -629,22 +909,69 @@
     g.fillStyle = '#8a5a32'; g.fillRect(20, h - 48, w - 40, 22);
     g.fillStyle = '#6c4526'; g.fillRect(20, h - 26, w - 40, 10);
     g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(20, h - 16, w - 40, 6);
+  }
+  const texCanteen = canvasTex(512, 512, (g, w, h) => {
+    g.save(); g.scale(2, 2); drawCanteen(g, 256, 256); g.restore();
+    let sh = g.createLinearGradient(0, 0, 0, h);
+    sh.addColorStop(0, 'rgba(255,250,236,0.10)'); sh.addColorStop(0.65, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(64,48,28,0.10)');
+    g.fillStyle = sh; g.fillRect(0, 0, w, h);
+    stains(g, w, h, 0, w, 70, 240, 10, '90,74,48', 0.06, 120);
+    grain(g, w, h, 0.24);
   });
+  /* basketball court from the tour: blue surface, coral-red keys, yellow centre circle */
   const texCourt = canvasTex(512, 340, (g, w, h) => {
-    g.fillStyle = '#b43a2c'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#2f5da8'; g.fillRect(26, 26, w - 52, h - 52);
-    g.fillStyle = '#e2b23a'; g.fillRect(26, h / 2 - 70, 104, 140); g.fillRect(w - 130, h / 2 - 70, 104, 140);
+    g.fillStyle = '#3f72b4'; g.fillRect(0, 0, w, h);
+    softBlotches(g, w, h, ['#4a7fc2', '#3565a4', '#5a8bcb', '#34619f'], 16, 30, 95, 0.35, 424);
+    speckle(g, w, h, ['#4a7fc2', '#3565a4', '#5a8bcb'], 420, 2, 6, 0.2);
+    /* outer blue-grey run-off border */
+    g.strokeStyle = '#2f5a95'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14);
+    /* coral-red keys */
+    g.fillStyle = '#d15162';
+    g.fillRect(26, h / 2 - 72, 112, 144); g.fillRect(w - 138, h / 2 - 72, 112, 144);
+    speckle(g, w, h, ['#c14656', '#e06170'], 80, 2, 5, 0.16);
+    /* yellow centre circle with white outline */
+    g.fillStyle = '#e9c65b'; g.beginPath(); g.arc(w / 2, h / 2, 54, 0, 6.283); g.fill();
     g.strokeStyle = '#f4eedb'; g.lineWidth = 5;
     g.strokeRect(26, 26, w - 52, h - 52);
-    g.beginPath(); g.arc(w / 2, h / 2, 50, 0, 6.283); g.stroke();
+    g.beginPath(); g.arc(w / 2, h / 2, 54, 0, 6.283); g.stroke();
     g.beginPath(); g.moveTo(w / 2, 26); g.lineTo(w / 2, h - 26); g.stroke();
-    g.beginPath(); g.arc(130, h / 2, 34, -1.57, 1.57); g.stroke();
-    g.beginPath(); g.arc(w - 130, h / 2, 34, 1.57, 4.71); g.stroke();
-    g.fillStyle = '#d8d2c2'; g.fillRect(8, h / 2 - 26, 18, 52); g.fillRect(w - 26, h / 2 - 26, 18, 52);
-    g.strokeStyle = '#8a6a20'; g.lineWidth = 6;
+    g.strokeRect(26, h / 2 - 72, 112, 144); g.strokeRect(w - 138, h / 2 - 72, 112, 144);
+    g.beginPath(); g.arc(126, h / 2, 46, -1.57, 1.57); g.stroke();
+    g.beginPath(); g.arc(w - 126, h / 2, 46, 1.57, 4.71); g.stroke();
+    /* backboards / hoops shadows at the ends */
+    g.fillStyle = '#d8d2c2'; g.fillRect(8, h / 2 - 28, 18, 56); g.fillRect(w - 26, h / 2 - 28, 18, 56);
+    g.strokeStyle = '#e2833d'; g.lineWidth = 6;
     g.beginPath(); g.arc(34, h / 2, 13, 0, 6.283); g.stroke();
     g.beginPath(); g.arc(w - 34, h / 2, 13, 0, 6.283); g.stroke();
+    grain(g, w, h, 0.26);
   }, { clamp: true });
+  /* sand volleyball court: white lines on packed sand */
+  const texVolley = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#c9a987'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, ['#d4b695', '#bd9c79', '#e0c4a6', '#b3906d'], 700, 1, 4, 0.32);
+    g.strokeStyle = '#fbf7ee'; g.lineWidth = 5;
+    g.strokeRect(22, 22, w - 44, h - 44);
+    g.beginPath(); g.moveTo(22, h / 2); g.lineTo(w - 22, h / 2); g.stroke();
+    g.lineWidth = 3;
+    g.beginPath(); g.moveTo(22, h * 0.34); g.lineTo(w - 22, h * 0.34); g.stroke();
+    g.beginPath(); g.moveTo(22, h * 0.66); g.lineTo(w - 22, h * 0.66); g.stroke();
+  }, { clamp: true });
+  /* rooftop solar array (grid of cells) */
+  const texSolar = canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#162b52'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 32) {
+      for (let x = 0; x < w; x += 32) {
+        const grd = g.createLinearGradient(x, y, x + 32, y + 32);
+        grd.addColorStop(0, '#274d86'); grd.addColorStop(0.5, '#173462'); grd.addColorStop(1, '#2c5a98');
+        g.fillStyle = grd; g.fillRect(x + 2, y + 2, 28, 28);
+      }
+    }
+    g.strokeStyle = 'rgba(200,215,235,0.7)'; g.lineWidth = 1.5;
+    for (let k = 0; k <= 4; k++) {
+      g.beginPath(); g.moveTo(k * 32, 0); g.lineTo(k * 32, h); g.stroke();
+      g.beginPath(); g.moveTo(0, k * 32); g.lineTo(w, k * 32); g.stroke();
+    }
+  });
   const texFence = canvasTex(64, 64, (g, w, h) => {
     g.clearRect(0, 0, w, h);
     g.strokeStyle = '#4b8f56'; g.lineWidth = 2;
@@ -681,6 +1008,7 @@
     earth: new THREE.MeshStandardMaterial({ map: texEarth, roughness: 0.97 }),
     road: new THREE.MeshStandardMaterial({ map: texRoad, roughness: 0.94 }),
     foot: new THREE.MeshStandardMaterial({ map: texFoot, roughness: 0.93 }),
+    paver: new THREE.MeshStandardMaterial({ map: texPaver, roughness: 0.9 }),
     stone: new THREE.MeshStandardMaterial({ map: texStone, roughness: 0.9 }),
     brickGlass: new THREE.MeshStandardMaterial({ map: texBrickGlass, roughness: 0.82 }),
     block2: new THREE.MeshStandardMaterial({ map: texBlock2, roughness: 0.86 }),
@@ -689,15 +1017,28 @@
     auditorium: new THREE.MeshStandardMaterial({ map: texAuditorium, roughness: 0.88 }),
     hostel: new THREE.MeshStandardMaterial({ map: texHostel, roughness: 0.86 }),
     canteen: new THREE.MeshStandardMaterial({ map: texCanteen, roughness: 0.86 }),
-    brick: std(0xa5432f, { roughness: 0.9 }),
-    brickDark: std(0x7e2e22),
-    cream: std(0xead9b4),
-    white: std(0xf3efe3),
-    ochre: std(0xb9722b, { roughness: 0.9 }),
+    brick: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xa5432f, roughness: 0.9 }),
+    brickDark: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0x7e2e22, roughness: 0.9 }),
+    terracotta: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xbd7249, roughness: 0.93 }),
+    peach: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xe3a878, roughness: 0.93 }),
+    peachDark: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xb97950, roughness: 0.92 }),
+    greyStone: new THREE.MeshStandardMaterial({ map: texStone, color: 0x8f959b, roughness: 0.9 }),
+    glassTeal: new THREE.MeshStandardMaterial({ color: 0x3b8ea6, roughness: 0.22, metalness: 0.38, emissive: 0x0e3b4a, emissiveIntensity: 0.25 }),
+    solar: new THREE.MeshStandardMaterial({ map: texSolar, roughness: 0.35, metalness: 0.3 }),
+    volley: new THREE.MeshStandardMaterial({ map: texVolley, roughness: 0.95 }),
+    badminton: new THREE.MeshStandardMaterial({ map: texBadminton, roughness: 0.9 }),
+    sand: new THREE.MeshStandardMaterial({ map: texSand, roughness: 0.96 }),
+    netWhite: new THREE.MeshBasicMaterial({ map: texNet, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide, color: 0xf4f2ec }),
+    field: new THREE.MeshStandardMaterial({ map: texField, roughness: 0.97 }),
+    fieldDry: new THREE.MeshStandardMaterial({ map: texField, color: 0xd9c091, roughness: 0.97 }),
+    gymGreen: std(0x5aa340, { roughness: 0.72 }),
+    cream: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xead9b4, roughness: 0.9 }),
+    white: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xf3efe3, roughness: 0.88 }),
+    ochre: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xb9722b, roughness: 0.9 }),
     ochreDark: std(0x8f5220),
-    yellow: std(0xd9a93a),
-    maroon: std(0x6f2c29),
-    roof: std(0xb7b0a0),
+    yellow: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xd9a93a, roughness: 0.88 }),
+    maroon: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0x6f2c29, roughness: 0.88 }),
+    roof: new THREE.MeshStandardMaterial({ map: texConcrete, color: 0xe8e3da, roughness: 0.92 }),
     slab: std(0xd8d2c4),
     roofWhite: new THREE.MeshStandardMaterial({ color: 0xece8de, roughness: 0.62, side: THREE.DoubleSide }),
     blue: std(0x2b5ea6),
@@ -708,14 +1049,14 @@
     glassDark: std(0x22384a, { roughness: 0.35, metalness: 0.2, emissive: 0x16324e, emissiveIntensity: 0.15 }),
     hedge: std(0x2f5a2a, { roughness: 0.95 }),
     clay: std(0xb8603e, { roughness: 0.96 }),
-    busYellow: std(0xe5b31e, { roughness: 0.55 }),
+    busYellow: std(0xf0be1f, { roughness: 0.55 }),
     busBlue: std(0x2b5fa8, { roughness: 0.55 }),
     tank: std(0x2e3236, { roughness: 0.6 }),
     fence: new THREE.MeshBasicMaterial({ map: texFence, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide }),
     court: new THREE.MeshStandardMaterial({ map: texCourt, roughness: 0.9 }),
     lamp: std(0xfff0d0, { emissive: 0xffd28a, emissiveIntensity: 0.25, roughness: 0.4 }),
     trunk: std(0x5b4230, { roughness: 0.95 }),
-    leaf: std(0xffffff, { roughness: 0.92 }),
+    leaf: std(0xffffff, { roughness: 0.92, vertexColors: true }),
     palmTrunk: std(0x7a6242, { roughness: 0.92 }),
     palmLeaf: std(0xffffff, { roughness: 0.88, side: THREE.DoubleSide }),
     cloud: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.82, fog: false, depthWrite: false }),
@@ -906,30 +1247,34 @@
   /* =====================================================================
      SIGN ATLAS (one canvas texture → one merged draw call for all signs)
      ===================================================================== */
-  const ATLAS_W = 2048, ATLAS_H = 1024;
+  const ATLAS_W = 2048, ATLAS_H = 1280;
   const atlasCanvas = document.createElement('canvas');
   atlasCanvas.width = ATLAS_W; atlasCanvas.height = ATLAS_H;
   const ag = atlasCanvas.getContext('2d');
   const AR = {
-    gateSign:   [0, 0, 768, 256],
-    crest:      [768, 0, 256, 256],
-    mallikarjuna:[0, 256, 768, 160],
-    block1:     [0, 416, 512, 96],
-    block2:     [512, 416, 512, 96],
-    block3:     [0, 512, 512, 96],
-    library:    [512, 512, 512, 128],
-    auditorium: [0, 640, 512, 112],
-    boyshostel: [512, 640, 512, 112],
-    girlshostel:[0, 752, 512, 112],
-    canteen:    [512, 752, 512, 112],
-    snackbell:  [1024, 0, 384, 96],
-    busbay:     [1024, 96, 384, 96],
-    iloveace:   [1024, 192, 768, 256],
-    dir1:       [1024, 448, 384, 80],
-    dir2:       [1408, 448, 384, 80],
-    dir3:       [1024, 528, 384, 80],
-    dir4:       [1408, 528, 384, 80],
-    mess:       [1024, 608, 384, 80]
+    gateCrest:  [0, 0, 256, 256],
+    gateSign:   [256, 0, 768, 256],
+    gateTelugu: [1024, 0, 768, 256],
+    tedx:       [1792, 0, 256, 256],
+    mallikarjuna: [0, 256, 768, 160],
+    sathyam:    [768, 256, 512, 160],
+    mic:        [1280, 256, 640, 160],
+    auditorium: [0, 416, 512, 112],
+    boyshostel: [512, 416, 512, 112],
+    girlshostel:[1024, 416, 512, 112],
+    canteen:    [1536, 416, 512, 112],
+    block1:     [0, 544, 512, 96],
+    block2:     [512, 544, 512, 96],
+    block3:     [1024, 544, 512, 96],
+    snackbell:  [1536, 544, 384, 96],
+    busbay:     [1536, 640, 384, 96],
+    iloveace:   [0, 752, 768, 256],
+    dirL:       [768, 752, 432, 520],
+    dirR:       [1200, 752, 432, 300],
+    mess:       [1200, 1064, 384, 80],
+    incubation: [1632, 752, 384, 60],
+    examcell:   [1632, 812, 384, 60],
+    centrallib: [1632, 872, 384, 60]
   };
   function atlasText(name, text, o) {
     o = o || {};
@@ -974,50 +1319,276 @@
     });
     ag.restore();
   }
-  atlasText('gateSign', 'ACE ENGINEERING COLLEGE\nUGC AUTONOMOUS', { color: '#fff6e8', size: 66, shadow: true, lineHeight: 84, spacing: 3, stroke: 'rgba(70,35,8,0.55)', strokeW: 7 });
-  atlasText('mallikarjuna', 'MALLIKARJUNA', { color: '#17345c', size: 104, spacing: 12 });
-  atlasText('block1', 'ACADEMIC BLOCK - 1', { bg: '#f6f1e4', color: '#17345c', size: 50, spacing: 5, radius: 12 });
+  function fitFont(txt, maxW, size, weight, family, style) {
+    let fs = size;
+    for (let guard = 0; guard < 120; guard++) {
+      ag.font = (style ? style + ' ' : '') + (weight || 800) + ' ' + fs + 'px ' + (family || '"DejaVu Sans", Arial, sans-serif');
+      if (ag.measureText(txt).width <= maxW || fs <= 10) break;
+      fs -= 1;
+    }
+    return fs;
+  }
+  function roundRect(x, y, w, h, rad) {
+    ag.beginPath();
+    ag.moveTo(x + rad, y); ag.lineTo(x + w - rad, y); ag.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ag.lineTo(x + w, y + h - rad); ag.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ag.lineTo(x + rad, y + h); ag.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ag.lineTo(x, y + rad); ag.quadraticCurveTo(x, y, x + rad, y); ag.closePath();
+  }
+  /* gate crest: bronze-and-silver circular emblem with laurel, torch and open book */
+  (function drawCrest() {
+    const r = AR.gateCrest, cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, R = r[2] / 2 - 4;
+    ag.save();
+    ag.letterSpacing = '0px';
+    ag.beginPath(); ag.arc(cx, cy, R, 0, 6.283);
+    const ring = ag.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+    ring.addColorStop(0, '#d9dee2'); ring.addColorStop(0.28, '#8b949c'); ring.addColorStop(0.5, '#eef2f5');
+    ring.addColorStop(0.72, '#8a7a66'); ring.addColorStop(1, '#c9b089');
+    ag.fillStyle = ring; ag.fill();
+    ag.beginPath(); ag.arc(cx, cy, R - 15, 0, 6.283);
+    const inner = ag.createRadialGradient(cx - 18, cy - 24, 8, cx, cy, R - 15);
+    inner.addColorStop(0, '#7a5a3b'); inner.addColorStop(0.55, '#4f3724'); inner.addColorStop(1, '#2e1f14');
+    ag.fillStyle = inner; ag.fill();
+    ag.lineWidth = 4; ag.strokeStyle = '#e6d3ae'; ag.stroke();
+    /* laurel wreath arcs */
+    ag.strokeStyle = '#e9d7b4'; ag.lineWidth = 5;
+    for (const side of [-1, 1]) {
+      ag.beginPath(); ag.arc(cx, cy + 4, R - 38, side > 0 ? 0.55 : Math.PI - 0.55, side > 0 ? 2.15 : Math.PI + 0.95, side < 0);
+      ag.stroke();
+      for (let k = 0; k < 7; k++) {
+        const a = (side > 0 ? 0.72 : Math.PI - 0.72) + side * k * 0.2;
+        const lx = cx + Math.cos(a) * (R - 42), ly = cy + 4 + Math.sin(a) * (R - 42);
+        ag.save(); ag.translate(lx, ly); ag.rotate(a + side * 0.9);
+        ag.beginPath(); ag.ellipse(0, 0, 9, 4, 0, 0, 6.283); ag.fillStyle = '#ead9b8'; ag.fill();
+        ag.restore();
+      }
+    }
+    /* torch */
+    ag.fillStyle = '#f0dfbf';
+    ag.beginPath(); ag.moveTo(cx, cy - 60); ag.quadraticCurveTo(cx + 17, cy - 30, cx + 5, cy - 8); ag.quadraticCurveTo(cx - 5, cy + 2, cx - 13, cy - 10); ag.quadraticCurveTo(cx - 13, cy - 34, cx, cy - 60); ag.fill();
+    ag.fillRect(cx - 5, cy - 10, 10, 30);
+    ag.fillRect(cx - 16, cy - 12, 32, 6);
+    /* open book */
+    ag.beginPath(); ag.moveTo(cx - 40, cy + 26); ag.quadraticCurveTo(cx - 20, cy + 20, cx, cy + 34); ag.quadraticCurveTo(cx + 20, cy + 20, cx + 40, cy + 26);
+    ag.lineTo(cx + 40, cy + 48); ag.quadraticCurveTo(cx + 20, cy + 42, cx, cy + 56); ag.quadraticCurveTo(cx - 20, cy + 42, cx - 40, cy + 48); ag.closePath();
+    ag.fillStyle = '#f4e6ca'; ag.fill();
+    ag.strokeStyle = '#5b3a22'; ag.lineWidth = 2;
+    ag.beginPath(); ag.moveTo(cx, cy + 34); ag.lineTo(cx, cy + 56); ag.stroke();
+    /* SINCE 2007 ribbon */
+    ag.fillStyle = '#c0392b';
+    ag.beginPath(); ag.moveTo(cx - 42, cy + 68); ag.lineTo(cx + 42, cy + 68); ag.lineTo(cx + 42, cy + 88); ag.lineTo(cx, cy + 80); ag.lineTo(cx - 42, cy + 88); ag.closePath(); ag.fill();
+    ag.fillStyle = '#fdf2dd'; ag.font = '700 17px "DejaVu Sans", Arial, sans-serif'; ag.textAlign = 'center'; ag.textBaseline = 'middle';
+    ag.fillText('SINCE 2007', cx, cy + 73);
+    ag.restore();
+  })();
+  /* gate right-wall lettering: ACE / Engineering College / UGC AUTONOMOUS */
+  (function drawGateSign() {
+    const r = AR.gateSign, x = r[0], y = r[1], w = r[2], h = r[3];
+    ag.save(); ag.letterSpacing = '0px';
+    ag.textAlign = 'center'; ag.textBaseline = 'middle';
+    const metal = ag.createLinearGradient(0, y + 10, 0, y + h - 26);
+    metal.addColorStop(0, '#fff6e2'); metal.addColorStop(0.45, '#ecd3a8'); metal.addColorStop(0.7, '#d8b681'); metal.addColorStop(1, '#f6e5c4');
+    const line = (txt, cy, size, weight, spacing) => {
+      ag.font = weight + ' ' + size + 'px "DejaVu Sans", Arial, sans-serif';
+      ag.letterSpacing = spacing + 'px';
+      ag.lineJoin = 'round'; ag.strokeStyle = 'rgba(92,48,18,0.72)'; ag.lineWidth = Math.max(4, size * 0.075);
+      ag.strokeText(txt, x + w / 2, cy);
+      ag.fillStyle = metal; ag.fillText(txt, x + w / 2, cy);
+    };
+    line('ACE', y + 84, 138, 900, 10);
+    line('Engineering College', y + 160, 48, 800, 2);
+    line('UGC AUTONOMOUS', y + 214, 34, 700, 7);
+    ag.restore();
+  })();
+  /* gate left-wall Telugu lettering */
+  (function drawGateTelugu() {
+    const r = AR.gateTelugu, x = r[0], y = r[1], w = r[2], h = r[3];
+    ag.save(); ag.letterSpacing = '0px';
+    ag.textAlign = 'center'; ag.textBaseline = 'middle';
+    const fam = '"Noto Sans Telugu", "Nirmala UI", "Kohinoor Telugu", "DejaVu Sans", sans-serif';
+    const put = (txt, cy, size, weight) => {
+      const fs = fitFont(txt, w - 46, size, weight, fam);
+      ag.font = weight + ' ' + fs + 'px ' + fam;
+      ag.lineJoin = 'round'; ag.strokeStyle = 'rgba(70,30,10,0.62)'; ag.lineWidth = Math.max(5, fs * 0.08);
+      ag.strokeText(txt, x + w / 2, cy);
+      ag.fillStyle = '#f9ebd2'; ag.fillText(txt, x + w / 2, cy);
+    };
+    put('ఏస్ ఇంజినీరింగ్ కళాశాల', y + 96, 82, 800);
+    put('యూజీసీ అటానమస్', y + 186, 50, 700);
+    ag.restore();
+  })();
+  /* TEDx hoarding beside the gate */
+  (function drawTedx() {
+    const r = AR.tedx, x = r[0], y = r[1], w = r[2], h = r[3];
+    ag.save(); ag.letterSpacing = '0px';
+    const g = ag.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, '#152238'); g.addColorStop(1, '#0a1120');
+    ag.fillStyle = g; ag.fillRect(x, y, w, h);
+    ag.strokeStyle = '#e62b1e'; ag.lineWidth = 6; ag.strokeRect(x + 3, y + 3, w - 6, h - 6);
+    ag.textAlign = 'center'; ag.textBaseline = 'middle';
+    ag.font = '900 62px "DejaVu Sans", Arial, sans-serif'; ag.fillStyle = '#e62b1e';
+    ag.fillText('TEDx', x + w / 2 - 14, y + 52);
+    ag.font = '900 34px "DejaVu Sans", Arial, sans-serif'; ag.fillStyle = '#ffffff';
+    ag.fillText('ACE', x + w / 2 + 62, y + 62);
+    ag.font = '600 17px "DejaVu Sans", Arial, sans-serif'; ag.fillStyle = '#e8eef7';
+    ag.fillText('Engineering College', x + w / 2, y + 96);
+    ag.strokeStyle = 'rgba(255,255,255,0.35)'; ag.lineWidth = 2;
+    ag.beginPath(); ag.moveTo(x + 30, y + 116); ag.lineTo(x + w - 30, y + 116); ag.stroke();
+    ag.fillStyle = '#ffffff'; ag.font = '700 16px "DejaVu Sans", Arial, sans-serif';
+    ag.fillText('Welcome to TEDx ACE', x + w / 2, y + 140);
+    ag.fillText('Engineering College!', x + w / 2, y + 161);
+    ag.fillStyle = '#f2c14e'; ag.font = '600 12.5px "DejaVu Sans", Arial, sans-serif';
+    ag.fillText('Discover the power of U-Turns & transform', x + w / 2, y + 190);
+    ag.fillText('setbacks into success!', x + w / 2, y + 207);
+    ag.restore();
+  })();
+  atlasText('mallikarjuna', 'MALLIKARJUNA', { color: '#fff6e6', size: 108, spacing: 8, shadow: true, stroke: 'rgba(120,62,24,0.72)', strokeW: 6 });
+  atlasText('sathyam', 'SATHYAM', { color: '#fff6e6', size: 108, spacing: 12, shadow: true, stroke: 'rgba(120,62,24,0.72)', strokeW: 6 });
+  atlasText('block1', 'ACADEMIC BLOCK', { bg: '#f6f1e4', color: '#17345c', size: 52, spacing: 5, radius: 12 });
   atlasText('block2', 'ACADEMIC BLOCK - 2', { bg: '#f6f1e4', color: '#6f2c29', size: 50, spacing: 5, radius: 12 });
   atlasText('block3', 'ACADEMIC BLOCK - 3', { bg: '#f6f1e4', color: '#1f6a7a', size: 50, spacing: 5, radius: 12 });
-  atlasText('library', 'CENTRAL LIBRARY', { bg: '#f6f1e4', color: '#7e2e22', size: 66, spacing: 6, radius: 12 });
-  atlasText('auditorium', 'AUDITORIUM', { bg: '#f6f1e4', color: '#6b4a12', size: 60, spacing: 7, radius: 12 });
-  atlasText('boyshostel', 'BOYS HOSTEL', { bg: '#f6f1e4', color: '#5a3a12', size: 60, spacing: 6, radius: 12 });
-  atlasText('girlshostel', 'GIRLS HOSTEL', { bg: '#f6f1e4', color: '#5a3a12', size: 60, spacing: 6, radius: 12 });
-  atlasText('canteen', 'CANTEEN · FOOD COURT', { bg: '#f6f1e4', color: '#2b5ea6', size: 48, spacing: 4, radius: 12 });
+  atlasText('auditorium', 'RAMAIAH AUDITORIUM', { bg: '#f6f1e4', color: '#6b4a12', size: 48, spacing: 3, radius: 12 });
+  atlasText('boyshostel', 'SUBHASH BOYS HOSTEL', { bg: '#f6f1e4', color: '#5a3a12', size: 44, spacing: 3, radius: 12 });
+  atlasText('girlshostel', 'SUBHAM GIRLS HOSTEL', { bg: '#f6f1e4', color: '#5a3a12', size: 44, spacing: 3, radius: 12 });
+  atlasText('canteen', 'CAFETERIA · CANTEEN', { bg: '#f6f1e4', color: '#2b5ea6', size: 46, spacing: 3, radius: 12 });
   atlasText('snackbell', 'SNACK BELL', { bg: '#7a4e2c', color: '#ffe9c4', size: 55, spacing: 6, radius: 10, border: '#3f2712' });
   atlasText('busbay', 'BUS BAY', { bg: '#2b5ea6', color: '#ffffff', size: 56, spacing: 8, radius: 10 });
   atlasText('mess', 'MESS', { bg: '#f6f1e4', color: '#7a4e2c', size: 54, spacing: 8, radius: 10 });
-  atlasText('dir1', 'ACADEMIC BLOCK 1  ↑', { bg: '#24549a', color: '#ffffff', size: 40, spacing: 2, radius: 8, border: '#ffffff', borderW: 4 });
-  atlasText('dir2', '←  LIBRARY', { bg: '#24549a', color: '#ffffff', size: 40, spacing: 2, radius: 8, border: '#ffffff', borderW: 4 });
-  atlasText('dir3', 'AUDITORIUM  →', { bg: '#24549a', color: '#ffffff', size: 40, spacing: 2, radius: 8, border: '#ffffff', borderW: 4 });
-  atlasText('dir4', 'SPORTS  →', { bg: '#24549a', color: '#ffffff', size: 40, spacing: 2, radius: 8, border: '#ffffff', borderW: 4 });
-  /* crest: blue disc with white rings + torch/book emblem */
-  (function drawCrest() {
-    const r = AR.crest, cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, R = r[2] / 2 - 8;
-    ag.save();
-    ag.beginPath(); ag.arc(cx, cy, R, 0, 6.283); ag.fillStyle = '#1e4e9e'; ag.fill();
-    ag.lineWidth = 10; ag.strokeStyle = '#f6f1e4'; ag.stroke();
-    ag.beginPath(); ag.arc(cx, cy, R - 24, 0, 6.283); ag.lineWidth = 4; ag.stroke();
-    ag.fillStyle = '#f6f1e4';
-    ag.beginPath(); ag.moveTo(cx, cy - 74); ag.quadraticCurveTo(cx + 30, cy - 30, cx + 8, cy + 6); ag.quadraticCurveTo(cx - 8, cy + 20, cx - 22, cy - 4); ag.quadraticCurveTo(cx - 22, cy - 40, cx, cy - 74); ag.fill();
-    ag.fillRect(cx - 34, cy + 14, 68, 10);
-    ag.beginPath(); ag.moveTo(cx - 44, cy + 34); ag.quadraticCurveTo(cx - 20, cy + 30, cx, cy + 42); ag.quadraticCurveTo(cx + 20, cy + 30, cx + 44, cy + 34); ag.lineTo(cx + 44, cy + 52); ag.quadraticCurveTo(cx + 20, cy + 48, cx, cy + 60); ag.quadraticCurveTo(cx - 20, cy + 48, cx - 44, cy + 52); ag.closePath(); ag.fill();
+  /* Sathyam Block terracotta panel lettering */
+  atlasText('incubation', 'INCUBATION CENTRE', { color: '#3a1c15', size: 42, spacing: 1.5 });
+  atlasText('examcell', 'EXAMINATION CELL', { color: '#3a1c15', size: 42, spacing: 1.5 });
+  atlasText('centrallib', 'CENTRAL LIBRARY', { color: '#3a1c15', size: 42, spacing: 1.5 });
+  /* Microsoft Innovation Center brushed-steel plaque */
+  (function drawMIC() {
+    const r = AR.mic, x = r[0], y = r[1], w = r[2], h = r[3];
+    ag.save(); ag.letterSpacing = '0px';
+    const g = ag.createLinearGradient(x, y, x + w, y + h);
+    g.addColorStop(0, '#dfe4e8'); g.addColorStop(0.35, '#f4f6f8'); g.addColorStop(0.6, '#b9c1c8'); g.addColorStop(1, '#e6eaee');
+    ag.fillStyle = g; ag.fillRect(x, y, w, h);
+    ag.strokeStyle = 'rgba(60,68,76,0.65)'; ag.lineWidth = 4; ag.strokeRect(x + 2, y + 2, w - 4, h - 4);
+    const sq = 24, gap = 4, lx = x + 38, ly = y + 36;
+    const cols = ['#f25022', '#7fba00', '#00a4ef', '#ffb900'];
+    for (let i = 0; i < 4; i++) {
+      ag.fillStyle = cols[i];
+      ag.fillRect(lx + (i % 2) * (sq + gap), ly + Math.floor(i / 2) * (sq + gap), sq, sq);
+    }
+    ag.textAlign = 'left'; ag.textBaseline = 'middle';
+    ag.fillStyle = '#22272b'; ag.font = '700 40px "DejaVu Sans", Arial, sans-serif';
+    ag.fillText('Microsoft', lx + 68, y + 54);
+    const mw = ag.measureText('Microsoft').width;
+    ag.fillStyle = '#5b646b'; ag.fillRect(lx + 68 + mw + 16, y + 30, 3, 46);
+    ag.fillStyle = '#2b3137'; ag.font = '600 25px "DejaVu Sans", Arial, sans-serif';
+    ag.fillText('Innovation', lx + 68 + mw + 34, y + 43);
+    ag.fillText('Center', lx + 68 + mw + 34, y + 69);
+    ag.strokeStyle = 'rgba(60,68,76,0.4)'; ag.lineWidth = 2;
+    ag.beginPath(); ag.moveTo(x + 36, y + 106); ag.lineTo(x + w - 36, y + 106); ag.stroke();
+    ag.textAlign = 'center'; ag.fillStyle = '#8a2f24'; ag.font = '700 24px "DejaVu Sans", Arial, sans-serif';
+    if (ag.letterSpacing !== undefined) ag.letterSpacing = '4px';
+    ag.fillText('ACE  ·  MIC SKILL CENTER', x + w / 2, y + 132);
     ag.restore();
   })();
-  /* I ❤ ACE letters on transparent background */
+  /* white two-panel campus directory board (left: Sathyam Block; right: other landmarks) */
+  (function drawDirectory() {
+    const panel = (r, chevronSide) => {
+      const x = r[0], y = r[1], w = r[2], h = r[3];
+      ag.save();
+      ag.shadowColor = 'rgba(0,0,0,0.28)'; ag.shadowBlur = 10; ag.shadowOffsetY = 4;
+      ag.fillStyle = '#f7f4ec'; roundRect(x + 6, y + 6, w - 12, h - 12, 16); ag.fill();
+      ag.restore();
+      ag.save();
+      ag.strokeStyle = '#c9c2b2'; ag.lineWidth = 3;
+      roundRect(x + 6, y + 6, w - 12, h - 12, 16); ag.stroke();
+      /* red chevrons on the outer edge */
+      ag.strokeStyle = '#c0392b'; ag.lineWidth = 9; ag.lineCap = 'round'; ag.lineJoin = 'round';
+      const cxs = chevronSide < 0 ? x + 34 : x + w - 34;
+      const dir = chevronSide < 0 ? -1 : 1;
+      for (const oy of [0, 34]) {
+        const cy = y + h / 2 - 17 + oy;
+        ag.beginPath(); ag.moveTo(cxs - dir * 9, cy - 13); ag.lineTo(cxs + dir * 9, cy); ag.lineTo(cxs - dir * 9, cy + 13); ag.stroke();
+      }
+      ag.restore();
+      return { x, y, w, h };
+    };
+    const famSerif = 'Georgia, "DejaVu Serif", serif';
+    /* LEFT PANEL — SATHYAM BLOCK list */
+    {
+      const p = panel(AR.dirL, -1);
+      const cx = p.x + p.w / 2 + 16;
+      ag.save(); ag.letterSpacing = '0px'; ag.textAlign = 'center'; ag.textBaseline = 'middle';
+      ag.fillStyle = '#1f3f7a';
+      let fs = fitFont('SATHYAM BLOCK', p.w - 112, 38, 800);
+      ag.font = '800 ' + fs + 'px "DejaVu Sans", Arial, sans-serif';
+      ag.fillText('SATHYAM BLOCK', cx, p.y + 54);
+      ag.strokeStyle = '#c9a34a'; ag.lineWidth = 4;
+      ag.beginPath(); ag.moveTo(p.x + 72, p.y + 84); ag.lineTo(p.x + p.w - 56, p.y + 84); ag.stroke();
+      const items = ['Principal Office', 'Exam Branch', 'Administrative Cell', 'Central Library', 'Training & Placement Cell', 'Incubation Centres', 'Cafeteria / Canteen'];
+      ag.fillStyle = '#7c2b22';
+      items.forEach((txt, i) => {
+        const cy = p.y + 126 + i * 55;
+        const f = fitFont(txt, p.w - 118, 33, 700, famSerif, 'italic');
+        ag.font = 'italic 700 ' + f + 'px ' + famSerif;
+        ag.fillText(txt, cx, cy);
+        if (i < items.length - 1) {
+          ag.strokeStyle = 'rgba(124,43,34,0.18)'; ag.lineWidth = 1.5;
+          ag.beginPath(); ag.moveTo(p.x + 94, cy + 28); ag.lineTo(p.x + p.w - 74, cy + 28); ag.stroke();
+        }
+      });
+      ag.restore();
+    }
+    /* RIGHT PANEL — other named destinations */
+    {
+      const p = panel(AR.dirR, 1);
+      const cx = p.x + p.w / 2 - 14;
+      ag.save(); ag.letterSpacing = '0px'; ag.textAlign = 'center'; ag.textBaseline = 'middle';
+      const lines = ['JAGANNADHA', 'STAFF QUARTERS', 'RAMAIAH AUDITORIUM', 'SUBHAM GIRLS HOSTEL', 'SUBHASH BOYS HOSTEL'];
+      ag.fillStyle = '#1f3f7a';
+      let cy = p.y + 44;
+      lines.forEach((txt, i) => {
+        const f = fitFont(txt, p.w - 112, i === 0 ? 32 : 30, 800);
+        ag.font = '800 ' + f + 'px "DejaVu Sans", Arial, sans-serif';
+        ag.fillText(txt, cx, cy);
+        cy += 36;
+        if (i === 1) {
+          ag.strokeStyle = '#c9a34a'; ag.lineWidth = 3;
+          ag.beginPath(); ag.moveTo(p.x + 62, cy - 12); ag.lineTo(p.x + p.w - 62, cy - 12); ag.stroke();
+          cy += 14;
+        }
+      });
+      ag.restore();
+    }
+  })();
+  /* chrome I ❤ ACE letters on transparent background (red heart, dark outline) */
   (function drawILoveACE() {
     const r = AR.iloveace, x = r[0], y = r[1], w = r[2], h = r[3];
-    ag.save();
-    ag.font = '900 168px "DejaVu Sans", Arial, sans-serif';
+    ag.save(); ag.letterSpacing = '0px';
+    ag.font = '900 176px "DejaVu Sans", Arial, sans-serif';
     ag.textAlign = 'center'; ag.textBaseline = 'middle';
-    const cy = y + h / 2 + 6;
-    const drawT = (txt, cx, col) => {
-      ag.lineJoin = 'round'; ag.strokeStyle = '#1b3a22'; ag.lineWidth = 18; ag.strokeText(txt, cx, cy);
-      ag.fillStyle = col; ag.fillText(txt, cx, cy);
+    const cy = y + h / 2 + 4;
+    const chrome = ag.createLinearGradient(0, y + 28, 0, y + h - 26);
+    chrome.addColorStop(0, '#ffffff'); chrome.addColorStop(0.22, '#e7eef4'); chrome.addColorStop(0.42, '#9aa8b4');
+    chrome.addColorStop(0.55, '#f9fcff'); chrome.addColorStop(0.74, '#6f7f8c'); chrome.addColorStop(0.9, '#cfd9e1'); chrome.addColorStop(1, '#f2f7fb');
+    const drawT = (txt, cx) => {
+      ag.lineJoin = 'round'; ag.strokeStyle = '#16212b'; ag.lineWidth = 13; ag.strokeText(txt, cx, cy + 2);
+      ag.fillStyle = chrome; ag.fillText(txt, cx, cy + 2);
+      ag.strokeStyle = 'rgba(255,255,255,0.55)'; ag.lineWidth = 2; ag.strokeText(txt, cx, cy + 2);
     };
-    drawT('I', x + 110, '#ffffff');
-    drawT('♥', x + 265, '#e0312e');
-    drawT('ACE', x + 570, '#ffffff');
+    drawT('I', x + 96);
+    drawT('ACE', x + 566);
+    /* red heart */
+    const hx = x + 268, hy = y + h / 2 + 8, s = 92;
+    ag.beginPath();
+    ag.moveTo(hx, hy + s * 0.72);
+    ag.bezierCurveTo(hx - s * 1.18, hy + s * 0.02, hx - s * 0.86, hy - s * 0.86, hx - s * 0.34, hy - s * 0.62);
+    ag.bezierCurveTo(hx - s * 0.12, hy - s * 0.52, hx, hy - s * 0.34, hx, hy - s * 0.22);
+    ag.bezierCurveTo(hx, hy - s * 0.34, hx + s * 0.12, hy - s * 0.52, hx + s * 0.34, hy - s * 0.62);
+    ag.bezierCurveTo(hx + s * 0.86, hy - s * 0.86, hx + s * 1.18, hy + s * 0.02, hx, hy + s * 0.72);
+    ag.closePath();
+    const hg = ag.createLinearGradient(hx - s, hy - s, hx + s, hy + s);
+    hg.addColorStop(0, '#ff6a5e'); hg.addColorStop(0.45, '#e4231c'); hg.addColorStop(1, '#a9120f');
+    ag.lineJoin = 'round'; ag.strokeStyle = '#3a0908'; ag.lineWidth = 12; ag.stroke();
+    ag.fillStyle = hg; ag.fill();
+    ag.fillStyle = 'rgba(255,255,255,0.42)';
+    ag.beginPath(); ag.ellipse(hx - s * 0.42, hy - s * 0.36, s * 0.16, s * 0.09, -0.6, 0, 6.283); ag.fill();
     ag.restore();
   })();
   const atlasTex = new THREE.CanvasTexture(atlasCanvas);
@@ -1054,7 +1625,18 @@
      CAMPUS LAYOUT — gate at z≈64, north (academic core) toward −z
      ===================================================================== */
   /* ground + roads + footpaths */
-  pushGround(M.grass, 760, 760, 0, -0.02, -8, 11);
+  pushGround(M.grass, 760, 760, 0, -0.02, -8, 22);
+  /* semi-rural patchwork fields around the campus, as seen in the tour aerials */
+  for (const f of [
+    [-154, -98, 152, 62, M.fieldDry, 0.05], [-154, -34, 152, 62, M.field, -0.04], [-154, 30, 152, 64, M.fieldDry, 0.03],
+    [-152, 92, 148, 56, M.field, 0.02], [-45, 94, 66, 60, M.fieldDry, -0.05], [45, 94, 66, 60, M.field, 0.04],
+    [78, -60, 150, 64, M.field, 0.03], [78, 6, 150, 60, M.fieldDry, -0.04], [78, 76, 150, 48, M.field, 0.05],
+    [153, 104, 150, 44, M.fieldDry, -0.02], [-30, -118, 92, 80, M.fieldDry, 0.04], [66, -118, 92, 80, M.field, -0.03],
+    [-121, 177, 218, 70, M.fieldDry, 0.03], [121, 177, 218, 70, M.field, -0.04], [0, 247, 460, 66, M.fieldDry, 0.02]
+  ]) {
+    const tw = Math.max(8, Math.round(f[2] / 9.5)), th = Math.max(6, Math.round(f[3] / 9.5));
+    pushGround(f[4], f[2], f[3], f[0], -0.008, f[1], tw, th, f[5]);
+  }
   pushGround(M.road, 22, 68, 0, 0.02, 98, 8);              // approach road outside the gate
   pushGround(M.road, 300, 13, 0, 0.021, 134, 8);           // cross road outside
   pushGround(M.road, 13, 102, 0, 0.026, 15, 8);            // main avenue
@@ -1075,51 +1657,136 @@
   for (let z = 128; z >= 72; z -= 6) pushBox(M.white, 0.3, 0.02, 2.6, 0, 0.045, z, { cast: false });
   for (let z = 60; z >= -22; z -= 7) pushBox(M.white, 0.26, 0.02, 2.8, 0, 0.052, z, { cast: false });
 
-  /* ---------- MAIN GATE (z = 64) ---------- */
+  /* ---------- MAIN GATE (z = 64) · terracotta + peach walls as filmed ---------- */
   (function buildGate() {
-    /* ochre wings */
+    /* sloped wall wedge: front/back/top/sides, indexed with full position/normal/uv */
+    function slopedWall(mat, xa, ha, xb, hb, z, thick) {
+      const zf = z + thick / 2, zb = z - thick / 2;
+      const P = [], N = [], U = [], I = [];
+      const quad = (verts, n, uvFn) => {
+        const base = P.length / 3;
+        verts.forEach((v, i) => {
+          P.push(v[0], v[1], v[2]);
+          N.push(n[0], n[1], n[2]);
+          U.push(uvFn(v, i)[0], uvFn(v, i)[1]);
+        });
+        I.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      };
+      const uvf = v => [(v[0] - xa) / 4, v[1] / 4];
+      const uvt = v => [v[0] / 4, v[2] / 4];
+      quad([[xa, 0, zf], [xb, 0, zf], [xb, hb, zf], [xa, ha, zf]], [0, 0, 1], uvf);
+      quad([[xb, 0, zb], [xa, 0, zb], [xa, ha, zb], [xb, hb, zb]], [0, 0, -1], uvf);
+      const dxT = xb - xa, dyT = hb - ha;
+      const tl = Math.hypot(dxT, dyT, thick) || 1;
+      const nT = [-dyT * thick / tl * (thick > 0 ? 1 : 1), dxT * thick / tl, 0];
+      nT[0] = -dyT / tl; nT[1] = dxT / tl; nT[2] = 0;
+      if (dyT < 0) { nT[0] = -dyT / Math.hypot(dxT, dyT); nT[1] = Math.abs(dxT) / Math.hypot(dxT, dyT); }
+      else { nT[0] = -dyT / Math.hypot(dxT, dyT); nT[1] = dxT / Math.hypot(dxT, dyT); }
+      const nTl = Math.hypot(nT[0], nT[1]) || 1; nT[0] /= nTl; nT[1] /= nTl;
+      quad([[xa, ha, zf], [xb, hb, zf], [xb, hb, zb], [xa, ha, zb]], [nT[0], Math.abs(nT[1]), 0], uvt);
+      quad([[xa, 0, zb], [xa, 0, zf], [xa, ha, zf], [xa, ha, zb]], [-1, 0, 0], uvt);
+      quad([[xb, 0, zf], [xb, 0, zb], [xb, hb, zb], [xb, hb, zf]], [1, 0, 0], uvt);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+      g.setIndex(I);
+      bucketOf(mat, true, false).geos.push(g);
+    }
+    /* asymmetric gate walls: terracotta left (high outside), peach right (high outside) */
+    slopedWall(M.terracotta, -27.5, 9.6, -10.2, 7.3, 64, 1.0);
+    slopedWall(M.peach, 10.2, 7.5, 27.5, 10.2, 64, 1.0);
+    /* stone plinth along both gate walls */
+    pushBox(M.stone, 17.3, 0.5, 1.12, -18.85, 0.25, 64);
+    pushBox(M.stone, 17.3, 0.5, 1.12, 18.85, 0.25, 64);
+    /* low cream boundary wall continuing to the campus corners + brick pillars */
     for (const side of [-1, 1]) {
-      pushBox(M.ochre, 16, 5.2, 0.8, side * 18, 2.6, 64);
-      pushBox(M.cream, 16.6, 0.35, 1.1, side * 18, 5.35, 64);
-      pushBox(M.cream, 16.6, 0.7, 1.15, side * 18, 0.35, 64);
-      pushBox(M.ochreDark, 4.6, 1.15, 0.9, side * 20.6, 5.95, 64);
-      pushBox(M.cream, 4.9, 0.22, 1.08, side * 20.6, 6.62, 64);
-      /* low wall continuing to the campus corners with brick pillars */
-      for (let x = side * 27; Math.abs(x) <= 70; x += side * 8) {
-        const w = Math.min(8, 72 - Math.abs(x));
-        pushBox(M.cream, w, 2.4, 0.5, x, 1.2, 64);
-        pushBox(M.cream, w, 0.25, 0.7, x, 2.5, 64);
+      for (let x = side * 30.5; Math.abs(x) <= 70; x += side * 8.2) {
+        const w = Math.min(8.2, 73 - Math.abs(x));
+        if (w <= 0.2) continue;
+        pushBox(M.cream, w, 2.3, 0.5, x, 1.15, 64);
+        pushBox(M.cream, w, 0.22, 0.68, x, 2.4, 64);
       }
-      for (let x = side * 27; Math.abs(x) <= 71; x += side * 11) {
-        pushBox(M.brick, 1.3, 3.1, 1.3, x, 1.55, 64);
-        pushBox(M.white, 1.5, 0.22, 1.5, x, 3.2, 64);
+      for (let x = side * 28; Math.abs(x) <= 71; x += side * 11) {
+        pushBox(M.brick, 1.25, 3.0, 1.25, x, 1.5, 64);
+        pushBox(M.white, 1.45, 0.22, 1.45, x, 3.1, 64);
       }
     }
-    addSign('crest', 2.7, 2.7, -17, 3.55, 64.45, 0, { circle: true });
-    addSign('gateSign', 12.4, 4.15, 17.4, 3.45, 64.45, 0);
-
-    /* red-brick pillars with white bands */
-    for (const side of [-1, 1]) {
-      pushBox(M.brick, 2.1, 8.1, 2.1, side * 9.8, 4.05, 64);
-      for (const y of [1.5, 4.3, 7.1]) pushBox(M.white, 2.3, 0.38, 2.3, side * 9.8, y, 64);
-      pushBox(M.white, 2.55, 0.34, 2.55, side * 9.8, 8.25, 64);
-      pushBox(M.ochre, 2.0, 0.9, 2.0, side * 9.8, 0.45, 64);
+    /* bronze crest + metallic ACE lettering on the peach right wall */
+    addSign('gateCrest', 2.35, 2.35, 18.6, 7.62, 64.56, 0, { circle: true });
+    addSign('gateSign', 10.2, 3.2, 18.6, 4.88, 64.56, 0);
+    /* Telugu lettering on the terracotta left wall */
+    addSign('gateTelugu', 10.2, 3.4, -18.6, 6.35, 64.56, 0);
+    /* security window with white frame + mullions on the left wall */
+    pushBox(M.white, 2.7, 2.0, 0.14, -14.4, 3.15, 64.55);
+    pushBox(M.glassDark, 2.36, 1.66, 0.1, -14.4, 3.15, 64.62);
+    pushBox(M.white, 0.09, 1.66, 0.12, -14.4, 3.15, 64.66);
+    pushBox(M.white, 2.36, 0.09, 0.12, -14.4, 3.15, 64.66);
+    pushBox(M.white, 2.85, 0.13, 0.42, -14.4, 2.08, 64.72);
+    /* potted spiky shrubs along the wall bases (before the TEDx board) */
+    for (let x = -25.6; x <= -11.2; x += 1.55) {
+      pushBox(M.cream, 1.15, 0.42, 1.0, x, 0.21, 65.15);
+      for (let k = 0; k < 5; k++) {
+        const g = new THREE.ConeGeometry(0.16, 1.15 + (k % 2) * 0.35, 5);
+        g.rotateZ((k - 2) * 0.26); g.rotateX((k % 2 ? 1 : -1) * 0.16);
+        pushGeo(k % 2 ? M.gymGreen : M.hedge, g, x + (k - 2) * 0.14, 0.88 + (k % 2) * 0.1, 65.15 + ((k % 3) - 1) * 0.16, { cast: false });
+      }
     }
-    /* cream canopy bridge */
-    pushBox(M.cream, 23.6, 0.6, 4.7, 0, 8.72, 63.9);
-    pushBox(M.white, 22.6, 0.2, 3.9, 0, 8.4, 63.9);
-    pushBox(M.blue, 23.7, 0.16, 0.14, 0, 8.65, 66.24);
-    pushBox(M.blue, 23.7, 0.16, 0.14, 0, 8.65, 61.56);
-    /* slatted red gate leaves, swung open inward */
-    for (const side of [-1, 1]) {
-      const cx = side * 7.3, cz = 61.6, ry = -side * 1.05;
-      pushBox(M.gateRed, 3.8, 3.3, 0.14, cx, 2.05, cz, { ry });
-      for (const y of [0.75, 1.35, 1.95, 2.55, 3.15]) pushBox(M.white, 3.5, 0.14, 0.2, cx, y, cz, { ry });
-      pushBox(M.white, 0.2, 3.3, 0.24, cx + side * 1.35, 2.05, cz, { ry: 0 });
+    for (let x = 11.2; x <= 20.2; x += 1.55) {
+      pushBox(M.cream, 1.15, 0.42, 1.0, x, 0.21, 65.15);
+      for (let k = 0; k < 5; k++) {
+        const g = new THREE.ConeGeometry(0.16, 1.15 + (k % 2) * 0.35, 5);
+        g.rotateZ((k - 2) * 0.26); g.rotateX((k % 2 ? 1 : -1) * 0.16);
+        pushGeo(k % 2 ? M.gymGreen : M.hedge, g, x + (k - 2) * 0.14, 0.88 + (k % 2) * 0.1, 65.15 + ((k % 3) - 1) * 0.16, { cast: false });
+      }
     }
-    /* security cabin (left of gate, inside) */
+    /* dark TEDx ACE hoarding beside the gate */
+    pushBox(M.dark, 0.14, 2.9, 0.14, 22.0, 1.45, 65.62);
+    pushBox(M.dark, 0.14, 2.9, 0.14, 23.6, 1.45, 65.32);
+    pushBox(M.dark, 3.42, 3.42, 0.16, 22.8, 2.2, 65.44, { ry: -0.24 });
+    addSign('tedx', 3.2, 3.2, 22.76, 2.2, 65.56, -0.24);
+    /* red-brick pillars on stone pedestals with thin stone caps */
+    for (const side of [-1, 1]) {
+      pushBox(M.stone, 2.25, 0.9, 2.25, side * 10.6, 0.45, 64);
+      pushBox(M.brick, 1.8, 6.7, 1.8, side * 10.6, 4.25, 64);
+      for (const y of [2.7, 4.5, 6.3]) pushBox(M.white, 1.94, 0.22, 1.94, side * 10.6, y, 64);
+      pushBox(M.stone, 2.05, 0.22, 2.05, side * 10.6, 7.7, 64);
+    }
+    /* flat white slab canopy with fascia + soffit and two floodlights */
+    pushBox(M.white, 24.6, 0.85, 5.6, 0, 8.35, 63.4);
+    pushBox(M.white, 25.0, 0.95, 0.28, 0, 8.35, 66.34);
+    pushBox(M.slab, 23.4, 0.12, 5.2, 0, 7.9, 63.4);
+    for (const fx of [-9.8, 9.8]) {
+      pushBox(M.dark, 1.6, 0.62, 1.0, fx, 9.08, 65.6);
+      pushBox(M.steel, 0.16, 0.5, 0.16, fx, 8.95, 65.2);
+      pushBox(M.lamp, 1.36, 0.4, 0.1, fx, 9.06, 66.12);
+    }
+    /* white horizontal-slat gate leaves, swung open inward */
+    for (const side of [-1, 1]) {
+      const hx = side * 9.55, hz = 63.85;
+      const a = 1.12;
+      const dx = -side * Math.cos(a), dz = -Math.sin(a);
+      const ry = Math.atan2(-dz, dx);
+      const L = 9.0;
+      const at = (t, y) => [hx + dx * t, y, hz + dz * t];
+      let p;
+      for (const y of [0.72, 1.22, 1.72, 2.22, 2.72, 3.22]) {
+        p = at(L / 2, y);
+        pushBox(M.white, L - 0.36, 0.2, 0.1, p[0], p[1], p[2], { ry });
+      }
+      for (const t of [0.16, L - 0.16]) {
+        p = at(t, 1.95);
+        pushBox(M.steel, 0.26, 3.72, 0.2, p[0], p[1], p[2], { ry });
+      }
+      p = at(L / 2, 3.68);
+      pushBox(M.steel, L, 0.16, 0.16, p[0], p[1], p[2], { ry });
+      p = at(L / 2, 0.34);
+      pushBox(M.steel, L, 0.16, 0.16, p[0], p[1], p[2], { ry });
+    }
+    /* security cabin (left of gate, inside) with cream-white roof */
     pushBox(M.cream, 3.4, 3.0, 3.0, -15, 1.6, 58.4, { tw: 4, th: 4 });
-    pushBox(M.blue, 3.9, 0.26, 3.5, -15, 3.22, 58.4);
+    pushBox(M.white, 3.95, 0.26, 3.55, -15, 3.22, 58.4);
+    pushBox(M.slab, 4.3, 0.16, 3.9, -15, 3.42, 58.4);
     pushBox(M.glassDark, 2.1, 1.1, 0.12, -14.4, 2.05, 59.96);
     pushBox(M.glassDark, 0.12, 1.1, 1.8, -13.24, 2.05, 58.4);
     pushBox(M.wood, 0.9, 1.9, 0.12, -16, 1.1, 59.96);
@@ -1147,13 +1814,17 @@
     lamp(38, 47); lamp(70, 42); lamp(37, 24);
     lamp(-27, -47); lamp(27, -47);
     lamp(-27, 2); lamp(27, 2);
-    /* direction boards just inside the gate */
-    pushBox(M.steel, 0.16, 3.8, 0.16, 13.2, 1.9, 57.6);
-    addSign('dir1', 3.4, 0.72, 13.2, 3.35, 57.7, 0);
-    addSign('dir2', 3.4, 0.72, 13.2, 2.48, 57.7, 0);
-    pushBox(M.steel, 0.16, 3.8, 0.16, -13.2, 1.9, 57.6);
-    addSign('dir3', 3.4, 0.72, -13.2, 3.35, 57.7, 0);
-    addSign('dir4', 3.4, 0.72, -13.2, 2.48, 57.7, 0);
+    /* white two-panel campus directory signpost on the west footpath */
+    (function directoryBoard() {
+      const px = -12.25, pz = 43.6;
+      pushBox(M.dark, 0.16, 4.5, 0.16, px, 2.25, pz);
+      pushBox(M.steel, 0.5, 0.14, 0.5, px, 0.07, pz);
+      /* backing trays so the board reads from both sides */
+      pushBox(M.steel, 2.07, 2.49, 0.08, -13.3, 3.3, pz - 0.04);
+      pushBox(M.steel, 2.07, 1.44, 0.08, -11.15, 3.55, pz - 0.04);
+      addSign('dirL', 2.05, 2.47, -13.3, 3.3, pz + 0.015, 0);
+      addSign('dirR', 2.05, 1.42, -11.15, 3.55, pz + 0.015, 0);
+    })();
     /* lamp globes (instanced, emissive) */
     const globeGeo = new THREE.SphereGeometry(0.3, 8, 6);
     instanced(globeGeo, M.lamp, lampPositions, null, false, false);
@@ -1186,25 +1857,69 @@
     }
   }
 
-  /* ---------- CENTRAL LIBRARY (west, z 4..24) ---------- */
+  /* ---------- SATHYAM BLOCK · CENTRAL LIBRARY (west, z 4..24) ---------- */
   (function buildLibrary() {
-    const x = -44, z = 14, w = 30, d = 20, h = 13.2;
+    const x = -44, z = 14, w = 30, d = 20, h = 15.2;
     const top = addBuilding(x, z, w, d, h, M.library, TILES.library, { parapetMat: M.white });
-    addSign('library', 13, 3.2, x, top + 1.15, z + d / 2 + 0.55, 0);
-    /* entrance portico + steps */
-    addSteps(-44, 24.2, 12, 4, M.stone);
-    addColumns([-49.2, -46.4, -41.6, -38.8], 26.6, 0.9, 5.4, 0.85, M.white);
-    pushBox(M.white, 12.4, 0.5, 3.4, -44, 6.5, 26.4);
-    pushBox(M.cream, 12.9, 0.25, 3.9, -44, 6.86, 26.4);
-    pushBox(M.glassDark, 5.4, 4.0, 0.18, -44, 3.0, 24.15);
-    pushBox(M.blue, 6.2, 0.3, 0.25, -44, 5.2, 24.2);
-    /* exterior staircase on the east side */
-    for (let i = 0; i < 11; i++) {
-      pushBox(M.stone, 2.6, 0.22, 0.55, -28.6, 0.22 + i * 0.22, 22.8 - i * 0.55, { cast: i < 3 });
+    const fz = z + d / 2;   /* front face z = 24 */
+    /* two terracotta / red-oxide panels on the front facade */
+    for (const pc of [-54.3, -33.7]) {
+      pushBox(M.terracotta, 8.0, 9.8, 0.3, pc, 10.3, fz + 0.13);
+      pushBox(M.peachDark, 8.2, 0.2, 0.36, pc, 15.28, fz + 0.13);
+      /* grid of small dark glass windows */
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 4; c++) {
+          pushBox(M.glassDark, 1.15, 0.78, 0.1, pc - 2.85 + c * 1.9, 6.9 + r * 1.5, fz + 0.31);
+          pushBox(M.white, 1.31, 0.08, 0.12, pc - 2.85 + c * 1.9, 7.33 + r * 1.5, fz + 0.31);
+        }
+      }
     }
-    pushBox(M.white, 2.6, 0.95, 6.6, -28.6, 2.95, 20.4);
-    for (const zz of [18.2, 20.4, 22.6]) pushBox(M.white, 0.14, 1.0, 0.14, -27.4, 3.9, zz);
-    pushBox(M.white, 0.16, 0.14, 6.6, -27.4, 4.42, 21.2);
+    addSign('centrallib', 5.9, 0.92, -54.3, 13.75, fz + 0.31, 0);
+    addSign('incubation', 5.9, 0.92, -54.3, 12.45, fz + 0.31, 0);
+    addSign('examcell', 5.9, 0.92, -33.7, 13.75, fz + 0.31, 0);
+    /* central SATHYAM tower with tall teal glass stair bay */
+    pushBox(M.terracotta, 8.6, 18.4, 1.3, x, 10.2, fz - 0.05);
+    pushBox(M.peachDark, 9.0, 0.3, 1.55, x, 19.55, fz);
+    pushBox(M.white, 8.9, 0.22, 1.4, x, 16.55, fz);
+    pushBox(M.glassTeal, 7.0, 12.1, 0.14, x, 10.35, fz + 0.63);
+    /* white mullions framing the teal glass */
+    for (const mx of [-3.55, 3.55]) pushBox(M.white, 0.24, 12.3, 0.24, x + mx, 10.35, fz + 0.66);
+    for (const my of [7.38, 10.35, 13.28]) pushBox(M.white, 7.3, 0.16, 0.22, x, my, fz + 0.68);
+    pushBox(M.white, 0.18, 12.1, 0.22, x, 10.35, fz + 0.68);
+    pushBox(M.white, 7.4, 0.2, 0.26, x, 4.3, fz + 0.66);
+    pushBox(M.white, 7.4, 0.2, 0.26, x, 16.42, fz + 0.66);
+    addSign('sathyam', 7.4, 2.31, x, 18.05, fz + 0.66, 0);
+    /* glass entrance doors + white/terracotta portico and steps */
+    addSteps(x, fz + 0.3, 10, 4, M.stone);
+    pushBox(M.terracotta, 6.0, 4.3, 0.3, x, 3.0, fz + 0.55);
+    pushBox(M.glassDark, 3.8, 3.4, 0.14, x, 2.75, fz + 0.73);
+    pushBox(M.white, 0.12, 3.4, 0.16, x, 2.75, fz + 0.76);
+    pushBox(M.white, 4.0, 0.14, 0.18, x, 4.15, fz + 0.74);
+    pushBox(M.white, 3.8, 0.14, 0.18, x, 1.85, fz + 0.74);
+    addColumns([-47.8, -46.2, -41.8, -40.2], fz + 3.25, 0, 4.85, 0.66, M.white);
+    pushBox(M.white, 9.2, 0.42, 3.9, x, 5.02, fz + 2.05);
+    pushBox(M.terracotta, 9.5, 0.22, 4.15, x, 5.34, fz + 2.05);
+    pushBox(M.white, 0.16, 0.16, 3.8, x, 4.55, fz + 2.05);
+    /* exterior staircase on the east side */
+    for (let i = 0; i < 13; i++) {
+      pushBox(M.stone, 2.6, 0.22, 0.55, -28.5, 0.22 + i * 0.22, 22.8 - i * 0.55, { cast: i < 3 });
+    }
+    pushBox(M.white, 2.6, 0.32, 5.4, -28.5, 3.08, 19.7);
+    for (const zz of [17.4, 19.7, 22.0]) pushBox(M.white, 0.14, 1.0, 0.14, -27.3, 3.75, zz);
+    pushBox(M.white, 0.16, 0.14, 5.4, -27.3, 4.28, 19.7);
+    /* rooftop AC units + tilted solar array */
+    const roofY = top + 0.48;
+    pushBox(M.slab, 5.0, 1.7, 3.4, -55.0, roofY + 0.85, 8.6);
+    pushBox(M.slab, 4.2, 1.5, 3.2, -32.6, roofY + 0.75, 8.2);
+    for (const px of [-56.2, -51.0, -36.8, -31.6]) {
+      for (const pz of [19.4, 12.6]) {
+        pushBox(M.solar, 4.8, 0.14, 2.7, px, roofY + 0.55, pz, { rx: -0.34, cast: false });
+      }
+    }
+    for (const px of [-54.0, -48.8, -34.4, -29.4]) {
+      pushBox(M.steel, 0.14, 0.85, 0.14, px, roofY + 0.35, 11.2);
+      pushBox(M.steel, 0.14, 0.85, 0.14, px, roofY + 0.35, 13.8);
+    }
   })();
 
   /* ---------- AUDITORIUM (east, z 2..24) ---------- */
@@ -1226,55 +1941,82 @@
     pushBox(M.dark, 0.12, 4.0, 0.3, x, 2.9, 24.16);
     pushBox(M.white, 12, 0.42, 4.0, x, 6.6, 26.4);
     addColumns([44.6, 55.4], 28.1, 0.9, 5.6, 0.75, M.white);
-    addSign('auditorium', 8.4, 1.9, x, 7.8, 24.3, 0);
-    /* vertical stone fins on the facade for depth */
-    for (let fx = 37; fx <= 63; fx += 4.3) pushBox(M.ochre, 0.55, 10.2, 0.5, fx, 6.0, 23.2);
+    /* RAMAIAH AUDITORIUM lettering + circular crest medallions on the facade */
+    addSign('auditorium', 11.2, 2.24, x, 8.35, 23.55, 0);
+    addSign('gateCrest', 2.2, 2.2, 39.8, 8.55, 23.55, 0, { circle: true });
+    addSign('gateCrest', 2.2, 2.2, 60.2, 8.55, 23.55, 0, { circle: true });
+    /* slim white fins on the facade for depth */
+    for (let fx = 37; fx <= 63; fx += 4.3) pushBox(M.white, 0.42, 10.2, 0.5, fx, 6.0, 23.2);
     pushBox(M.cream, 33, 0.4, 0.9, x, 11.1, 23.1);
   })();
 
   /* ---------- ACADEMIC BLOCK 1 · MALLIKARJUNA (north centre, z −60..−38) ---------- */
   (function buildBlock1() {
-    const x = 0, z = -49, w = 42, d = 22, h = 20.5;
-    const top = addBuilding(x, z, w, d, h, M.brickGlass, TILES.brickGlass, { parapetMat: M.cream });
-    /* central blue-glass bay + cream frame */
-    pushBox(M.brickGlass, 12, h - 1.2, 1.2, x, 1.0 + (h - 1.2) / 2, -37.6, { tw: TILES.brickGlass[0], th: TILES.brickGlass[1] });
-    pushBox(M.cream, 13.4, 0.6, 1.5, x, 5.8, -37.5);
-    pushBox(M.white, 13.4, 0.6, 1.5, x, 1.3, -37.4);
-    /* entrance portico, columns and steps */
-    addSteps(x, -37.1, 13, 4, M.stone);
-    addColumns([-5.4, -1.8, 1.8, 5.4], -35.2, 1.0, 5.4, 1.0, M.white);
-    pushBox(M.white, 13.6, 0.55, 4.2, x, 6.5, -35.6);
-    pushBox(M.cream, 14.4, 0.3, 4.8, x, 6.92, -35.6);
-    pushBox(M.glassDark, 5.6, 4.2, 0.2, x, 3.1, -37.85);
-    /* “ACADEMIC BLOCK - 1” fascia + “MALLIKARJUNA” roof sign */
-    addSign('block1', 7.6, 1.42, x, 6.55, -33.42, 0);
-    pushBox(M.cream, 21, 3.6, 0.5, x, top + 2.6, -37.9);
-    pushBox(M.cream, 21.8, 0.35, 0.8, x, top + 4.5, -37.9);
-    addSign('mallikarjuna', 17, 3.5, x, top + 2.7, -37.6, 0);
+    const x = 0, z = -49, w = 42, d = 22, h = 15.4;
+    const top = addBuilding(x, z, w, d, h, M.brickGlass, TILES.brickGlass, { parapetMat: M.peach });
+    const fz = z + d / 2;   /* front facade z = -38 */
+    /* grey-stone piers + teal glass strips flanking the central tower */
+    for (const side of [-1, 1]) {
+      pushBox(M.greyStone, 2.2, 14.2, 0.34, side * 8.4, 8.3, fz + 0.05);
+      pushBox(M.glassTeal, 1.5, 10.2, 0.16, side * 11.0, 9.8, fz + 0.14);
+      pushBox(M.greyStone, 2.2, 14.2, 0.34, side * 13.7, 8.3, fz + 0.05);
+      pushBox(M.glassTeal, 1.4, 10.2, 0.16, side * 16.3, 9.8, fz + 0.14);
+      pushBox(M.greyStone, 2.4, 14.2, 0.34, side * 19.2, 8.3, fz + 0.05);
+      /* narrow teal stair-well glazing on the side walls */
+      pushBox(M.glassTeal, 0.14, 8.6, 4.2, side * 21.07, 9.8, -52);
+      pushBox(M.white, 0.2, 0.2, 4.4, side * 21.06, 14.18, -52);
+      pushBox(M.white, 0.2, 0.2, 4.4, side * 21.06, 5.42, -52);
+    }
+    /* central peach stair tower with MALLIKARJUNA + tall teal glass */
+    pushBox(M.peach, 11.0, 19.4, 1.4, x, 10.7, fz + 0.35);
+    pushBox(M.peachDark, 11.5, 0.32, 1.7, x, 20.52, fz + 0.35);
+    pushBox(M.white, 11.25, 0.24, 1.5, x, 17.18, fz + 0.36);
+    pushBox(M.white, 11.2, 0.22, 0.34, x, 4.5, fz + 0.5);
+    for (const sx of [-5.55, 5.55]) pushBox(M.white, 0.26, 19.4, 0.3, sx, 10.7, fz + 0.98);
+    pushBox(M.glassTeal, 8.2, 12.5, 0.14, x, 10.85, fz + 1.07);
+    for (const sx of [-4.1, 4.1]) pushBox(M.white, 0.22, 12.7, 0.24, sx, 10.85, fz + 1.1);
+    for (const sy of [7.68, 10.85, 14.02]) pushBox(M.white, 8.4, 0.16, 0.22, x, sy, fz + 1.12);
+    pushBox(M.white, 0.18, 12.5, 0.22, x, 10.85, fz + 1.12);
+    addSign('mallikarjuna', 10.2, 2.13, x, 18.85, fz + 1.16, 0);
+    /* glass entrance doors under the tower */
+    pushBox(M.glassDark, 4.6, 3.35, 0.16, x, 2.72, fz + 1.06);
+    pushBox(M.white, 0.14, 3.35, 0.2, x, 2.72, fz + 1.1);
+    pushBox(M.white, 4.8, 0.16, 0.22, x, 4.4, fz + 1.1);
+    pushBox(M.white, 4.8, 0.16, 0.22, x, 1.06, fz + 1.1);
+    /* entrance portico with ACADEMIC BLOCK fascia, columns and steps */
+    addSteps(x, fz + 1.0, 14, 4, M.stone);
+    addColumns([-6.6, -4.4, 4.4, 6.6], fz + 3.5, 0, 6.1, 0.8, M.white);
+    pushBox(M.white, 15.6, 1.3, 4.8, x, 6.75, fz + 3.0);
+    pushBox(M.peach, 16.0, 0.26, 5.2, x, 7.53, fz + 3.0);
+    addSign('block1', 7.4, 1.39, x, 6.75, fz + 5.7, 0);
     /* external concrete staircase on the east side */
     for (let i = 0; i < 14; i++) {
       pushBox(M.stone, 3.0, 0.24, 0.62, 23.0, 0.24 + i * 0.24, -38.8 - i * 0.62, { cast: true });
     }
-    pushBox(M.white, 3.0, 1.0, 4.2, 23.0, 4.4, -47.6);
-    pushBox(M.white, 3.0, 1.0, 4.2, 23.0, 7.8, -47.6);
-    /* side wing ledges */
-    for (const side of [-1, 1]) {
-      pushBox(M.cream, 1.6, h - 1.4, 5.2, side * 21.6, 1.0 + (h - 1.4) / 2, -44);
-      pushBox(M.glassDark, 0.2, 8.0, 3.6, side * 22.45, 12.0, -47);
+    pushBox(M.white, 3.2, 0.34, 3.2, 23.0, 3.42, -48.5);
+    for (const pz of [-47.2, -49.8]) for (const px of [21.6, 24.4]) {
+      pushBox(M.white, 0.32, 3.25, 0.32, px, 1.62, pz);
     }
-    /* rooftop units */
-    pushBox(M.slab, 6, 1.6, 4, -10, top + 2.0, -52);
-    pushBox(M.slab, 5, 1.4, 4, 9, top + 1.9, -53);
+    pushBox(M.white, 0.1, 0.1, 8.7, 24.45, 2.9, -42.83, { rx: 0.37 });
+    for (const rp of [[-39.3, 0.62], [-43.0, 1.55], [-46.7, 2.48]]) {
+      pushBox(M.white, 0.1, 1.1, 0.1, 24.45, rp[1], rp[0]);
+    }
+    /* rooftop setback structure + AC units */
+    pushBox(M.white, 10, 1.9, 5.6, -9, top + 1.4, -52);
+    pushBox(M.peach, 10.5, 0.26, 6.0, -9, top + 2.47, -52);
+    pushBox(M.slab, 4.6, 1.5, 3.2, 8, top + 1.2, -52);
+    pushBox(M.slab, 3.8, 1.3, 3.0, 12, top + 1.1, -45);
+    pushBox(M.slab, 4.2, 1.4, 3.0, -10, top + 1.15, -45);
   })();
 
   /* ---------- ACADEMIC BLOCK 2 (west U-block around a courtyard) ---------- */
   (function buildBlock2() {
     const h = 15.6, tile = TILES.block2;
     /* north bar */
-    const topN = addBuilding(-49, -37, 38, 10, h, M.block2, tile, { parapetMat: M.cream });
+    const topN = addBuilding(-49, -37, 38, 10, h, M.block2, tile, { parapetMat: M.white });
     /* west + east wings running south */
-    addBuilding(-63.5, -22, 9, 22, h, M.block2, tile, { parapetMat: M.cream });
-    addBuilding(-34.5, -22, 9, 22, h, M.block2, tile, { parapetMat: M.cream });
+    addBuilding(-63.5, -22, 9, 22, h, M.block2, tile, { parapetMat: M.white });
+    addBuilding(-34.5, -22, 9, 22, h, M.block2, tile, { parapetMat: M.white });
     /* maroon corner pilasters + white bands on the avenue-facing wing */
     for (const zz of [-33, -28, -23, -18, -13]) {
       pushBox(M.maroon, 0.7, h, 0.7, -29.85, 1.0 + h / 2, zz);
@@ -1313,6 +2055,9 @@
     addColumns([30.8, 30.8], -22.4, 1.0, 4.4, 0.8, M.white);
     pushBox(M.white, 2.2, 0.42, 5.4, 30.8, 5.6, -22.2);
     addSign('block3', 8.2, 1.5, 30.82, 11.9, -18, -Math.PI / 2);
+    /* Microsoft Innovation Center (MIC) plaque on the avenue-facing and south faces */
+    addSign('mic', 7.4, 1.85, 30.86, 8.55, -31.5, -Math.PI / 2);
+    addSign('mic', 7.6, 1.9, 55.0, 9.15, -9.92, 0);
     addSteps(44, -9.4, 6, 3, M.stone);
     pushBox(M.blue, 6, 0.35, 2.4, 44, 4.9, -8.2);
     addColumns([41.4, 46.6], -8.0, 1.0, 3.9, 0.6, M.white);
@@ -1325,14 +2070,17 @@
   /* ---------- BOYS HOSTEL + MESS (north-west) ---------- */
   (function buildBoysHostel() {
     const x = -51, z = -64, w = 34, d = 13, h = 14.2;
-    const top = addBuilding(x, z, w, d, h, M.hostel, TILES.hostel, { parapetMat: M.cream });
-    addSign('boyshostel', 8.4, 1.85, x, top + 1.15, z + d / 2 + 0.5, 0);
-    /* roof water tanks + solar */
+    const top = addBuilding(x, z, w, d, h, M.hostel, TILES.hostel, { parapetMat: M.white });
+    addSign('boyshostel', 10.4, 2.28, x, top + 1.45, z + d / 2 + 0.5, 0);
+    /* roof water tanks + solar array */
     for (const dx of [-10, 8]) {
       pushGeo(M.tank, new THREE.CylinderGeometry(1.25, 1.25, 2.2, 12), x + dx, top + 1.6, z - 2);
       pushBox(M.dark, 1.8, 0.5, 1.8, x + dx, top + 0.55, z - 2);
     }
-    pushBox(M.steel, 5.4, 0.18, 2.6, x - 1, top + 1.1, z + 2.4, { rx: 0.32 });
+    for (const px of [-14.2, -8.4, 3.2, 9.0]) {
+      pushBox(M.solar, 5.0, 0.14, 2.6, x + px + 3.4, top + 0.92, z + 2.2, { rx: -0.34, cast: false });
+    }
+    for (const px of [-11.0, -2.2, 9.6]) pushBox(M.steel, 0.14, 0.8, 0.14, x + px, top + 0.5, z + 2.2);
     /* front canopy + steps */
     addSteps(x, z + d / 2 + 1.2, 8, 3, M.stone);
     pushBox(M.cream, 9.6, 0.4, 2.6, x, 4.6, z + d / 2 + 1.4);
@@ -1347,11 +2095,14 @@
   /* ---------- GIRLS HOSTEL (north-east) ---------- */
   (function buildGirlsHostel() {
     const x = 51, z = -63, w = 34, d = 13, h = 14.2;
-    const top = addBuilding(x, z, w, d, h, M.hostel, TILES.hostel, { parapetMat: M.cream });
-    addSign('girlshostel', 8.4, 1.85, x, top + 1.15, z + d / 2 + 0.5, 0);
+    const top = addBuilding(x, z, w, d, h, M.hostel, TILES.hostel, { parapetMat: M.white });
+    addSign('girlshostel', 10.2, 2.24, x, top + 1.45, z + d / 2 + 0.5, 0);
     for (const dx of [-9, 9]) {
       pushGeo(M.tank, new THREE.CylinderGeometry(1.25, 1.25, 2.2, 12), x + dx, top + 1.6, z - 2);
       pushBox(M.dark, 1.8, 0.5, 1.8, x + dx, top + 0.55, z - 2);
+    }
+    for (const px of [-15.0, -9.2, 1.0, 6.8]) {
+      pushBox(M.solar, 5.0, 0.14, 2.6, x + px + 3.4, top + 0.92, z + 2.2, { rx: -0.34, cast: false });
     }
     addSteps(x, z + d / 2 + 1.2, 8, 3, M.stone);
     pushBox(M.cream, 9.6, 0.4, 2.6, x, 4.6, z + d / 2 + 1.4);
@@ -1409,27 +2160,47 @@
     pushBox(M.steel, 0.18, 3.4, 0.18, -33.6, 1.7, 48.8);
     pushBox(M.steel, 0.18, 3.4, 0.18, -28.8, 1.7, 48.8);
     function addBus(cx, cz, len, colorMat, isService) {
-      const hgt = isService ? 2.3 : 2.55, wid = 2.5;
-      pushBox(colorMat, len, 1.5, wid, cx, 1.35, cz);
-      pushBox(colorMat, len, 0.95, wid, cx, 2.45, cz);
-      pushBox(M.glassDark, len * 0.82, 0.72, wid + 0.06, cx, 2.52, cz);
-      pushBox(M.white, len + 0.12, 0.28, wid + 0.04, cx, 3.0, cz);
-      pushBox(M.dark, len + 0.16, 0.32, wid + 0.06, cx, 0.62, cz);
-      pushBox(M.gateRed, len * 0.95, 0.16, wid + 0.08, cx, 1.75, cz);
-      if (!isService) {
-        pushBox(M.white, len * 0.86, 0.1, wid + 0.1, cx, 2.95, cz);
-        for (let i = -2; i <= 2; i++) pushBox(M.glassDark, 0.12, 0.7, wid + 0.1, cx + i * len * 0.17, 2.52, cz);
+      const wid = 2.5;
+      /* body: bright yellow (or white van), tall lower panel, window band, white roof */
+      pushBox(colorMat, len, 1.55, wid, cx, 1.3, cz);
+      pushBox(colorMat, len, 1.0, wid, cx, 2.5, cz);
+      /* black window frames + inset tinted glass, black pillars between bays */
+      pushBox(M.dark, len * 0.86, 0.68, wid + 0.05, cx, 2.52, cz);
+      pushBox(M.glassDark, len * 0.82, 0.54, wid + 0.1, cx, 2.52, cz);
+      const bays = isService ? 2 : 4;
+      for (let i = -bays; i <= bays; i++) {
+        pushBox(M.dark, 0.12, 0.62, wid + 0.13, cx + i * len * 0.82 / (bays * 2 + 1), 2.52, cz);
+      }
+      pushBox(M.white, len + 0.12, 0.3, wid + 0.04, cx, 3.08, cz);
+      pushBox(M.dark, len + 0.14, 0.34, wid + 0.06, cx, 0.5, cz);
+      /* front end (+x): black surround, windscreen, headlights, bumper */
+      pushBox(M.dark, 0.14, 1.25, wid * 0.92, cx + len / 2 + 0.02, 2.2, cz);
+      pushBox(M.glassDark, 0.08, 1.02, wid * 0.78, cx + len / 2 + 0.09, 2.24, cz);
+      pushBox(M.dark, 0.16, 0.42, wid * 0.96, cx + len / 2 + 0.02, 0.62, cz);
+      for (const hz of [-wid * 0.33, wid * 0.33]) {
+        pushBox(M.lamp, 0.08, 0.28, 0.34, cx + len / 2 + 0.11, 1.16, cz + hz);
+      }
+      /* rear end (-x) with tail lights */
+      for (const hz of [-wid * 0.34, wid * 0.34]) {
+        pushBox(M.gateRed, 0.08, 0.28, 0.28, cx - len / 2 - 0.05, 1.3, cz + hz);
+      }
+      if (isService) {
+        pushBox(M.blue, len + 0.02, 0.2, wid + 0.07, cx, 1.62, cz);
+        pushBox(M.white, len * 0.5, 0.5, wid * 0.8, cx - len * 0.2, 3.4, cz);
+      } else {
+        pushBox(M.dark, 0.12, 0.16, wid * 0.9, cx, 1.84, cz);   /* thin dark trim line */
+        pushBox(M.slab, len * 0.3, 0.2, wid * 0.64, cx - len * 0.1, 3.32, cz);   /* roof hatch */
       }
       for (const wx of [-len * 0.31, len * 0.31]) {
         for (const wz of [-wid / 2 - 0.05, wid / 2 + 0.05]) {
-          pushGeo(M.dark, new THREE.CylinderGeometry(0.5, 0.5, 0.32, 12), cx + wx, 0.52, cz + wz, { rx: Math.PI / 2 });
+          pushGeo(M.dark, new THREE.CylinderGeometry(0.5, 0.5, 0.32, 12), cx + wx, 0.5, cz + wz, { rx: Math.PI / 2 });
         }
       }
     }
     const busXs = [-62, -52, -42, -32];
     for (const bx of busXs) addBus(bx, 59.2, 8.6, M.busYellow, false);
     for (const bx of [-57, -46.5, -36]) addBus(bx, 51.6, 8.6, M.busYellow, false);
-    addBus(-31, 45.8, 5.2, M.busBlue, true);
+    addBus(-31, 45.8, 5.2, M.white, true);
   })();
 
   /* ---------- I ❤ ACE LAWN (east inside the gate) ---------- */
@@ -1442,9 +2213,15 @@
     pushBox(M.hedge, 13.6, 1.25, 0.9, 25, 0.66, 48.6);
     pushBox(M.hedge, 13.6, 0.5, 0.9, 25, 0.27, 59.6);
     addSign('iloveace', 12.8, 4.3, 25, 2.25, 50.4, 0);
-    /* palms + pots flanking the lawn */
-    for (const p of [[16.6, 58.4], [33.4, 58.4], [16.6, 49.6], [33.4, 49.6]]) {
+    /* low dark rail under the chrome letters with two legs */
+    pushBox(M.dark, 13.0, 0.24, 0.22, 25, 0.92, 50.4);
+    for (const lx of [20.2, 29.8]) pushBox(M.dark, 0.24, 0.86, 0.24, lx, 0.43, 50.4);
+    /* white kerb around the lawn edge along the avenue */
+    pushBox(M.white, 0.35, 0.22, 15, 13.3, 0.11, 53.5);
+    /* pots with clipped shrubs flanking the lawn */
+    for (const p of [[16.2, 58.8], [33.8, 58.8], [16.2, 47.6], [33.8, 47.6]]) {
       pushGeo(M.cream, new THREE.CylinderGeometry(0.65, 0.5, 0.7, 10), p[0], 0.35, p[1]);
+      pushGeo(M.hedge, new THREE.SphereGeometry(0.56, 7, 5), p[0], 0.98, p[1]);
     }
   })();
 
@@ -1469,35 +2246,83 @@
     pushBox(M.hedge, x2 - x1 + 0.3, 0.12, 0.12, cx, fh + 0.12, z1);
     pushBox(M.hedge, 0.12, 0.12, z2 - z1 + 0.3, x1, fh + 0.12, cz);
     pushBox(M.hedge, 0.12, 0.12, z2 - z1 + 0.3, x2, fh + 0.12, cz);
-    /* court hoops */
+    /* court hoops: steel post with yellow/black striped pad, white backboard, red rim */
     for (const side of [-1, 1]) {
-      pushBox(M.steel, 0.16, 3.0, 0.16, cx + side * 7.1, 1.5, cz);
-      pushBox(M.white, 0.14, 1.0, 1.7, cx + side * 6.6, 3.15, cz);
-      pushGeo(M.gateRed, new THREE.TorusGeometry(0.34, 0.05, 6, 12), cx + side * 6.15, 2.95, cz, { rx: Math.PI / 2 });
+      const px = cx + side * 7.35;
+      pushBox(M.steel, 0.18, 3.6, 0.18, px, 1.8, cz);
+      for (let k = 0; k < 4; k++) {
+        pushBox(k % 2 ? M.dark : M.busYellow, 0.5, 0.44, 0.56, px, 0.3 + k * 0.46, cz);
+      }
+      pushBox(M.steel, 0.72, 0.12, 0.14, cx + side * 7.0, 3.42, cz);
+      pushBox(M.white, 0.14, 1.05, 1.75, cx + side * 6.6, 3.25, cz);
+      pushBox(M.gateRed, 0.06, 0.62, 0.64, cx + side * 6.55, 3.25, cz, { cast: false });
+      pushGeo(M.gateRed, new THREE.TorusGeometry(0.34, 0.055, 6, 14), cx + side * 6.12, 2.98, cz, { rx: Math.PI / 2 });
     }
+    /* sand volleyball court with white net poles and net */
+    (function volleyball() {
+      const vx = 65.4, vz = 51.0;
+      const g = new THREE.PlaneGeometry(9, 10);
+      g.rotateX(-Math.PI / 2);
+      g.translate(vx, 0.07, vz);
+      bucketOf(M.volley, false, true).geos.push(g);
+      pushBox(M.white, 0.14, 2.7, 0.14, vx - 4.3, 1.35, vz);
+      pushBox(M.white, 0.14, 2.7, 0.14, vx + 4.3, 1.35, vz);
+      pushPanel(M.fence, 8.6, 0.95, vx, 2.05, vz, 0, 0.8, 0.8);
+      pushBox(M.white, 8.6, 0.09, 0.07, vx, 2.55, vz);
+      pushBox(M.gateRed, 0.06, 2.5, 0.06, vx - 4.34, 1.25, vz);
+      pushBox(M.gateRed, 0.06, 2.5, 0.06, vx + 4.34, 1.25, vz);
+    })();
+    /* green badminton court beside the basketball fence, with steel posts and a white net */
+    (function badminton() {
+      const bx = 38.9, bz = 50.2, bw = 5.8, bd = 11.6;
+      const g = new THREE.PlaneGeometry(bw, bd);
+      g.rotateX(-Math.PI / 2);
+      g.translate(bx, 0.072, bz);
+      bucketOf(M.badminton, false, true).geos.push(g);
+      for (const sx of [bx - bw / 2 + 0.05, bx + bw / 2 - 0.05]) pushBox(M.steel, 0.09, 1.55, 0.09, sx, 0.805, bz);
+      const netGeo = new THREE.PlaneGeometry(bw - 0.2, 0.78);
+      const nuv = netGeo.attributes.uv;
+      for (let i = 0; i < nuv.count; i++) nuv.setXY(i, nuv.getX(i) * 9, nuv.getY(i) * 1.4);
+      netGeo.translate(bx, 1.17, bz);
+      bucketOf(M.netWhite, false, false).geos.push(netGeo);
+      pushBox(M.white, bw - 0.12, 0.07, 0.05, bx, 1.57, bz, { cast: false });
+    })();
+    /* long-jump pit in the south-east strip of the sports ground: clay runway, take-off board, sand bed */
+    pushGround(M.clay, 8.0, 1.15, 60.8, 0.052, 59.4, 4);
+    pushGround(M.sand, 4.8, 1.8, 67.6, 0.058, 59.4, 2);
+    pushBox(M.white, 0.22, 0.03, 1.15, 64.55, 0.058, 59.4, { cast: false });
     /* cricket nets: three green-framed lanes on red earth */
     for (let lane = 0; lane < 3; lane++) {
       const lz = 31.6 + lane * 4.2, lx1 = 46.4, lx2 = 55.2, lh = 2.5, lw = 3.4;
-      for (const px of [lx1, lx2]) for (const pz of [lz - lw / 2, lz + lw / 2]) pushBox(M.hedge, 0.16, lh, 0.16, px, lh / 2 + 0.05, pz);
-      pushBox(M.hedge, lx2 - lx1 + 0.16, 0.14, 0.14, (lx1 + lx2) / 2, lh + 0.05, lz - lw / 2);
-      pushBox(M.hedge, lx2 - lx1 + 0.16, 0.14, 0.14, (lx1 + lx2) / 2, lh + 0.05, lz + lw / 2);
+      for (const px of [lx1, lx2]) for (const pz of [lz - lw / 2, lz + lw / 2]) pushBox(M.gymGreen, 0.16, lh, 0.16, px, lh / 2 + 0.05, pz);
+      pushBox(M.gymGreen, lx2 - lx1 + 0.16, 0.14, 0.14, (lx1 + lx2) / 2, lh + 0.05, lz - lw / 2);
+      pushBox(M.gymGreen, lx2 - lx1 + 0.16, 0.14, 0.14, (lx1 + lx2) / 2, lh + 0.05, lz + lw / 2);
       pushPanel(M.fence, lx2 - lx1, lw, (lx1 + lx2) / 2, lh + 0.03, lz, 0, 0.8, 0.8, { rx: -Math.PI / 2 });
       pushPanel(M.fence, lx2 - lx1, lh, (lx1 + lx2) / 2, lh / 2 + 0.05, lz - lw / 2, 0, 0.8, 0.8);
       pushPanel(M.fence, lx2 - lx1, lh, (lx1 + lx2) / 2, lh / 2 + 0.05, lz + lw / 2, 0, 0.8, 0.8);
       pushPanel(M.fence, lw, lh, lx2, lh / 2 + 0.05, lz, Math.PI / 2, 0.8, 0.8);
       pushGround(M.clay, 7.6, 1.7, (lx1 + lx2) / 2, 0.06, lz, 4);
     }
-    /* open gym bars */
+    /* open gym: green posts with yellow and green bars, plus a second pull-up station */
     const gy = 36.5, gx = 64.5;
     for (const px of [gx - 2.2, gx + 2.2]) {
-      for (const pz of [gy - 1.5, gy + 1.5]) pushBox(M.yellow, 0.16, 2.7, 0.16, px, 1.35, pz);
-      pushBox(M.yellow, 0.14, 0.14, 3.3, px, 2.66, gy);
-      pushBox(M.gateRed, 0.12, 0.12, 3.0, px, 2.0, gy);
-      pushBox(M.blue, 0.12, 0.12, 3.0, px, 1.35, gy);
-      pushBox(M.yellow, 0.12, 0.12, 2.4, px, 1.7, gy);
+      for (const pz of [gy - 1.5, gy + 1.5]) pushBox(M.gymGreen, 0.16, 2.7, 0.16, px, 1.35, pz);
+      pushBox(M.busYellow, 0.14, 0.14, 3.3, px, 2.66, gy);
+      pushBox(M.busYellow, 0.12, 0.12, 3.0, px, 2.0, gy);
+      pushBox(M.gymGreen, 0.12, 0.12, 2.4, px, 1.7, gy);
+      pushBox(M.busYellow, 0.12, 0.12, 3.0, px, 1.35, gy);
     }
-    pushBox(M.yellow, 4.6, 0.14, 0.14, gx, 2.66, gy - 1.5);
-    pushBox(M.yellow, 4.6, 0.14, 0.14, gx, 2.66, gy + 1.5);
+    pushBox(M.busYellow, 4.6, 0.14, 0.14, gx, 2.66, gy - 1.5);
+    pushBox(M.busYellow, 4.6, 0.14, 0.14, gx, 2.66, gy + 1.5);
+    /* parallel bars station south of the main frame */
+    const sx = 66.2, sz = 30.6;
+    for (const pz of [sz - 1.3, sz + 1.3]) {
+      pushBox(M.gymGreen, 0.16, 2.3, 0.16, sx - 1.1, 1.15, pz);
+      pushBox(M.gymGreen, 0.16, 2.3, 0.16, sx + 1.1, 1.15, pz);
+      pushBox(M.busYellow, 2.5, 0.13, 0.13, sx, 2.3, pz);
+    }
+    pushBox(M.busYellow, 0.14, 0.14, 2.7, sx - 1.1, 1.5, sz);
+    pushBox(M.gymGreen, 0.14, 0.14, 2.7, sx + 1.1, 1.5, sz);
     /* floodlight poles */
     for (const f of [[38.6, 60.6, 0.8], [68.4, 25.4, -0.8]]) {
       pushBox(M.steel, 0.22, 10.4, 0.22, f[0], 5.2, f[1]);
@@ -1508,27 +2333,85 @@
     }
   })();
 
-  /* ---------- CENTRAL GARDEN + benches (west of avenue) ---------- */
+  /* ---------- CENTRAL GARDENS: west ring garden + the big east lawn with its palm island ---------- */
+  const flowerAnchors = [];
   (function buildGarden() {
-    /* circular plaza with radial paths */
-    pushGeo(M.stone, new THREE.CircleGeometry(5.4, 20).rotateX(-Math.PI / 2), -18.5, 0.042, 40.5);
-    pushGeo(M.foot, new THREE.RingGeometry(5.4, 6.4, 20).rotateX(-Math.PI / 2), -18.5, 0.044, 40.5);
-    for (const ang of [0.2, 1.3, 2.5, 3.8]) {
-      const dx = Math.cos(ang), dz = Math.sin(ang);
+    const benchAt = (x, z, ry) => {
+      pushBox(M.wood, 1.7, 0.14, 0.62, x, 0.62, z, { ry: ry });
+      pushBox(M.dark, 1.4, 0.44, 0.14, x, 0.32, z, { ry: ry });
+    };
+    const planterAt = (x, z, r, seed) => {
+      pushGeo(M.cream, new THREE.CylinderGeometry(r, r + 0.07, 0.46, 16), x, 0.23, z);
+      pushGeo(M.earth, new THREE.CylinderGeometry(r - 0.14, r - 0.14, 0.05, 14), x, 0.475, z, { cast: false });
+      pushGeo(M.hedge, new THREE.SphereGeometry(r * 0.62, 8, 6), x, 0.46 + r * 0.42, z);
+      let s = (seed || 17) * 7919;
+      const next = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+      for (let k = 0; k < 5; k++) {
+        const a = next() * Math.PI * 2, rad = next() * r * 0.62;
+        flowerAnchors.push({ x: x + Math.cos(a) * rad, z: z + Math.sin(a) * rad, y: 0.46 + r * 0.42 + r * 0.5 });
+      }
+    };
+    const paverPath = (x1, z1, x2, z2, wid, y) => {
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+      pushGround(M.paver, len + wid * 0.5, wid, (x1 + x2) / 2, y, (z1 + z2) / 2, 1.6, 1.6, Math.atan2(-dz, dx));
+    };
+    const paverNode = (x, z, r, y) => pushGeo(M.paver, new THREE.CircleGeometry(r, 14).rotateX(-Math.PI / 2), x, y, z);
+
+    /* west garden (between avenue and library path): circular paver ring round a raised palm island */
+    {
+      const cx = -19, cz = 38.6;
+      pushGeo(M.paver, new THREE.RingGeometry(2.4, 4.3, 30).rotateX(-Math.PI / 2), cx, 0.05, cz);
+      pushGeo(M.cream, new THREE.CylinderGeometry(2.3, 2.38, 0.38, 24), cx, 0.22, cz);
+      pushGeo(M.earth, new THREE.CircleGeometry(2.12, 22).rotateX(-Math.PI / 2), cx, 0.412, cz, { cast: false });
+      for (let k = 0; k < 5; k++) {
+        const a = k * 1.257 + 0.4;
+        pushGeo(M.hedge, new THREE.SphereGeometry(0.62, 7, 5), cx + Math.cos(a) * 1.5, 0.78, cz + Math.sin(a) * 1.5);
+      }
+      /* links to avenue footpath, library path and canteen branch */
+      paverPath(-14.75, cz, -11.25, cz, 1.5, 0.047);
+      paverPath(cx, 34.35, cx, 28.95, 1.5, 0.047);
+      paverPath(cx, 42.75, cx, 43.75, 1.6, 0.047);
+      /* benches facing the island */
+      for (const a of [0.45, 2.35, 3.4, 4.15]) {
+        benchAt(cx + Math.cos(a) * 4.95, cz + Math.sin(a) * 4.95, -(a + Math.PI / 2));
+      }
+      /* flanking planters between ring and library path */
+      planterAt(-24.8, 32.9, 0.95, 31);
+      planterAt(-21.5, 31.4, 0.9, 32);
+      planterAt(-16.5, 31.4, 0.9, 33);
+    }
+
+    /* east central garden: the big lawn with circular ring path, palm island and meandering paths */
+    {
+      const cx = 23.5, cz = 36.3;
+      pushGround(M.lawn, 22.4, 15.0, 22.65, 0.038, 36.7, 5, 5);
+      pushGeo(M.paver, new THREE.RingGeometry(4.15, 4.95, 32).rotateX(-Math.PI / 2), cx, 0.056, cz);
+      pushGeo(M.cream, new THREE.CylinderGeometry(3.56, 3.66, 0.4, 28), cx, 0.24, cz);
+      pushGeo(M.earth, new THREE.CircleGeometry(3.4, 26).rotateX(-Math.PI / 2), cx, 0.447, cz, { cast: false });
       for (let k = 0; k < 6; k++) {
-        pushGeo(M.stone, new THREE.CircleGeometry(1.05 - k * 0.12, 10).rotateX(-Math.PI / 2), -18.5 + dx * (6.6 + k * 1.55), 0.043, 40.5 + dz * (6.6 + k * 1.55));
+        const a = k * 1.047 + 0.2;
+        pushGeo(M.hedge, new THREE.SphereGeometry(0.78, 7, 5), cx + Math.cos(a) * 2.55, 0.92, cz + Math.sin(a) * 2.55);
+      }
+      pushGeo(M.hedge, new THREE.SphereGeometry(1.0, 8, 6), cx, 1.0, cz);
+      /* meandering paver paths: west to the avenue, north-west to the auditorium path, south to the sports branch */
+      paverPath(11.25, cz, 18.65, cz, 1.6, 0.05);
+      paverPath(27.0, 33.05, 33.25, 31.3, 1.5, 0.05);
+      paverPath(22.75, 31.9, 18.0, 29.55, 1.5, 0.05);
+      paverPath(18.0, 29.55, 13.2, 29.55, 1.5, 0.05);
+      paverPath(23.6, 40.95, 27.6, 42.2, 1.5, 0.05);
+      paverPath(27.6, 42.2, 30.65, 43.95, 1.5, 0.05);
+      paverNode(27.6, 42.2, 0.92, 0.0505);
+      paverNode(18.0, 29.55, 0.92, 0.0505);
+      /* benches round the ring */
+      for (const a of [0.35, 1.9, 2.7, 3.5, 5.95]) {
+        benchAt(cx + Math.cos(a) * 5.75, cz + Math.sin(a) * 5.75, -(a + Math.PI / 2));
+      }
+      /* round raised planters with clipped shrubs */
+      let pi = 1;
+      for (const p of [[14.2, 31.2, 0.92], [18.0, 42.6, 0.95], [26.4, 30.4, 0.9], [32.2, 35.0, 0.95], [15.6, 40.0, 0.92], [31.2, 40.0, 0.95], [15.2, 42.0, 0.85], [28.2, 30.0, 0.88], [12.8, 33.9, 0.85], [24.2, 30.1, 0.84]]) {
+        planterAt(p[0], p[1], p[2], 50 + pi++);
       }
     }
-    /* hedges arcs (boxes) + benches */
-    for (const h of [[-11.6, 34, 1.0, 7.6], [-11.6, 47.5, 1.0, 7.2], [-25.4, 39, 1.0, 8], [-18.4, 51.6, 9.6, 1.0], [-18.4, 29.6, 9.6, 1.0]]) {
-      pushBox(M.hedge, h[2], 0.8, h[3], h[0], 0.42, h[1]);
-    }
-    for (const b of [[-13.6, 38.4, 0.5], [-13.6, 44.4, 0.5], [-23.2, 36.6, 1.9], [-21.6, 46.4, 0.9]]) {
-      pushBox(M.wood, 1.7, 0.14, 0.62, b[0], 0.62, b[1], { ry: b[2] });
-      pushBox(M.dark, 1.4, 0.44, 0.14, b[0], 0.32, b[1], { ry: b[2] });
-    }
-    pushGeo(M.blue, new THREE.CylinderGeometry(2.6, 2.8, 0.55, 14), -18.5, 0.3, 40.5);
-    pushGeo(M.stone, new THREE.CylinderGeometry(2.2, 2.2, 0.12, 14), -18.5, 0.6, 40.5);
   })();
 
   /* ---------- PERIMETER WALLS + HEDGES ---------- */
@@ -1580,7 +2463,8 @@
     [-63, -26, 1, 29], [27, 71, -45, -6], [29, 71, -1, 30],
     [-71, -24, 26, 51], [-71, -25, 49, 65], [35, 73, 21, 65],
     [12, 38, 43, 63], [-72, -21, -74, -53], [31, 72, -73, -51],
-    [-28, -7, 26, 55], [-28, -10, 52, 63]
+    [-28, -7, 26, 55], [-28, -10, 52, 63],
+    [-27, -18, 14, 30], [11.4, 34.2, 28.8, 44.5]
   ];
   function blocked(x, z, pad) {
     pad = pad || 0;
@@ -1597,10 +2481,10 @@
   for (const side of [-1, 1]) {
     for (let z = 73; z <= 131; z += 9.2) {
       if (side < 0 || z >= 99) {
-        treeSpots.push({ x: side * rr(17.8, 20.0), z: z + rr(-1.6, 1.6), h: rr(6.2, 8.6), r: rr(3.8, 5.2), tone: Math.floor(rnd() * 6) });
+        treeSpots.push({ x: side * rr(20.8, 23.2), z: z + rr(-1.6, 1.6), h: rr(5.8, 7.8), r: rr(3.4, 4.6), tone: Math.floor(rnd() * 6) });
       }
       if (rnd() > 0.35) {
-        const bx = side > 0 && z < 99 ? rr(31, 37) : rr(25, 31);
+        const bx = side > 0 && z < 99 ? rr(27, 33) : rr(27, 33);
         treeSpots.push({ x: side * bx, z: z + rr(-3, 3), h: rr(5.6, 8.0), r: rr(3.4, 4.8), tone: Math.floor(rnd() * 6) });
       }
     }
@@ -1619,7 +2503,7 @@
     treeSpots.push({ x, z, h: rr(5.2, 8.2), r: rr(3.0, 4.8), tone: Math.floor(rnd() * 6) });
   }
   /* a few deliberate shade trees inside the campus lawns */
-  for (const p of [[-17.5, 18, 6.8, 4.0], [17, 32, 6.4, 3.8], [-67, 8, 7.0, 4.2], [67, -2, 7.3, 4.4], [-68, -54, 6.2, 3.6], [68, -50, 6.4, 3.8], [-24, -52, 6.6, 3.8], [24, -44, 6.2, 3.6]]) {
+  for (const p of [[-17.5, 18, 6.8, 4.0], [17, 32, 6.4, 3.8], [32.4, 42.6, 6.2, 3.4], [-67, 8, 7.0, 4.2], [67, -2, 7.3, 4.4], [-68, -54, 6.2, 3.6], [68, -50, 6.4, 3.8], [-24, -52, 6.6, 3.8], [24, -44, 6.2, 3.6], [-17.0, 51.2, 7.0, 3.8], [17.3, 21.6, 7.0, 4.0]]) {
     treeSpots.push({ x: p[0], z: p[1], h: p[2], r: p[3], tone: treeSpots.length % 6 });
   }
 
@@ -1635,6 +2519,16 @@
       parts.push(g);
     }
     const canopyGeo = mergeGeometries(parts, false);
+    /* baked ambient shading on the canopy: darker underside, sunlit crown (multiplies instance tint) */
+    {
+      const cp = canopyGeo.attributes.position;
+      const shade = new Float32Array(cp.count * 3);
+      for (let i = 0; i < cp.count; i++) {
+        const v = clamp(0.6 + (cp.getY(i) + 0.9) * 0.24 + (cp.getZ(i) + 1) * 0.035, 0.46, 1.0);
+        shade[i * 3] = v; shade[i * 3 + 1] = v; shade[i * 3 + 2] = v;
+      }
+      canopyGeo.setAttribute('color', new THREE.BufferAttribute(shade, 3));
+    }
     const trunkT = [], canopyT = [], colors = [];
     for (const t of treeSpots) {
       trunkT.push({ x: t.x, y: t.h / 2, z: t.z, sx: 1, sy: t.h, sz: 1 });
@@ -1652,7 +2546,7 @@
     if (z < 34 || z > 48) palmSpots.push({ x: -12.5, z, h: rr(8.6, 10.4) });
   }
   for (const p of [
-    [-14.5, -34.4], [-7, -35.2], [7, -35.2], [14.5, -34.4],
+    [-17.2, -33.4], [-12.0, -32.6], [12.0, -32.6], [17.2, -33.4],
     [-61, 19], [-26.5, 11], [36.4, 29.2], [62.8, 29.2],
     [-52, -27], [-45.5, -16.5], [-62.5, -55.6], [-39.5, -55.6],
     [41, -55.2], [61.8, -55.2], [-59.6, 43.6], [-24.4, 31.2],
@@ -1660,6 +2554,20 @@
     [67.5, 30.5], [-68.5, 57.2], [8.5, 44.5]
   ]) {
     palmSpots.push({ x: p[0], z: p[1], h: rr(8.4, 10.6) });
+  }
+  /* garden-island palms: west ring garden and the east central garden */
+  for (const p of [
+    [-20.0, 38.9, 8.0], [-18.3, 37.7, 7.4], [-18.2, 39.9, 8.4],
+    [22.2, 36.7, 7.2], [23.7, 34.9, 7.8], [25.0, 36.9, 7.0], [23.2, 37.8, 8.1], [23.6, 36.4, 6.6]
+  ]) {
+    palmSpots.push({ x: p[0], z: p[1], h: p[2] });
+  }
+  /* dense royal-palm grove behind the I ❤ ACE letters */
+  for (const p of [
+    [17.8, 47.2, 8.4], [20.3, 46.9, 9.3], [22.9, 47.3, 8.2], [25.5, 46.8, 9.5],
+    [28.1, 47.2, 8.5], [30.7, 46.9, 9.1], [33.2, 47.3, 8.3]
+  ]) {
+    palmSpots.push({ x: p[0], z: p[1], h: p[2] });
   }
   (function buildPalms() {
     const trunkGeo = new THREE.CylinderGeometry(0.16, 0.3, 1, 6);
@@ -1687,12 +2595,19 @@
   (function buildFlowers() {
     const spots = [];
     const cols = ['#e0568a', '#f08a2e', '#f2c53d', '#e34b3e', '#f5f0e2', '#c94b9a'];
-    const add = (x, z) => spots.push({ x: x + rr(-0.5, 0.5), z: z + rr(-0.7, 0.7), c: cols[Math.floor(rnd() * cols.length)], s: rr(0.75, 1.25) });
+    const add = (x, z, y) => spots.push({ x: x + rr(-0.5, 0.5), z: z + rr(-0.7, 0.7), y: y === undefined ? 0.42 : y, c: cols[Math.floor(rnd() * cols.length)], s: rr(0.75, 1.25) });
+    const addRing = (cx, cz, count, r0, r1, y) => {
+      for (let i = 0; i < count; i++) {
+        const a = rnd() * Math.PI * 2, r = r0 + rnd() * (r1 - r0);
+        spots.push({ x: cx + Math.cos(a) * r + rr(-0.1, 0.1), z: cz + Math.sin(a) * r + rr(-0.1, 0.1), y: y, c: cols[Math.floor(rnd() * cols.length)], s: rr(0.5, 0.82) });
+      }
+    };
     for (let z = 58; z >= -30; z -= 2.2) { add(-7.3, z); add(7.3, z); }
-    for (let i = 0; i < 44; i++) {
-      const a = rnd() * Math.PI * 2, r = 6.8 + rnd() * 4.6;
-      add(-18.5 + Math.cos(a) * r, 40.5 + Math.sin(a) * r);
-    }
+    /* flower bands hugging the two circular garden paths */
+    addRing(-19, 38.6, 48, 4.45, 5.35, 0.34);
+    addRing(23.5, 36.3, 64, 5.12, 5.52, 0.34);
+    /* flowers on the raised garden planters */
+    for (const f of flowerAnchors) spots.push({ x: f.x, z: f.z, y: f.y, c: cols[Math.floor(rnd() * cols.length)], s: rr(0.42, 0.68) });
     for (let x = 14.5; x <= 35.5; x += 1.4) { add(x, 60.4); add(x, 48.2); }
     for (let i = 0; i < 22; i++) { add(rr(-30, 30), rr(-32, -28.6)); }
     for (let i = 0; i < 14; i++) { add(rr(-60, -28), rr(25.2, 26.2)); }
@@ -1701,7 +2616,7 @@
     for (let i = 0; i < 14; i++) { add(rr(10, 24), rr(62.4, 63.2)); }
     const geo = new THREE.OctahedronGeometry(0.38, 0);
     geo.scale(1, 0.85, 1);
-    const t = spots.map(s => ({ x: s.x, y: 0.42, z: s.z, sx: s.s, sy: s.s, sz: s.s, ry: rnd() * 6.28 }));
+    const t = spots.map(s => ({ x: s.x, y: s.y, z: s.z, sx: s.s, sy: s.s, sz: s.s, ry: rnd() * 6.28 }));
     instanced(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), t, spots.map(s => s.c), false, false);
   })();
 
@@ -1725,9 +2640,10 @@
       const el = document.createElement('span');
       el.className = 'campusLabel';
       el.dataset.landmark = s.id;
-      el.textContent = s.name.replace(' · Mallikarjuna', '');
+      const labelText = s.name.replace(' · Mallikarjuna', '').replace(' · Sathyam Block', '').replace(' · Labs & MIC', ' · Labs');
+      el.textContent = labelText;
       labelsLayer.appendChild(el);
-      labelEls.push({ el, x: s.label[0], y: s.label[1], z: s.label[2], w: 88 });
+      labelEls.push({ el, x: s.label[0], y: s.label[1], z: s.label[2], w: Math.max(88, Math.round(labelText.length * 6.4)) });
     }
   })();
   const _proj = new THREE.Vector3();
@@ -1872,6 +2788,7 @@
       fillLight.position.set(-70, 42, 80);
       for (const m of FACADE_MATS) m.emissiveIntensity = 0.5;
       M.glassDark.emissiveIntensity = 1.25;
+      M.glassTeal.emissiveIntensity = 0.85;
       M.lamp.emissiveIntensity = 2.7;
       M.lamp.color.setHex(0xffe2a8);
       M.court.color.setHex(0x8a7f80);
@@ -1889,6 +2806,7 @@
       fillLight.position.set(90, 48, -50);
       for (const m of FACADE_MATS) m.emissiveIntensity = 0;
       M.glassDark.emissiveIntensity = 0.15;
+      M.glassTeal.emissiveIntensity = 0.25;
       M.lamp.emissiveIntensity = 0.25;
       M.lamp.color.setHex(0xfff0d0);
       M.court.color.setHex(0xffffff);
@@ -2180,6 +3098,9 @@
     if (!booted || lost) return;
     renderer.info.reset();
     updateLabels();
+    /* keep the drifting clouds out of the high overview shots so they never blot out the campus */
+    const showClouds = camera.position.y < 72;
+    if (clouds.length && clouds[0].visible !== showClouds) for (const c of clouds) c.visible = showClouds;
     if (composer) composer.render();
     else renderer.render(scene, camera);
     stats.drawCalls = renderer.info.render.calls;

@@ -76,17 +76,32 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
   works when Three.js/WebGL fails; the module then waits for the Home view +
   an `IntersectionObserver` hit near the stage before importing Three.js,
   `OrbitControls`, `BufferGeometryUtils` and the post-processing addons. Builds
-  the procedural scene from frame-by-frame study of public campus-tour videos
-  (ochre gate wall + blue crest + canopy + brick pillars + slatted red gates +
-  cabin; palm-lined avenue; I ❤ ACE lawn; basketball court + cricket nets +
-  open gym; canteen + kiosks + outdoor seating; bus bay with buses/truck;
-  Block 1 “Mallikarjuna”; Block 2 courtyard U-block; Block 3 Labs; Central
-  Library; Auditorium with white curved roof; Boys Hostel + Mess; Girls
-  Hostel; walls, hedges, instanced trees/palms/flowers/lamps, clouds, sky
-  dome, sun/moon, stars). Static geometry is merged per material (41 batches),
-  all signage is packed on one 2048×1024 canvas atlas (1 batch), facade detail
-  is baked into tiling canvas textures, and vegetation is instanced; ~54 draw
-  calls / ~45k triangles at desktop. Rendering uses ACES filmic tone mapping
+  the procedural scene from frame-by-frame study of the official campus tour,
+  cross-checked against OpenStreetMap data (© OpenStreetMap contributors,
+  ODbL; used as reference only — the model is procedural and makes no network
+  requests): terracotta/peach gate walls with Telugu lettering, bronze crest
+  and “ACE Engineering College · UGC AUTONOMOUS” + white slab canopy + brick
+  pillars + white slatted gates; palm-lined avenue with white directory board;
+  chrome I ❤ ACE lawn + royal-palm grove; two circular palm-island gardens
+  (big east lawn with paver ring path, meandering paths, ten round raised
+  planters, benches, flower bands; west ring garden); sports zone (blue/coral/
+  yellow basketball court behind a chain-link fence, sand volleyball court,
+  green badminton court with net, three cricket nets, long-jump pit + clay
+  runway, open gym + parallel bars); canteen with blue awnings, kiosks and
+  outdoor seating; bus bay with yellow buses and white service van; Block 1
+  “Mallikarjuna” (white/grey, peach stair tower, ACADEMIC BLOCK portico);
+  Block 2 cream courtyard U-block; Block 3 Labs with Microsoft Innovation
+  Center plaque; Sathyam Block · Central Library (SATHYAM tower, terracotta
+  library/incubation/exam-cell panels, rooftop solar); Ramaiah Auditorium
+  (cream/mustard, white fins, medallions, curved roof); Subhash Boys Hostel +
+  Mess; Subham Girls Hostel (solar panels); semi-rural patchwork fields outside
+  the walls; walls, hedges, instanced trees/palms/flowers/lamps, clouds hidden
+  in high overview shots, sky dome, sun/moon, stars. Static geometry is merged
+  per material (56 batches), all signage is packed on one 2048×1280 canvas
+  atlas (1 batch), ground and the seven facade materials are baked into 512 px
+  tiling canvas textures with grain, blotches, stains and block fields, tree
+  canopies carry baked vertex shading, and vegetation is instanced; ~68 draw
+  calls / ~53k triangles at desktop. Rendering uses ACES filmic tone mapping
   plus an `EffectComposer` chain (`RenderPass → OutputPass →
   ShaderPass(GradeShader)`) with a custom HalfFloat MSAA target (4× desktop /
   0 mobile) for split toning, contrast, saturation, lift and vignette. Wires
@@ -99,6 +114,9 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
   Explicitly a stylized illustration, not an official map. Exposes
   `window.RustCampus`
   (`enter/overview/showView/selectStop/nextStop/prevStop/startTour/stopTour/setOrbit/setLabels/stops/getState`).
+  Guide copy/STOPS uses the tour’s own signage names (Sathyam Block, Mallikarjuna,
+  Ramaiah Auditorium, Subhash Boys Hostel, Subham Girls Hostel, MIC); the
+  sources note credits YouTube tour videos and OpenStreetMap contributors (ODbL).
 - `motion-layer.js` — Motion 15 scroll reveals (`Motion.inView` is a
   function), counters, capability filter (`[data-filter]` only), rust-ramp
   confetti.
