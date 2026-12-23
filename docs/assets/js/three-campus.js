@@ -3235,7 +3235,7 @@
       stageVisible = !!(en && en.isIntersecting);
       if (stageVisible) { if (!tween && !autoOrbit && !interacting) draw(); ensureLoop(); }
       else stopLoop();
-    }, { threshold: 0.02 });
+    }, { threshold: 0 });
     stageIO.observe(stage);
   }
   document.addEventListener('visibilitychange', () => {
