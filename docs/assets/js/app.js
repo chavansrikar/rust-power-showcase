@@ -3839,6 +3839,11 @@ let mazePx = 2.5, mazePy = 7.5, mazeAngle = 0, mazeWon = false, mazeImmersive = 
 let mazeElapsed = 0, mazeSteps = 0, mazeDist = 0, mazeTrail = [], mazeRoute = [], mazeCellKey = '', mazeTimerOn = false;
 let mazeFps = 0, mazeFrameMs = 0, mazeLastHud = 0, mazeLastMap = 0;
 const mazeCv = $('mazeCv');
+const mazeCharCv = $('mazeCharCv');
+const mazeCharCtx = mazeCharCv ? mazeCharCv.getContext('2d') : null;
+let mazeCharW = 0, mazeCharH = 0, mazeCharSig = '', mazeCharDrawn = false;
+let mazeWalkPhase = 0, mazeMoveBlend = 0, mazeLean = 0, mazePrevAngle = 0;
+const mazeReducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
 function mazeShouldRun() {
   if (!wasm || !mazeStarted || !mazeRunning || mazeWon || document.hidden) return false;
@@ -3870,6 +3875,385 @@ function mazePalette() {
     exit: night ? '#2DD4BF' : '#0D9488'
   };
 }
+function mazeRoundRect(c, x, y, w, h, r) {
+  const rr = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2));
+  c.beginPath();
+  c.moveTo(x + rr, y);
+  c.lineTo(x + w - rr, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + rr);
+  c.lineTo(x + w, y + h - rr);
+  c.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  c.lineTo(x + rr, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - rr);
+  c.lineTo(x, y + rr);
+  c.quadraticCurveTo(x, y, x + rr, y);
+  c.closePath();
+}
+function drawMazeFerris(c, a) {
+  const { stride, strideB } = a;
+  c.lineCap = 'round';
+  /* legs behind shell */
+  for (const side of [-1, 1]) {
+    const sw = side < 0 ? stride : strideB;
+    for (let i = 0; i < 3; i++) {
+      const y0 = -52 + i * 9;
+      const x0 = side * (34 - i * 2);
+      const spread = side * (64 - i * 7);
+      const foot = y0 + 26 + (i === 1 ? sw * 5 : -sw * 4);
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.quadraticCurveTo(spread * 0.85, y0 + 10, spread, foot);
+      c.strokeStyle = '#7C2D12'; c.lineWidth = 9; c.stroke();
+      c.strokeStyle = '#F97316'; c.lineWidth = 4.5; c.stroke();
+    }
+  }
+  /* arms + claws */
+  const clawL = -8 - stride * 7;
+  const clawR = -8 + strideB * 7;
+  const drawClaw = (side, dy) => {
+    c.save();
+    c.translate(side * 44, -66 + dy);
+    c.rotate(side * 0.42 - side * stride * 0.12);
+    c.beginPath();
+    c.moveTo(-side * 16, 10);
+    c.quadraticCurveTo(-side * 8, 14, 0, 16);
+    c.strokeStyle = '#7C2D12'; c.lineWidth = 10; c.lineCap = 'round'; c.stroke();
+    c.strokeStyle = '#EA580C'; c.lineWidth = 5.5; c.stroke();
+    const g = c.createLinearGradient(0, -34, 0, 18);
+    g.addColorStop(0, '#FF8A5B'); g.addColorStop(0.5, '#F43F5E'); g.addColorStop(1, '#BE123C');
+    c.beginPath();
+    c.moveTo(0, 16);
+    c.bezierCurveTo(-20, 16, -25, -8, -11, -27);
+    c.lineTo(-1, -14);
+    c.lineTo(9, -27);
+    c.bezierCurveTo(23, -8, 18, 16, 0, 16);
+    c.closePath();
+    c.fillStyle = g; c.fill();
+    c.strokeStyle = '#7F1D1D'; c.lineWidth = 3.2; c.lineJoin = 'round'; c.stroke();
+    c.beginPath();
+    c.arc(-7, -4, 5.5, Math.PI * 0.9, Math.PI * 1.7);
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2.6; c.stroke();
+    c.restore();
+  };
+  drawClaw(-1, clawL);
+  drawClaw(1, clawR);
+  /* shell */
+  const sg = c.createRadialGradient(-12, -78, 4, 0, -58, 48);
+  sg.addColorStop(0, '#FF9A6B'); sg.addColorStop(0.55, '#F0432E'); sg.addColorStop(1, '#A4132B');
+  c.beginPath();
+  c.ellipse(0, -58, 39, 34, 0, 0, Math.PI * 2);
+  c.fillStyle = sg; c.fill();
+  c.strokeStyle = '#7F1D1D'; c.lineWidth = 3.4; c.stroke();
+  c.beginPath();
+  c.ellipse(0, -47, 23, 15, 0, 0, Math.PI * 2);
+  c.fillStyle = 'rgba(255,236,214,.42)'; c.fill();
+  c.beginPath();
+  c.ellipse(-11, -76, 13, 7, -0.5, 0, Math.PI * 2);
+  c.fillStyle = 'rgba(255,255,255,.34)'; c.fill();
+  for (const sx of [-24, 24]) {
+    c.beginPath(); c.arc(sx, -49, 6.5, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(255,120,120,.35)'; c.fill();
+  }
+  c.beginPath();
+  c.arc(0, -54, 11, Math.PI * 0.16, Math.PI * 0.84);
+  c.strokeStyle = '#7F1D1D'; c.lineWidth = 2.8; c.lineCap = 'round'; c.stroke();
+  /* eye stalks */
+  for (const side of [-1, 1]) {
+    const ex = side * 15 + a.look * 3, ey = -101;
+    c.beginPath();
+    c.moveTo(side * 10, -85);
+    c.lineTo(ex, ey + 6);
+    c.strokeStyle = '#7F1D1D'; c.lineWidth = 8; c.lineCap = 'round'; c.stroke();
+    c.strokeStyle = '#E11D48'; c.lineWidth = 4.4; c.stroke();
+    c.beginPath();
+    c.ellipse(ex, ey, 10, 10 * a.blink, 0, 0, Math.PI * 2);
+    c.fillStyle = '#FFFDF8'; c.fill();
+    c.strokeStyle = '#7F1D1D'; c.lineWidth = 2.6; c.stroke();
+    if (a.blink > 0.4) {
+      c.beginPath();
+      c.arc(ex + a.look * 2.4, ey, 4.2, 0, Math.PI * 2);
+      c.fillStyle = '#1F130C'; c.fill();
+      c.beginPath();
+      c.arc(ex + a.look * 2.4 - 1.4, ey - 1.6, 1.5, 0, Math.PI * 2);
+      c.fillStyle = '#FFFFFF'; c.fill();
+    }
+  }
+}
+function drawMazeBot(c, a) {
+  /* treads */
+  for (const side of [-1, 1]) {
+    const fy = side < 0 ? -Math.max(0, a.stride) * 3.5 : -Math.max(0, -a.stride) * 3.5;
+    c.save(); c.translate(side * 17, fy);
+    const bg = c.createLinearGradient(0, -15, 0, 0);
+    bg.addColorStop(0, '#475569'); bg.addColorStop(1, '#0F172A');
+    mazeRoundRect(c, -13, -15, 26, 15, 6);
+    c.fillStyle = bg; c.fill();
+    c.strokeStyle = '#0B1220'; c.lineWidth = 3; c.stroke();
+    mazeRoundRect(c, -9, -8, 18, 3.5, 1.7);
+    c.fillStyle = '#FB923C'; c.fill();
+    c.restore();
+  }
+  /* arms */
+  for (const side of [-1, 1]) {
+    const swing = side < 0 ? a.stride : a.strideB;
+    c.save();
+    c.translate(side * 33, -76);
+    c.rotate(side * (0.18 + swing * 0.18));
+    c.beginPath();
+    c.moveTo(0, 0); c.lineTo(side * 10, 26);
+    c.strokeStyle = '#1E293B'; c.lineWidth = 12; c.lineCap = 'round'; c.stroke();
+    c.strokeStyle = '#94A3B8'; c.lineWidth = 7; c.stroke();
+    c.beginPath(); c.arc(side * 11, 31, 9, 0, Math.PI * 2);
+    c.fillStyle = '#FB923C'; c.fill();
+    c.strokeStyle = '#1E293B'; c.lineWidth = 3; c.stroke();
+    c.beginPath(); c.arc(side * 8, 28, 2.4, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(255,255,255,.6)'; c.fill();
+    c.restore();
+  }
+  /* torso */
+  const tg = c.createLinearGradient(-28, -95, 28, -32);
+  tg.addColorStop(0, '#E2E8F0'); tg.addColorStop(0.55, '#94A3B8'); tg.addColorStop(1, '#64748B');
+  mazeRoundRect(c, -32, -94, 64, 62, 16);
+  c.fillStyle = tg; c.fill();
+  c.strokeStyle = '#1E293B'; c.lineWidth = 3.4; c.stroke();
+  mazeRoundRect(c, -17, -76, 34, 26, 7);
+  c.fillStyle = '#0F172A'; c.fill(); c.strokeStyle = '#1E293B'; c.lineWidth = 2.4; c.stroke();
+  const pulse = a.reduced ? 1 : 0.78 + Math.sin(a.t / 320) * 0.22;
+  const cg = c.createRadialGradient(0, -63, 0, 0, -63, 16);
+  cg.addColorStop(0, 'rgba(251,146,60,' + (0.55 * pulse).toFixed(3) + ')'); cg.addColorStop(1, 'rgba(251,146,60,0)');
+  c.beginPath(); c.arc(0, -63, 16, 0, Math.PI * 2); c.fillStyle = cg; c.fill();
+  c.beginPath(); c.arc(0, -63, 5.2, 0, Math.PI * 2); c.fillStyle = '#FDBA74'; c.fill();
+  for (const [bx, by] of [[-24, -84], [24, -84], [-24, -40], [24, -40]]) {
+    c.beginPath(); c.arc(bx, by, 2.2, 0, Math.PI * 2); c.fillStyle = '#475569'; c.fill();
+  }
+  c.fillStyle = '#475569'; mazeRoundRect(c, -12, -102, 24, 10, 4); c.fill();
+  /* head */
+  const hg = c.createLinearGradient(0, -142, 0, -100);
+  hg.addColorStop(0, '#F1F5F9'); hg.addColorStop(0.6, '#CBD5E1'); hg.addColorStop(1, '#94A3B8');
+  mazeRoundRect(c, -40, -142, 80, 44, 15);
+  c.fillStyle = hg; c.fill(); c.strokeStyle = '#1E293B'; c.lineWidth = 3.4; c.stroke();
+  for (const side of [-1, 1]) {
+    mazeRoundRect(c, side * 44 - 5, -128, 10, 18, 4);
+    c.fillStyle = '#FB923C'; c.fill(); c.strokeStyle = '#1E293B'; c.lineWidth = 2.4; c.stroke();
+  }
+  /* antenna */
+  c.save();
+  c.translate(0, -142);
+  c.rotate(a.reduced ? 0 : Math.sin(a.t / 380) * 0.12 + a.stride * 0.08);
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -14);
+  c.strokeStyle = '#1E293B'; c.lineWidth = 4; c.lineCap = 'round'; c.stroke();
+  c.beginPath(); c.arc(0, -18, 8, 0, Math.PI * 2); c.fillStyle = 'rgba(244,63,94,.28)'; c.fill();
+  c.beginPath(); c.arc(0, -18, 4.6, 0, Math.PI * 2); c.fillStyle = '#F43F5E'; c.fill();
+  c.strokeStyle = '#1E293B'; c.lineWidth = 2; c.stroke();
+  c.restore();
+  /* visor */
+  mazeRoundRect(c, -31, -132, 62, 27, 10);
+  const vg = c.createLinearGradient(0, -132, 0, -105);
+  vg.addColorStop(0, '#0B1220'); vg.addColorStop(1, '#172554');
+  c.fillStyle = vg; c.fill(); c.strokeStyle = '#0B1220'; c.lineWidth = 2.4; c.stroke();
+  for (const side of [-1, 1]) {
+    const ex = side * 14;
+    const eg = c.createRadialGradient(ex, -118, 0, ex, -118, 9);
+    eg.addColorStop(0, 'rgba(56,189,248,.55)'); eg.addColorStop(1, 'rgba(56,189,248,0)');
+    c.beginPath(); c.arc(ex, -118, 9, 0, Math.PI * 2); c.fillStyle = eg; c.fill();
+    c.beginPath();
+    c.ellipse(ex, -118, 5.4, 6.6 * a.blink, 0, 0, Math.PI * 2);
+    c.fillStyle = '#7DD3FC'; c.fill();
+    if (a.blink > .4) {
+      c.beginPath(); c.arc(ex - 1.5, -120, 1.8, 0, Math.PI * 2); c.fillStyle = '#F0F9FF'; c.fill();
+    }
+  }
+  c.fillStyle = '#38BDF8';
+  for (let i = -1; i <= 1; i++) { mazeRoundRect(c, i * 7 - 3, -110, 6, 2.4, 1.2); c.fill(); }
+  c.beginPath(); c.ellipse(-22, -136, 9, 3, -0.2, 0, Math.PI * 2);
+  c.fillStyle = 'rgba(255,255,255,.45)'; c.fill();
+}
+function drawMazeFox(c, a) {
+  /* tail */
+  c.save();
+  c.translate(22, -48);
+  c.rotate((a.reduced ? 0 : Math.sin(a.t / 520) * 0.1) + a.stride * 0.14);
+  const tg = c.createLinearGradient(0, 0, 62, -62);
+  tg.addColorStop(0, '#EA580C'); tg.addColorStop(0.65, '#F97316'); tg.addColorStop(1, '#FFF7ED');
+  c.beginPath();
+  c.moveTo(-4, 6);
+  c.bezierCurveTo(24, 12, 62, 2, 68, -30);
+  c.bezierCurveTo(72, -56, 52, -74, 34, -62);
+  c.bezierCurveTo(22, -46, 12, -22, -4, 6);
+  c.closePath();
+  c.fillStyle = tg; c.fill(); c.strokeStyle = '#7C2D12'; c.lineWidth = 3.2; c.lineJoin = 'round'; c.stroke();
+  c.save(); c.clip();
+  c.beginPath(); c.ellipse(56, -58, 26, 22, 0.5, 0, Math.PI * 2); c.fillStyle = '#FFF7ED'; c.fill();
+  c.restore();
+  c.restore();
+  /* feet */
+  for (const side of [-1, 1]) {
+    const fy = side < 0 ? -Math.max(0, -a.stride) * 3 : -Math.max(0, a.stride) * 3;
+    mazeRoundRect(c, side * 16 - 11, -12 + fy, 22, 12, 6);
+    c.fillStyle = '#7C2D12'; c.fill();
+    c.strokeStyle = '#431407'; c.lineWidth = 2.4; c.stroke();
+  }
+  /* body */
+  const bg = c.createLinearGradient(0, -98, 0, -10);
+  bg.addColorStop(0, '#FB923C'); bg.addColorStop(1, '#EA580C');
+  c.beginPath(); c.ellipse(0, -50, 30, 42, 0, 0, Math.PI * 2); c.fillStyle = bg; c.fill();
+  c.strokeStyle = '#7C2D12'; c.lineWidth = 3.4; c.stroke();
+  c.beginPath(); c.ellipse(0, -46, 18, 29, 0, 0, Math.PI * 2); c.fillStyle = '#FFF7ED'; c.fill();
+  /* arms */
+  for (const side of [-1, 1]) {
+    const sw2 = side < 0 ? a.strideB : a.stride;
+    c.save(); c.translate(side * 27, -62); c.rotate(side * (0.5 + sw2 * 0.3));
+    mazeRoundRect(c, -7, -4, 14, 28, 7);
+    c.fillStyle = '#EA580C'; c.fill(); c.strokeStyle = '#7C2D12'; c.lineWidth = 2.8; c.stroke();
+    c.beginPath(); c.ellipse(0, 22, 6.5, 5, 0, 0, Math.PI * 2); c.fillStyle = '#431407'; c.fill();
+    c.restore();
+  }
+  /* ears */
+  for (const side of [-1, 1]) {
+    c.save(); c.translate(side * 25, -118); c.rotate(side * 0.06 + (a.reduced ? 0 : Math.sin(a.t / 640 + side) * 0.025));
+    c.beginPath(); c.moveTo(-15, 12); c.lineTo(-4, -38); c.lineTo(17, 6); c.closePath();
+    c.fillStyle = '#EA580C'; c.fill(); c.strokeStyle = '#7C2D12'; c.lineWidth = 3.2; c.lineJoin = 'round'; c.stroke();
+    c.beginPath(); c.moveTo(-7, 6); c.lineTo(-3, -22); c.lineTo(8, 3); c.closePath();
+    c.fillStyle = '#FDE68A'; c.fill();
+    c.restore();
+  }
+  /* head */
+  const hg = c.createLinearGradient(0, -132, 0, -62);
+  hg.addColorStop(0, '#FDBA74'); hg.addColorStop(0.5, '#FB923C'); hg.addColorStop(1, '#EA580C');
+  c.beginPath();
+  c.moveTo(-40, -88);
+  c.bezierCurveTo(-42, -114, -26, -132, 0, -132);
+  c.bezierCurveTo(26, -132, 42, -114, 40, -88);
+  c.bezierCurveTo(38, -68, 20, -62, 0, -62);
+  c.bezierCurveTo(-20, -62, -38, -68, -40, -88);
+  c.closePath();
+  c.fillStyle = hg; c.fill(); c.strokeStyle = '#7C2D12'; c.lineWidth = 3.4; c.stroke();
+  c.beginPath(); c.ellipse(-13, -80, 21, 16, 0.25, 0, Math.PI * 2); c.fillStyle = '#FFF7ED'; c.fill();
+  c.beginPath(); c.ellipse(13, -80, 21, 16, -0.25, 0, Math.PI * 2); c.fillStyle = '#FFF7ED'; c.fill();
+  c.beginPath(); c.ellipse(0, -74, 14, 11, 0, 0, Math.PI * 2); c.fillStyle = '#FFF7ED'; c.fill();
+  c.beginPath(); c.ellipse(0, -88, 6.5, 4.8, 0, 0, Math.PI * 2); c.fillStyle = '#1C1917'; c.fill();
+  c.beginPath(); c.moveTo(0, -84); c.lineTo(0, -79);
+  c.moveTo(0, -79); c.quadraticCurveTo(-5, -73, -10, -77);
+  c.moveTo(0, -79); c.quadraticCurveTo(5, -73, 10, -77);
+  c.strokeStyle = '#7C2D12'; c.lineWidth = 2.2; c.lineCap = 'round'; c.stroke();
+  for (const side of [-1, 1]) {
+    const ex = side * 17 + a.look * 3, ey = -102;
+    c.beginPath(); c.ellipse(ex, ey, 6.2, 7.6 * a.blink, 0, 0, Math.PI * 2); c.fillStyle = '#1C1917'; c.fill();
+    if (a.blink > .4) {
+      c.beginPath(); c.arc(ex - 1.8, ey - 2.4, 2.1, 0, Math.PI * 2); c.fillStyle = '#FFFBEB'; c.fill();
+    }
+    c.beginPath(); c.moveTo(ex - 7, ey - 11); c.lineTo(ex + 7, ey - 9 + side * 1.5);
+    c.strokeStyle = '#9A3412'; c.lineWidth = 2.2; c.lineCap = 'round'; c.stroke();
+  }
+}
+function drawMazePenguin(c, a) {
+  /* feet */
+  for (const side of [-1, 1]) {
+    const sw = side < 0 ? a.stride : a.strideB;
+    c.save(); c.translate(side * 18, -3 - Math.max(0, sw) * 3.5);
+    c.beginPath();
+    c.moveTo(-13, 2); c.quadraticCurveTo(-15, -7, -4, -7); c.lineTo(6, -7);
+    c.quadraticCurveTo(16, -6, 14, 3); c.quadraticCurveTo(2, 8, -13, 2); c.closePath();
+    c.fillStyle = '#FB923C'; c.fill(); c.strokeStyle = '#9A3412'; c.lineWidth = 2.4; c.stroke();
+    c.restore();
+  }
+  /* flippers */
+  for (const side of [-1, 1]) {
+    const flap = side * (0.3 + (side < 0 ? a.strideB : a.stride) * 0.35);
+    c.save(); c.translate(side * 33, -86); c.rotate(side * 0.5 + flap);
+    c.beginPath();
+    c.moveTo(0, -6); c.bezierCurveTo(16, 2, 18, 34, 6, 48); c.bezierCurveTo(-2, 40, -6, 16, 0, -6);
+    c.closePath();
+    const fg = c.createLinearGradient(0, -6, 10, 48);
+    fg.addColorStop(0, '#1E293B'); fg.addColorStop(1, '#0F172A');
+    c.fillStyle = fg; c.fill(); c.strokeStyle = '#020617'; c.lineWidth = 3; c.stroke();
+    c.restore();
+  }
+  /* body */
+  const bg = c.createRadialGradient(-14, -112, 6, 0, -62, 66);
+  bg.addColorStop(0, '#334155'); bg.addColorStop(0.55, '#1E293B'); bg.addColorStop(1, '#0B1220');
+  c.beginPath(); c.ellipse(0, -62, 40, 56, 0, 0, Math.PI * 2); c.fillStyle = bg; c.fill();
+  c.strokeStyle = '#020617'; c.lineWidth = 3.4; c.stroke();
+  const wg = c.createLinearGradient(0, -100, 0, -8);
+  wg.addColorStop(0, '#FFFFFF'); wg.addColorStop(1, '#DBEAFE');
+  c.beginPath(); c.ellipse(0, -56, 25, 42, 0, 0, Math.PI * 2); c.fillStyle = wg; c.fill();
+  c.beginPath(); c.ellipse(-13, -98, 17, 21, 0.15, 0, Math.PI * 2); c.fillStyle = '#F8FAFC'; c.fill();
+  c.beginPath(); c.ellipse(13, -98, 17, 21, -0.15, 0, Math.PI * 2); c.fillStyle = '#F8FAFC'; c.fill();
+  for (const side of [-1, 1]) {
+    c.beginPath(); c.ellipse(side * 24, -84, 6.5, 4.5, 0, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(251,113,133,.35)'; c.fill();
+  }
+  for (const side of [-1, 1]) {
+    const ex = side * 14 + a.look * 2.4, ey = -103;
+    c.beginPath(); c.ellipse(ex, ey, 5.2, 6.8 * a.blink, 0, 0, Math.PI * 2); c.fillStyle = '#0F172A'; c.fill();
+    if (a.blink > .4) {
+      c.beginPath(); c.arc(ex - 1.6, ey - 2.2, 1.9, 0, Math.PI * 2); c.fillStyle = '#FFFFFF'; c.fill();
+    }
+  }
+  const kg = c.createLinearGradient(0, -99, 0, -79);
+  kg.addColorStop(0, '#FDBA74'); kg.addColorStop(1, '#EA580C');
+  c.beginPath();
+  c.moveTo(-11, -95); c.quadraticCurveTo(0, -101, 11, -95); c.quadraticCurveTo(7, -84, 0, -79); c.quadraticCurveTo(-7, -84, -11, -95); c.closePath();
+  c.fillStyle = kg; c.fill(); c.strokeStyle = '#9A3412'; c.lineWidth = 2.6; c.lineJoin = 'round'; c.stroke();
+  c.beginPath(); c.moveTo(-6, -93); c.quadraticCurveTo(0, -90, 6, -93);
+  c.strokeStyle = 'rgba(154,52,18,.6)'; c.lineWidth = 1.8; c.stroke();
+  c.beginPath(); c.moveTo(-5, -117); c.quadraticCurveTo(-2, -126, 2, -122); c.quadraticCurveTo(6, -127, 8, -116);
+  c.strokeStyle = '#1E293B'; c.lineWidth = 4; c.lineCap = 'round'; c.stroke();
+}
+function drawMazeCharacter(ts) {
+  if (!mazeCharCv || !mazeCharCtx || !mazeCv) return;
+  const rect = mazeCv.getBoundingClientRect();
+  if (rect.width < 4 || rect.height < 4) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const bw = Math.max(1, Math.round(rect.width * dpr)), bh = Math.max(1, Math.round(rect.height * dpr));
+  const reduced = !!mazeReducedMotion.matches;
+  const sig = mazeAvatar + '|' + bw + 'x' + bh;
+  if (reduced && mazeCharDrawn && sig === mazeCharSig) return;
+  if (mazeCharCv.width !== bw || mazeCharCv.height !== bh) { mazeCharCv.width = bw; mazeCharCv.height = bh; }
+  mazeCharW = rect.width; mazeCharH = rect.height; mazeCharSig = sig;
+  const c = mazeCharCtx;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, rect.width, rect.height);
+
+  const t = ts || performance.now();
+  const blend = reduced ? 0 : mazeMoveBlend;
+  const stride = reduced ? 0 : Math.sin(mazeWalkPhase) * blend;
+  const strideB = reduced ? 0 : Math.sin(mazeWalkPhase + Math.PI) * blend;
+  const bob = reduced ? 0 : (Math.abs(Math.sin(mazeWalkPhase)) * 3.4 * blend + Math.sin(t / 760) * 1.1);
+  const lean = reduced ? 0 : mazeLean;
+  const seeds = { ferris: 0, bot: 1, fox: 2, penguin: 3 };
+  const blinkCycle = (t + (seeds[mazeAvatar] || 0) * 900) % 4300;
+  const blink = reduced ? 1 : (blinkCycle > 4120 ? 0.12 : 1);
+  const look = reduced ? 0 : Math.max(-1, Math.min(1, mazeLean * 5));
+
+  const h = rect.height;
+  const scale = Math.max(0.46, Math.min(1.3, h / 390));
+  const cx = rect.width * 0.5;
+  const ground = rect.height * 0.955;
+
+  /* soft contact shadow */
+  c.save();
+  c.translate(cx, ground + 3);
+  c.scale(1, 0.26);
+  const sg = c.createRadialGradient(0, 0, 2, 0, 0, 58 * scale);
+  sg.addColorStop(0, 'rgba(20,12,6,.38)');
+  sg.addColorStop(0.6, 'rgba(20,12,6,.18)');
+  sg.addColorStop(1, 'rgba(20,12,6,0)');
+  c.beginPath(); c.arc(0, 0, 58 * scale, 0, Math.PI * 2);
+  c.fillStyle = sg; c.fill();
+  c.restore();
+
+  c.save();
+  c.translate(cx + lean * 12, ground - bob * scale);
+  c.rotate(lean * 0.55);
+  c.scale(scale, scale);
+  const anim = { stride, strideB, blend, blink, t, look, reduced };
+  const drawer = { ferris: drawMazeFerris, bot: drawMazeBot, fox: drawMazeFox, penguin: drawMazePenguin }[mazeAvatar];
+  if (drawer) drawer(c, anim);
+  c.restore();
+  mazeCharDrawn = true;
+}
+
 function mazePassable(c, r) {
   return r >= 0 && r < 16 && c >= 0 && c < 16 && !!mazeCells && !!mazeCells[r] && mazeCells[r][c] !== '#';
 }
@@ -4040,7 +4424,9 @@ function mazeSetAvatar(id) {
   });
   const a = MAZE_AVATARS[id];
   if ($('mazeAvatarChip')) $('mazeAvatarChip').textContent = a.emoji + ' ' + a.name;
+  mazeCharSig = '';
   drawMazeMap();
+  drawMazeCharacter(performance.now());
   return true;
 }
 function setMazeImmersive(on) {
@@ -4065,6 +4451,7 @@ function setMazeImmersive(on) {
   mazeLast = 0;
   syncMazeLoop();
   drawMazeMap();
+  drawMazeCharacter(performance.now());
 }
 function mazeWin() {
   if (mazeWon) return;
@@ -4112,6 +4499,8 @@ async function mazeNew() {
     mazePx = typeof st.px === 'number' ? st.px : mazeStart.c + 0.5;
     mazePy = typeof st.py === 'number' ? st.py : mazeStart.r + 0.5;
     mazeAngle = typeof st.a === 'number' ? st.a : 0;
+    mazePrevAngle = mazeAngle;
+    mazeWalkPhase = 0; mazeMoveBlend = 0; mazeLean = 0; mazeCharSig = '';
     if ($('mazeWin')) $('mazeWin').hidden = true;
     if ($('mazePause')) {
       $('mazePause').disabled = false;
@@ -4121,6 +4510,7 @@ async function mazeNew() {
     mazeUpdateRoute(true);
     updateMazeHud();
     drawMazeMap();
+    drawMazeCharacter(performance.now());
     syncMazeLoop();
   } catch (e) {
     if ($('mazeStatus')) $('mazeStatus').textContent = '⚠️ ' + e.message;
@@ -4153,6 +4543,24 @@ function mazeLoop(ts) {
   mazeFrameMs = mazeFrameMs ? mazeFrameMs * 0.88 + work * 0.12 : work;
 
   const moved = Math.hypot(mazePx - prevPx, mazePy - prevPy);
+  let da = mazeAngle - mazePrevAngle;
+  while (da > Math.PI) da -= Math.PI * 2;
+  while (da < -Math.PI) da += Math.PI * 2;
+  mazePrevAngle = mazeAngle;
+  const stepBlend = Math.min(1, dt / 90);
+  if (moved > 1e-4) {
+    mazeWalkPhase += moved * 7.2;
+    mazeMoveBlend += (1 - mazeMoveBlend) * stepBlend;
+  } else {
+    mazeMoveBlend += (0 - mazeMoveBlend) * Math.min(1, dt / 150);
+    if (mazeMoveBlend < 0.012) mazeMoveBlend = 0;
+  }
+  const turnRate = da / Math.max(0.001, dt / 1000);
+  const leanTarget = Math.max(-0.18, Math.min(0.18, turnRate * 0.075));
+  mazeLean += (leanTarget - mazeLean) * Math.min(1, dt / 70);
+  if (Math.abs(mazeLean) < 0.002) mazeLean = 0;
+  drawMazeCharacter(ts);
+
   let cellChanged = false;
   if (moved > 1e-4) {
     mazeDist += moved;
@@ -4251,6 +4659,7 @@ if (mazeCv) {
     if (!mazeRunning) mazeKeys = 0;
     if (mazeRunning) mazeLast = 0;
     syncMazeLoop();
+    drawMazeCharacter(performance.now());
   };
   const fullBtn = $('mazeFull');
   if (fullBtn) fullBtn.onclick = () => setMazeImmersive(!mazeImmersive);
@@ -4267,12 +4676,19 @@ if (mazeCv) {
     if (document.hidden) mazeKeys = 0;
     syncMazeLoop();
   });
-  window.addEventListener('rustrush:theme', () => drawMazeMap());
+  window.addEventListener('rustrush:theme', () => { drawMazeMap(); drawMazeCharacter(performance.now()); });
+  window.addEventListener('resize', () => { mazeCharSig = ''; drawMazeCharacter(performance.now()); });
+  if (typeof ResizeObserver !== 'undefined' && mazeCv) {
+    try {
+      new ResizeObserver(() => { mazeCharSig = ''; drawMazeCharacter(performance.now()); }).observe(mazeCv);
+    } catch (_) {}
+  }
 
   mazeSetAvatar(mazeAvatar);
   drawMazeMap();
   mazeNew();
   syncMazeLoop();
+  drawMazeCharacter(performance.now());
 }
 
 window.RustMaze = {
@@ -4300,6 +4716,16 @@ window.RustMaze = {
       immersive: mazeImmersive,
       rafActive: !!mazeRaf,
       keys: mazeKeys,
+      character: {
+        avatar: mazeAvatar,
+        inView: !!mazeCharCv,
+        drawn: mazeCharDrawn,
+        canvasWidth: mazeCharCv ? mazeCharCv.width : 0,
+        canvasHeight: mazeCharCv ? mazeCharCv.height : 0,
+        viewWidth: mazeCharW, viewHeight: mazeCharH,
+        moving: mazeMoveBlend > 0.12, lean: mazeLean, walkPhase: mazeWalkPhase,
+        reducedMotion: !!mazeReducedMotion.matches
+      },
       mapCells: mazeCells ? mazeCells.slice() : null
     };
   }
@@ -4588,12 +5014,12 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced)
   });
 }
 
-/* ---------- Rust crab cursor companion (fine pointers, motion-safe) ----------
-   Ferris follows the pointer on a light spring, snaps its claws open over
-   clickable things with a "RUST POWER" tag, and sheds short-lived oxide
-   sparks on movement and click. The rAF loop only runs while the crab is
-   moving/animating or sparks are alive, then stops when settled; it never
-   starts for touch pointers or reduced motion. */
+/* ---------- minimal adaptive cursor halo (fine pointers, motion-safe) ----------
+   A soft 16px halo that follows the pointer with a light, natural spring:
+   - grows gently (to 28px) over clickable things
+   - fades out over text fields so the native caret stays clear
+   - gives a small tactile press on click
+   - stops its rAF loop when settled, hides on touch / reduced motion */
 if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   const ring = $('cursorRing');
   if (ring) {
@@ -4602,117 +5028,45 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     let tx = -100, ty = -100, x = -100, y = -100;
     let scale = 1, vScale = 0, baseScale = 1, raf = 0, lastT = 0, pressed = false, visible = false;
-    let tilt = 0, lastSparkX = -100, lastSparkY = -100;
-    const sparkLayer = $('crabSparks');
-    const sparks = [];
-    if (sparkLayer && !mqReduce.matches) {
-      for (let i = 0; i < 16; i++) {
-        const el = document.createElement('i');
-        el.className = 'crabSpark';
-        sparkLayer.appendChild(el);
-        sparks.push({ el, life: 0, max: 1, x: 0, y: 0, vx: 0, vy: 0, size: 1 });
-      }
-    }
-    const spawnSpark = (px, py, isBurst) => {
-      if (mqReduce.matches) return;
-      let p = null;
-      for (let i = 0; i < sparks.length; i++) {
-        const s = sparks[i];
-        if (s.life <= 0) { p = s; break; }
-        if (!p || s.life < p.life) p = s;
-      }
-      if (!p) return;
-      const a = Math.random() * Math.PI * 2;
-      const sp = isBurst ? 70 + Math.random() * 150 : 14 + Math.random() * 42;
-      p.x = px + (Math.random() - 0.5) * 10;
-      p.y = py + (Math.random() - 0.5) * 10;
-      p.vx = Math.cos(a) * sp;
-      p.vy = Math.sin(a) * sp - (isBurst ? 18 : 22);
-      p.max = isBurst ? 0.3 + Math.random() * 0.24 : 0.24 + Math.random() * 0.2;
-      p.life = p.max;
-      p.size = isBurst ? 0.75 + Math.random() * 0.75 : 0.55 + Math.random() * 0.55;
-    };
-    const burst = (px, py) => { for (let i = 0; i < 8; i++) spawnSpark(px, py, true); };
-    const clearSparks = () => {
-      for (let i = 0; i < sparks.length; i++) {
-        const s = sparks[i];
-        if (s.life > 0) { s.life = 0; s.el.style.opacity = '0'; }
-      }
-    };
     const goalScale = () => baseScale * (pressed ? 0.8 : 1);
     const draw = () => {
-      ring.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${tilt.toFixed(3)}rad) scale(${Math.max(0.2, scale).toFixed(3)})`;
+      ring.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${Math.max(0.2, scale).toFixed(3)})`;
     };
     const tick = now => {
       raf = 0;
-      if (mqReduce.matches) { ring.classList.remove('on'); clearSparks(); return; }
+      if (mqReduce.matches) { ring.classList.remove('on'); return; }
       const dt = Math.min(0.032, Math.max(0.001, (now - lastT) / 1000 || 0.016));
       lastT = now;
       const follow = 1 - Math.exp(-dt * 22);
-      const prevX = x, prevY = y;
       x += (tx - x) * follow;
       y += (ty - y) * follow;
-      const vx = (x - prevX) / dt, vy = (y - prevY) / dt;
-      const targetTilt = Math.max(-0.32, Math.min(0.32, vx * 0.007 + vy * 0.002));
-      tilt += (targetTilt - tilt) * (1 - Math.exp(-dt * 14));
       const goal = goalScale();
       const accel = (goal - scale) * 320 - vScale * 27;
       vScale += accel * dt;
       scale += vScale * dt;
-      let activeSparks = 0;
-      for (let i = 0; i < sparks.length; i++) {
-        const s = sparks[i];
-        if (s.life <= 0) continue;
-        s.life -= dt;
-        if (s.life <= 0) { s.life = 0; s.el.style.opacity = '0'; continue; }
-        activeSparks++;
-        s.vy += 90 * dt;
-        s.vx *= 1 - Math.min(1, dt * 3.2);
-        s.x += s.vx * dt;
-        s.y += s.vy * dt;
-        const k = s.life / s.max;
-        s.el.style.opacity = (k * 0.9).toFixed(3);
-        s.el.style.transform = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0) scale(${(s.size * (0.45 + k * 0.75)).toFixed(2)})`;
-      }
       draw();
       const settled = Math.abs(tx - x) < 0.06 && Math.abs(ty - y) < 0.06 &&
-        Math.abs(goal - scale) < 0.002 && Math.abs(vScale) < 0.02 &&
-        Math.abs(tilt) < 0.004 && activeSparks === 0;
+        Math.abs(goal - scale) < 0.002 && Math.abs(vScale) < 0.02;
       if (!settled) raf = requestAnimationFrame(tick);
-      else { x = tx; y = ty; scale = goal; vScale = 0; tilt = 0; draw(); }
+      else { x = tx; y = ty; scale = goal; vScale = 0; draw(); }
     };
     const kick = () => { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); } };
     const sync = (e, show) => {
       if (e.pointerType === 'touch' || mqReduce.matches) return;
       tx = e.clientX; ty = e.clientY;
-      if (show && !visible) { visible = true; x = tx; y = ty; tilt = 0; ring.classList.add('on'); }
+      if (show && !visible) { visible = true; x = tx; y = ty; ring.classList.add('on'); }
       const el = e.target && e.target.closest ? e.target : null;
       const inText = !!(el && el.closest(TEXT_INPUT));
       const clickable = !inText && !!(el && el.closest(INTERACTIVE)) && !el.closest(':disabled');
       ring.classList.toggle('is-text', inText);
       ring.classList.toggle('is-interactive', clickable);
-      ring.classList.toggle('is-left', clickable && e.clientX > innerWidth - 168);
-      baseScale = inText ? 0.65 : clickable ? 1.72 : 1;
+      baseScale = inText ? 0.65 : clickable ? 1.75 : 1;
       kick();
     };
-    addEventListener('pointermove', e => {
-      sync(e, true);
-      if (!visible || e.pointerType === 'touch' || mqReduce.matches) return;
-      const d = Math.hypot(e.clientX - lastSparkX, e.clientY - lastSparkY);
-      if (d >= 14 && d < 240) {
-        lastSparkX = e.clientX; lastSparkY = e.clientY;
-        spawnSpark(e.clientX, e.clientY, false);
-        if (d > 64) spawnSpark(e.clientX, e.clientY, false);
-      } else if (d >= 240) {
-        lastSparkX = e.clientX; lastSparkY = e.clientY;
-      }
-    }, { passive: true });
+    addEventListener('pointermove', e => sync(e, true), { passive: true });
     addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch' || mqReduce.matches) return;
       pressed = true; ring.classList.add('is-pressed'); sync(e, true);
-      lastSparkX = e.clientX; lastSparkY = e.clientY;
-      burst(e.clientX, e.clientY);
-      kick();
     }, { passive: true });
     const release = e => {
       if (!pressed) return;
@@ -4724,18 +5078,8 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     const hideRing = () => { visible = false; ring.classList.remove('on'); };
     document.documentElement.addEventListener('pointerleave', hideRing);
     addEventListener('blur', hideRing);
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        hideRing(); clearSparks();
-        if (raf) { cancelAnimationFrame(raf); raf = 0; }
-      }
-    });
-    if (mqReduce.addEventListener) mqReduce.addEventListener('change', () => {
-      if (mqReduce.matches) {
-        hideRing(); clearSparks();
-        if (raf) { cancelAnimationFrame(raf); raf = 0; }
-      }
-    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { hideRing(); if (raf) { cancelAnimationFrame(raf); raf = 0; } } });
+    if (mqReduce.addEventListener) mqReduce.addEventListener('change', () => { if (mqReduce.matches) hideRing(); });
   }
 }
 

@@ -52,6 +52,7 @@
     </button>
     <div class="navlinks" id="navLinks">
       <a href="#play">Home</a>
+      <a href="#campus">Campus 3D</a>
       <a href="#learn">Learn Rust</a>
       <a href="#lab">Live Lab</a>
       <a href="#systems">Systems</a>
@@ -252,6 +253,55 @@
         <p>Meilisearch, Qdrant and Tantivy bring instant search and vector retrieval without a garbage collector.</p>
         <div class="cap-proof"><span>Meilisearch</span><span>Qdrant</span><span>Tantivy</span></div>
       </article>
+    </div>
+  </section>
+
+  <section class="campusSection" id="campus" aria-labelledby="campusTitle">
+    <div class="section-head campusHead">
+      <p class="eyebrow">INTERACTIVE 3D · STYLIZED CAMPUS MODEL</p>
+      <h2 id="campusTitle">ACE Engineering College, <span class="grad-text">Ghatkesar.</span></h2>
+      <p class="sub">A hand-built, real-time Three.js model: glide in through the main gate under the sign, down the tree-lined avenue past the fountain and tricolour, and stop in front of the Academic Block and clock tower. Or pull back for the complete overview and let it slowly orbit. Drag to look around; pinch or scroll to zoom.</p>
+    </div>
+    <div class="campusShell card">
+      <div class="campusStage" id="campusStage" data-mode="outside">
+        <canvas id="campusCanvas" width="960" height="600" role="img" aria-label="Interactive stylized 3D model of the ACE Engineering College campus at Ghatkesar: main gate with sign, tree-lined avenue, fountain plaza with tricolour flag, Academic Block with clock tower, Library and Admin rotunda, Auditorium, Hostels, Canteen and Sports Ground. Use the buttons to enter campus, see the complete overview or jump to landmark viewpoints; the canvas can also be focused and orbited with the arrow keys."></canvas>
+        <div class="campusTop">
+          <span class="live-pill"><i aria-hidden="true"></i> ACE · GHATKESAR</span>
+          <span class="campusBadge">STYLIZED MODEL · NOT AN OFFICIAL MAP</span>
+        </div>
+        <div class="campusLabels" id="campusLabels" aria-hidden="true"></div>
+        <div class="campusEntering" id="campusEntering" hidden>
+          <span>Entering campus</span>
+          <div class="campusEnterBar"><i id="campusEnterBar"></i></div>
+        </div>
+        <div class="campusLoading" id="campusLoading">Building the campus scene…</div>
+        <div class="campusFallback" id="campusFallback" hidden>
+          <span aria-hidden="true">🏛️</span>
+          <b>3D campus needs WebGL</b>
+          <p>This browser or device could not start WebGL, so the stylized ACE Ghatkesar 3D model is unavailable here. Everything else on the page still works.</p>
+        </div>
+        <p class="campusHint">Drag to orbit · pinch or scroll to zoom · arrow keys when focused</p>
+      </div>
+      <div class="campusControls">
+        <div class="campusModes" role="group" aria-label="Campus camera modes">
+          <button class="btn btn-primary campusBtn" id="campusEnter" type="button" aria-pressed="false">🚪 Enter campus</button>
+          <button class="secondary campusBtn" id="campusOverview" type="button" aria-pressed="false">🛰️ Complete overview</button>
+          <button class="secondary campusBtn" id="campusOrbit" type="button" aria-pressed="false" title="Toggle the slow overview orbit">⟳ Orbit off</button>
+          <button class="secondary campusBtn" id="campusLabelsToggle" type="button" aria-pressed="true">🏷 Labels on</button>
+        </div>
+        <div class="campusViews" role="group" aria-label="Landmark viewpoints">
+          <button class="secondary campusChip" type="button" data-campus-view="gate" aria-pressed="false">Main Gate</button>
+          <button class="secondary campusChip" type="button" data-campus-view="plaza" aria-pressed="false">Fountain Plaza</button>
+          <button class="secondary campusChip" type="button" data-campus-view="academic" aria-pressed="false">Academic Block</button>
+          <button class="secondary campusChip" type="button" data-campus-view="library" aria-pressed="false">Library &amp; Admin</button>
+          <button class="secondary campusChip" type="button" data-campus-view="auditorium" aria-pressed="false">Auditorium</button>
+          <button class="secondary campusChip" type="button" data-campus-view="sports" aria-pressed="false">Sports Ground</button>
+          <button class="secondary campusChip" type="button" data-campus-view="hostels" aria-pressed="false">Hostels</button>
+          <button class="secondary campusChip" type="button" data-campus-view="canteen" aria-pressed="false">Canteen</button>
+        </div>
+      </div>
+      <p class="campusStatus" id="campusStatus" role="status" aria-live="polite">Loading 3D campus…</p>
+      <p class="campusNote"><b>Honest note:</b> this is a <b>stylized illustration</b> built procedurally in Three.js, inspired by ACE Engineering College, Ghatkesar — not a surveyed map and not an official college publication. Building shapes, placement and captions are approximate.</p>
     </div>
   </section>
 
@@ -623,6 +673,7 @@
         <div class="mazeViewCol">
           <div class="mazeViewWrap">
             <canvas id="mazeCv" width="480" height="320" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#FFEDD5;touch-action:none" role="img" aria-label="3D maze first-person view. Use WASD or arrow keys to walk, drag to look, or use the touch pad."></canvas>
+            <canvas id="mazeCharCv" aria-hidden="true"></canvas>
             <div class="mazeChip" id="mazeAvatarChip" aria-hidden="true">🦀 Ferris</div>
             <div class="mazeWin" id="mazeWin" hidden role="status">
               <b>🎉 Exit reached!</b>
@@ -1338,40 +1389,7 @@ cargo test                                               # 42 tests + 5 WASM-cra
   </div>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="cursorRing" aria-hidden="true">
-  <svg class="crabSvg" viewBox="0 0 48 44" width="30" height="28" focusable="false" aria-hidden="true">
-    <defs>
-      <linearGradient id="crabBodyGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#FF9A5C"/>
-        <stop offset=".55" stop-color="#FF5A1F"/>
-        <stop offset="1" stop-color="#C2410C"/>
-      </linearGradient>
-    </defs>
-    <g fill="none" stroke="#B63A0D" stroke-width="3" stroke-linecap="round">
-      <path d="M13 27 L6 32"/><path d="M14 31 L9 38"/><path d="M18 33 L15 41"/>
-      <path d="M35 27 L42 32"/><path d="M34 31 L39 38"/><path d="M30 33 L33 41"/>
-    </g>
-    <g class="crabClaw crabClawL">
-      <path d="M13 22 L5 16" fill="none" stroke="#C2410C" stroke-width="3.4" stroke-linecap="round"/>
-      <path d="M6 18 C0 14 0 7 4 4 C7 8 8 11 8 14 C10 10 12 8 15 7 C16 11 13 17 9 19 Z" fill="url(#crabBodyGrad)" stroke="#8F2B08" stroke-width="1"/>
-    </g>
-    <g class="crabClaw crabClawR">
-      <path d="M35 22 L43 16" fill="none" stroke="#C2410C" stroke-width="3.4" stroke-linecap="round"/>
-      <path d="M42 18 C48 14 48 7 44 4 C41 8 40 11 40 14 C38 10 36 8 33 7 C32 11 35 17 39 19 Z" fill="url(#crabBodyGrad)" stroke="#8F2B08" stroke-width="1"/>
-    </g>
-    <ellipse cx="24" cy="25" rx="13.5" ry="10" fill="url(#crabBodyGrad)" stroke="#8F2B08" stroke-width="1.2"/>
-    <ellipse cx="19.5" cy="20" rx="5" ry="2.6" fill="#FFD9BC" opacity=".55"/>
-    <circle cx="17.5" cy="14" r="4.4" fill="#FFF7EF" stroke="#8F2B08" stroke-width="1"/>
-    <circle cx="30.5" cy="14" r="4.4" fill="#FFF7EF" stroke="#8F2B08" stroke-width="1"/>
-    <circle cx="18.4" cy="14.5" r="2" fill="#2B1308"/>
-    <circle cx="31.4" cy="14.5" r="2" fill="#2B1308"/>
-    <circle cx="17.7" cy="13.7" r=".7" fill="#FFF7EF"/>
-    <circle cx="30.7" cy="13.7" r=".7" fill="#FFF7EF"/>
-    <path d="M20.5 27.5 Q24 30.5 27.5 27.5" fill="none" stroke="#6B1F05" stroke-width="1.4" stroke-linecap="round"/>
-  </svg>
-  <span class="crabTag">Rust power</span>
-</div>
-<div id="crabSparks" aria-hidden="true"></div>
+<div id="cursorRing" aria-hidden="true"></div>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/motion@15.0.3/dist/motion.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>
@@ -1381,5 +1399,6 @@ cargo test                                               # 42 tests + 5 WASM-cra
 <script src="assets/js/learn.js" defer></script>
 <script type="module" src="assets/js/three-reactor.js"></script>
 <script type="module" src="assets/js/three-ownership.js"></script>
+<script type="module" src="assets/js/three-campus.js"></script>
 </body>
 </html>

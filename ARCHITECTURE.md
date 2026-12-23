@@ -36,6 +36,7 @@ docs/                       deployed static site (Vercel root + GitHub Pages)
   assets/js/network-sim.js  Live packet journey simulator (Systems view)
   assets/js/three-reactor.js Ferris Reactor hero scene (Three.js 0.187)
   assets/js/three-ownership.js lazy 3D ownership visualizer
+  assets/js/three-campus.js lazy stylized ACE Ghatkesar 3D campus (Three.js 0.187)
   assets/img/ferris-logo*   Ferris crab vector + 1024/180/32 PNGs
 scripts/
   demo.sh                   guided tour of the native CLI
@@ -55,8 +56,10 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
   localStorage, dispatches `rustrush:theme`. Also hosts the 3D Maze UI
   (character picker persisted in `rust-maze-avatar`, DPR-aware tactical map,
   BFS route hint, HUD/telemetry around `wasm.maze_step`, timer started on first
-  input, immersive body-portal mode, rAF gated on win/pause/tab/view/document
-  visibility; exposes `window.RustMaze`) and the crab cursor described below.
+  input, immersive body-portal mode, in-view animated character overlay canvas
+  matching the selected avatar, rAF gated on win/pause/tab/view/document
+  visibility; exposes `window.RustMaze`) and the adaptive cursor halo
+  described below.
 - `learn.js` — 6-chapter course, ownership state machine, quiz. Emits
   `rustrush:ownership`; exposes `window.RustLearn.ownershipState()`.
 - `three-reactor.js` — Home hero Three.js scene. Sculpted procedural Ferris
@@ -66,6 +69,19 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
   view before importing Three. Exposes `window.RustReactor.state()`.
 - `three-ownership.js` — lazy Three.js ownership scene loaded only when Learn
   opens. Exposes `window.RustOwnershipScene.status()` / `.apply()`.
+- `three-campus.js` — lazy stylized 3D ACE Engineering College, Ghatkesar
+  campus on Home (`#campus`). Waits for the Home view + an
+  `IntersectionObserver` hit near the stage before importing Three.js and
+  `OrbitControls`; builds the procedural scene (gate sign, avenue, fountain
+  plaza + flag, Academic Block + clock tower, Library rotunda, Auditorium,
+  Hostels, Canteen, Sports Ground, buses, trees, lamps, clouds/stars), merges
+  static meshes per material, then wires camera modes (Enter campus glide,
+  Complete overview auto-orbit, 8 landmark viewpoints), drag/pinch/keyboard
+  orbit, projected HTML labels, day/night theming via `rustrush:theme`,
+  reduced-motion snaps/static frames, WebGL fallback and rAF gating (runs only
+  during tweens, auto-orbit or drag inertia). Explicitly a stylized
+  illustration, not an official map. Exposes `window.RustCampus`
+  (`enter/overview/showView/setOrbit/setLabels/getState`).
 - `motion-layer.js` — Motion 15 scroll reveals (`Motion.inView` is a
   function), counters, capability filter (`[data-filter]` only), rust-ramp
   confetti.
@@ -90,13 +106,10 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
   completed state. Night palette is read from CSS variables and refreshed via a
   `body` class MutationObserver. Explicitly labelled a simplified teaching
   model (no real packets sent).
-- `app.js` crab cursor (`#cursorRing` + `#crabSparks`): inline Ferris SVG
-  follows fine pointers on a light spring, opens claws and reveals a RUST
-  POWER tag over interactive targets (flipping left near the right edge),
-  spawns pooled oxide sparks on movement/click, hides over text inputs, and is
-  `display:none` for coarse pointers and reduced motion. rAF runs only while
-  the spring/particles are active and cancels on blur/hidden; touch pointer
-  events are ignored.
+- Cursor halo (`#cursorRing`): 16 px adaptive ring follows fine pointers on a
+  light spring, grows gently over interactive targets, fades out over text
+  fields, gives a tactile press, hides on coarse pointers/reduced motion, and
+  stops its rAF loop when settled or hidden.
 - Third-party ESM via import map: Three.js 0.187.0 (jsDelivr), Motion 15.0.3,
   canvas-confetti 1.9.4; legacy anime.js 3.2.2 micro-interactions.
 - Home dashboard (`redesign.css` ~1282-1440, `motion-layer.js`): `.dash-strip` inside `.hero` (DOM order copy → dashboard → reactor on mobile), KPI tiles + ticker with pause button, `data-anim-idle`/`body[data-doc-hidden]` pause rules, reduced-motion static list. `#view-home` is pre-marked `.active` and a tiny pre-paint script sets `body[data-view]` + `html.rr-route-pending` on deep links so Home never flashes before deferred JS boots.
@@ -111,8 +124,12 @@ single rust-orange hue ramp (#FF5A1F/#FF8A4F/#FFC29E/#C2410C/#7A2A0C) plus
 ink/chrome — no teal/violet/blue/pink in 3D/motion. The packet-journey rAF loop
 runs only while `state === 'playing'` and the panel + Systems view + document
 are visible; reduced motion skips it entirely. The maze loop stops on win,
-pause, hidden tab/view/document and off-panel; the crab cursor loop stops once
-the spring settles and sparks expire, and never starts for touch/reduced motion.
+pause, hidden tab/view/document and off-panel; the cursor halo loop stops once
+the spring settles and never starts for touch/reduced motion. The campus
+module stops its rAF loop when the camera settles after a tween/drag, when
+overview orbit is paused, when the stage leaves the viewport, the Home view is
+inactive or the tab is hidden; reduced motion snaps instantly and draws static
+frames only.
 
 See `PROJECT.md` for the complete feature + QA documentation.
 
