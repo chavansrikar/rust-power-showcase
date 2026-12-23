@@ -70,18 +70,35 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
 - `three-ownership.js` — lazy Three.js ownership scene loaded only when Learn
   opens. Exposes `window.RustOwnershipScene.status()` / `.apply()`.
 - `three-campus.js` — lazy stylized 3D ACE Engineering College, Ghatkesar
-  campus on Home (`#campus`). Waits for the Home view + an
-  `IntersectionObserver` hit near the stage before importing Three.js and
-  `OrbitControls`; builds the procedural scene (gate sign, avenue, fountain
-  plaza + flag, Academic Block + clock tower, Library rotunda, Auditorium,
-  Hostels, Canteen, Sports Ground, buses, trees, lamps, clouds/stars), merges
-  static meshes per material, then wires camera modes (Enter campus glide,
-  Complete overview auto-orbit, 8 landmark viewpoints), drag/pinch/keyboard
-  orbit, projected HTML labels, day/night theming via `rustrush:theme`,
+  campus + Student Complete Guide on Home (`#campus`). The 12-stop guide
+  (`STOPS`, shared by chips, cards, detail panel, viewpoints, labels and API)
+  and its UI are built synchronously before any 3D work, so the guide still
+  works when Three.js/WebGL fails; the module then waits for the Home view +
+  an `IntersectionObserver` hit near the stage before importing Three.js,
+  `OrbitControls`, `BufferGeometryUtils` and the post-processing addons. Builds
+  the procedural scene from frame-by-frame study of public campus-tour videos
+  (ochre gate wall + blue crest + canopy + brick pillars + slatted red gates +
+  cabin; palm-lined avenue; I ❤ ACE lawn; basketball court + cricket nets +
+  open gym; canteen + kiosks + outdoor seating; bus bay with buses/truck;
+  Block 1 “Mallikarjuna”; Block 2 courtyard U-block; Block 3 Labs; Central
+  Library; Auditorium with white curved roof; Boys Hostel + Mess; Girls
+  Hostel; walls, hedges, instanced trees/palms/flowers/lamps, clouds, sky
+  dome, sun/moon, stars). Static geometry is merged per material (41 batches),
+  all signage is packed on one 2048×1024 canvas atlas (1 batch), facade detail
+  is baked into tiling canvas textures, and vegetation is instanced; ~54 draw
+  calls / ~45k triangles at desktop. Rendering uses ACES filmic tone mapping
+  plus an `EffectComposer` chain (`RenderPass → OutputPass →
+  ShaderPass(GradeShader)`) with a custom HalfFloat MSAA target (4× desktop /
+  0 mobile) for split toning, contrast, saturation, lift and vignette. Wires
+  camera modes (Enter campus glide, Complete overview auto-orbit, 12 stop
+  viewpoints), drag/pinch/keyboard orbit, nearest-first decluttered projected
+  labels, day/night theming + facade window glow via `rustrush:theme`,
   reduced-motion snaps/static frames, WebGL fallback and rAF gating (runs only
-  during tweens, auto-orbit or drag inertia). Explicitly a stylized
-  illustration, not an official map. Exposes `window.RustCampus`
-  (`enter/overview/showView/setOrbit/setLabels/getState`).
+  during tweens, auto-orbit, drag inertia or cloud drift). Shadow map renders
+  once per theme; DPR caps 1.6 desktop / 1.35 mobile with adaptive downscale.
+  Explicitly a stylized illustration, not an official map. Exposes
+  `window.RustCampus`
+  (`enter/overview/showView/selectStop/nextStop/prevStop/startTour/stopTour/setOrbit/setLabels/stops/getState`).
 - `motion-layer.js` — Motion 15 scroll reveals (`Motion.inView` is a
   function), counters, capability filter (`[data-filter]` only), rust-ramp
   confetti.

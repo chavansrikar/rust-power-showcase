@@ -258,13 +258,13 @@
 
   <section class="campusSection" id="campus" aria-labelledby="campusTitle">
     <div class="section-head campusHead">
-      <p class="eyebrow">INTERACTIVE 3D · STYLIZED CAMPUS MODEL</p>
+      <p class="eyebrow">INTERACTIVE 3D · STYLIZED CAMPUS MODEL &amp; STUDENT GUIDE</p>
       <h2 id="campusTitle">ACE Engineering College, <span class="grad-text">Ghatkesar.</span></h2>
-      <p class="sub">A hand-built, real-time Three.js model: glide in through the main gate under the sign, down the tree-lined avenue past the fountain and tricolour, and stop in front of the Academic Block and clock tower. Or pull back for the complete overview and let it slowly orbit. Drag to look around; pinch or scroll to zoom.</p>
+      <p class="sub">A rebuilt, lighter Three.js model shaped by frame-by-frame study of public campus-tour videos: glide in under the ochre gate wall and cream canopy, down the palm-lined avenue with its dashed centre line, past the I ❤ ACE lawn, sports courts, canteen and bus bay, to Academic Block 1 “Mallikarjuna”. Work through the Student Complete Guide for every block, or pull back for the complete overview with a slow orbit.</p>
     </div>
     <div class="campusShell card">
       <div class="campusStage" id="campusStage" data-mode="outside">
-        <canvas id="campusCanvas" width="960" height="600" role="img" aria-label="Interactive stylized 3D model of the ACE Engineering College campus at Ghatkesar: main gate with sign, tree-lined avenue, fountain plaza with tricolour flag, Academic Block with clock tower, Library and Admin rotunda, Auditorium, Hostels, Canteen and Sports Ground. Use the buttons to enter campus, see the complete overview or jump to landmark viewpoints; the canvas can also be focused and orbited with the arrow keys."></canvas>
+        <canvas id="campusCanvas" width="960" height="600" role="img" aria-label="Interactive stylized 3D model of the ACE Engineering College campus at Ghatkesar: ochre main gate wall with blue crest, cream canopy and red-brick pillars, palm-lined avenue, I love ACE lawn, basketball court and cricket nets, canteen, bus bay with yellow buses, Central Library, Academic Blocks 1 Mallikarjuna, 2 and 3, Auditorium, Boys and Girls Hostels. Use the buttons or the guide to enter campus, see the complete overview or jump to any block; the canvas can also be focused and orbited with the arrow keys."></canvas>
         <div class="campusTop">
           <span class="live-pill"><i aria-hidden="true"></i> ACE · GHATKESAR</span>
           <span class="campusBadge">STYLIZED MODEL · NOT AN OFFICIAL MAP</span>
@@ -278,7 +278,7 @@
         <div class="campusFallback" id="campusFallback" hidden>
           <span aria-hidden="true">🏛️</span>
           <b>3D campus needs WebGL</b>
-          <p>This browser or device could not start WebGL, so the stylized ACE Ghatkesar 3D model is unavailable here. Everything else on the page still works.</p>
+          <p>This browser or device could not start WebGL, so the stylized ACE Ghatkesar 3D model is unavailable here. The Student Complete Guide below still works, and everything else on the page keeps working.</p>
         </div>
         <p class="campusHint">Drag to orbit · pinch or scroll to zoom · arrow keys when focused</p>
       </div>
@@ -289,19 +289,34 @@
           <button class="secondary campusBtn" id="campusOrbit" type="button" aria-pressed="false" title="Toggle the slow overview orbit">⟳ Orbit off</button>
           <button class="secondary campusBtn" id="campusLabelsToggle" type="button" aria-pressed="true">🏷 Labels on</button>
         </div>
-        <div class="campusViews" role="group" aria-label="Landmark viewpoints">
-          <button class="secondary campusChip" type="button" data-campus-view="gate" aria-pressed="false">Main Gate</button>
-          <button class="secondary campusChip" type="button" data-campus-view="plaza" aria-pressed="false">Fountain Plaza</button>
-          <button class="secondary campusChip" type="button" data-campus-view="academic" aria-pressed="false">Academic Block</button>
-          <button class="secondary campusChip" type="button" data-campus-view="library" aria-pressed="false">Library &amp; Admin</button>
-          <button class="secondary campusChip" type="button" data-campus-view="auditorium" aria-pressed="false">Auditorium</button>
-          <button class="secondary campusChip" type="button" data-campus-view="sports" aria-pressed="false">Sports Ground</button>
-          <button class="secondary campusChip" type="button" data-campus-view="hostels" aria-pressed="false">Hostels</button>
-          <button class="secondary campusChip" type="button" data-campus-view="canteen" aria-pressed="false">Canteen</button>
-        </div>
+        <div class="campusViews" id="campusViews" role="group" aria-label="Landmark viewpoints"></div>
       </div>
       <p class="campusStatus" id="campusStatus" role="status" aria-live="polite">Loading 3D campus…</p>
-      <p class="campusNote"><b>Honest note:</b> this is a <b>stylized illustration</b> built procedurally in Three.js, inspired by ACE Engineering College, Ghatkesar — not a surveyed map and not an official college publication. Building shapes, placement and captions are approximate.</p>
+
+      <div class="campusGuide" id="campusGuide" aria-labelledby="campusGuideTitle">
+        <div class="campusGuideHead">
+          <div>
+            <p class="campusGuideKicker">STUDENT COMPLETE GUIDE · 12 STOPS</p>
+            <h3 id="campusGuideTitle">Every block, what it is for, and how to get around.</h3>
+            <p class="campusGuideIntro">A quick orientation to the whole campus — gate, lawns, sports, canteen, library, all three academic blocks, auditorium, hostels and bus bay. Pick a card to read about it and fly the camera there, or run the guided tour from the gate to the bus bay.</p>
+          </div>
+          <div class="campusTourBar" role="group" aria-label="Guided tour controls">
+            <button class="btn btn-primary campusBtn campusTourBtn" id="campusGuideTour" type="button" aria-pressed="false">▶ Start guided tour</button>
+            <button class="secondary campusBtn campusTourBtn" id="campusGuidePrev" type="button">← Prev</button>
+            <button class="secondary campusBtn campusTourBtn" id="campusGuideNext" type="button">Next →</button>
+            <span class="campusTourProgress" id="campusGuideProgress" role="status" aria-live="polite">Overview · 12 stops</span>
+          </div>
+        </div>
+        <div class="campusGuideBody">
+          <div class="campusGuideList" id="campusGuideList" aria-label="Campus blocks and stops"></div>
+          <div class="campusGuideDetail" id="campusGuideDetail" aria-live="polite"></div>
+        </div>
+        <div class="campusGuideSources">
+          <p><b>How this was researched:</b> public campus-tour videos were reviewed frame-by-frame for layout, colours, signage and landmarks — <a href="https://www.youtube.com/watch?v=3AZXcxK58hM" target="_blank" rel="noopener">gate &amp; avenue POV</a>, <a href="https://www.youtube.com/watch?v=OakXwCxhMkQ" target="_blank" rel="noopener">official campus tour</a>, <a href="https://www.youtube.com/watch?v=3mHXA6DSWjQ" target="_blank" rel="noopener">chaptered student walk</a>, <a href="https://www.youtube.com/watch?v=kARE_gvpreU" target="_blank" rel="noopener">aerial view</a> and <a href="https://www.youtube.com/watch?v=bWR1aAlcIWQ" target="_blank" rel="noopener">blocks aerial view</a>. Room allotments, timings, mess and hostel rules change — always confirm current details with the college or your department.</p>
+        </div>
+      </div>
+
+      <p class="campusNote"><b>Honest note:</b> this is a <b>stylized illustration</b> built procedurally in Three.js, inspired by ACE Engineering College, Ghatkesar and public campus-tour videos — not a surveyed map and not an official college publication. Building shapes, placement, captions and guide notes are approximate; confirm current facilities and rules with the college.</p>
     </div>
   </section>
 
