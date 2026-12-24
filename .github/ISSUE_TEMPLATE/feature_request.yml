@@ -1,0 +1,39 @@
+name: ✨ Feature or content idea
+description: Suggest an improvement, new campus detail, demo or docs fix
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to add or improve?
+      description: Keep it concrete — which view/section, and what should it do?
+      placeholder: "Example: Add keyboard shortcuts to jump between campus stops."
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it useful?
+      description: Who does it help (students, contributors, mobile users)?
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints / notes
+      description: Does it touch the 3D budget (draw calls / triangles), reduced motion, fallbacks, or the fixed 12 stop IDs? Any reference sources (YouTube/OSM/etc.)?
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Would you like to implement it?
+      options:
+        - "Yes, I can open a PR"
+        - "Maybe, with some guidance"
+        - "No, just suggesting"
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I read CONTRIBUTING.md (stylized-model disclaimer, reduced-motion and dependency rules).
+          required: true

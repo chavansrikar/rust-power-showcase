@@ -36,11 +36,20 @@ docs/                       deployed static site (Vercel root + GitHub Pages)
   assets/js/network-sim.js  Live packet journey simulator (Systems view)
   assets/js/three-reactor.js Ferris Reactor hero scene (Three.js 0.187)
   assets/js/three-ownership.js lazy 3D ownership visualizer
-  assets/js/three-campus.js lazy stylized ACE Ghatkesar 3D campus (Three.js 0.187)
+  assets/js/three-campus.js lazy stylized ACE Ghatkesar 3D campus (Three.js 0.187,
+                            GLSL sky/glass shaders, OSM-footprint prisms)
+  assets/js/campus-plan.js  GENERATED OSM-derived scene plan (do not hand-edit)
+  assets/js/vendor/         Lenis 1.3.32 + GSAP 3.15.0 (minified, licenses + README)
   assets/img/ferris-logo*   Ferris crab vector + 1024/180/32 PNGs
 scripts/
   demo.sh                   guided tour of the native CLI
   verify.sh                 full verification: fmt + cargo tests + Node ABI tests
+  campus_plan/              campus.osm extract + build_campus_plan.py generator (+ README/requirements)
+.github/
+  FUNDING.yml               GitHub Sponsors config
+  workflows/ci.yml          CI: verify.sh + JS/Python syntax + Stuffing parity + stop IDs
+  ISSUE_TEMPLATE/, PULL_REQUEST_TEMPLATE.md
+LICENSE / CONTRIBUTING.md / CODE_OF_CONDUCT.md / SECURITY.md / .editorconfig
 vercel.json                 Vercel outputs docs/   (GitHub Pages serves docs/ too)
 ```
 
@@ -76,10 +85,14 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
   works when Three.js/WebGL fails; the module then waits for the Home view +
   an `IntersectionObserver` hit near the stage before importing Three.js,
   `OrbitControls`, `BufferGeometryUtils` and the post-processing addons. Builds
-  the procedural scene from frame-by-frame study of the official campus tour,
-  cross-checked against OpenStreetMap data (© OpenStreetMap contributors,
-  ODbL; used as reference only — the model is procedural and makes no network
-  requests): terracotta/peach gate walls with Telugu lettering, bronze crest
+  the scene from frame-by-frame study of the official campus tour and the
+  generated OpenStreetMap plan (`campus-plan.js` from
+  `scripts/campus_plan/build_campus_plan.py`, © OpenStreetMap contributors,
+  ODbL; no map tiles or runtime network requests). Footprint polygons drive
+  the real geometry — Academic Block 2 is extruded from its 12-point OSM
+  polygon via `pushPolyPrism` as notched twin wings around an open courtyard,
+  and the formal garden/running loops use sampled OSM paths; the model is
+  still procedural and stylized: terracotta/peach gate walls with Telugu lettering, bronze crest
   and “ACE Engineering College · UGC AUTONOMOUS” + white slab canopy + brick
   pillars + white slatted gates; palm-lined avenue with white directory board;
   chrome I ❤ ACE lawn + royal-palm grove; two circular palm-island gardens
@@ -95,24 +108,38 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
   library/incubation/exam-cell panels, rooftop solar); Ramaiah Auditorium
   (cream/mustard, white fins, medallions, curved roof); Subhash Boys Hostel +
   Mess; Subham Girls Hostel (solar panels); semi-rural patchwork fields outside
-  the walls; walls, hedges, instanced trees/palms/flowers/lamps, clouds hidden
-  in high overview shots, sky dome, sun/moon, stars. Static geometry is merged
-  per material (56 batches), all signage is packed on one 2048×1280 canvas
-  atlas (1 batch), ground and the seven facade materials are baked into 512 px
-  tiling canvas textures with grain, blotches, stains and block fields, tree
-  canopies carry baked vertex shading, and vegetation is instanced; ~68 draw
-  calls / ~53k triangles at desktop. Rendering uses ACES filmic tone mapping
-  plus an `EffectComposer` chain (`RenderPass → OutputPass →
-  ShaderPass(GradeShader)`) with a custom HalfFloat MSAA target (4× desktop /
-  0 mobile) for split toning, contrast, saturation, lift and vignette. Wires
-  camera modes (Enter campus glide, Complete overview auto-orbit, 12 stop
-  viewpoints), drag/pinch/keyboard orbit, nearest-first decluttered projected
-  labels, day/night theming + facade window glow via `rustrush:theme`,
-  reduced-motion snaps/static frames, WebGL fallback and rAF gating (runs only
-  during tweens, auto-orbit, drag inertia or cloud drift). Shadow map renders
-  once per theme; DPR caps 1.6 desktop / 1.35 mobile with adaptive downscale.
-  Explicitly a stylized illustration, not an official map. Exposes
-  `window.RustCampus`
+  the walls; formal central garden rebuilt with a sampled meandering outer
+  loop, circular palm-island plaza, radial spoke paths, four raised flower
+  parterres and corner planters; tree-lined boundary row and avenue canopies
+  keeping landmark sightlines clear (`sightBlocked`); walls, hedges, instanced
+  trees/palms/flowers/lamps, clouds hidden in high overview shots, sun/moon,
+  stars. **Shaders:** a procedural GLSL sky dome (`skyShaderMat`, shared
+  `skyUniforms`/`shaderTime`: day/night linear-space gradients, slow fbm wisps,
+  sun halo, twinkling stars, moon glow) replaces the old sky textures; a
+  fresnel reflective glass `ShaderMaterial` (`makeGlassMat` for
+  glassTeal/glassDark: sky reflection, sun glint, diagonal sheen, mullion grid,
+  per-pane warm night lights, manual fog) is shared by towers and windows;
+  `shaderTime.value` advances only with active campus frames and
+  `skyUniforms.uNight` follows `rustrush:theme`. Static geometry is merged per
+  material (57 batches), all signage is packed on one 2048×1280 canvas atlas
+  (1 batch), ground and facade materials are baked into 512 px tiling canvas
+  textures with grain, blotches, stains and red-brick/terracotta block fields,
+  tree canopies carry baked vertex shading, and vegetation is instanced (125
+  rain trees, 29 royal palms, flowers, lamps); ~67 draw calls / ~84k triangles
+  at desktop boot. Rendering uses ACES filmic tone mapping plus an
+  `EffectComposer` chain (`RenderPass → OutputPass → ShaderPass(GradeShader)`)
+  with a custom HalfFloat MSAA target (4× desktop / 0 mobile) for split toning,
+  contrast, saturation, lift and vignette. **GSAP** (vendored) adds a small
+  guide-card entrance stagger (IntersectionObserver-triggered once) and a
+  detail-panel cross-fade via a guarded `gsapFromTo` helper with
+  `clearProps:'all'`, skipped under reduced motion. Wires camera modes (Enter
+  campus glide, Complete overview auto-orbit, 12 stop viewpoints), drag/pinch/
+  keyboard orbit, nearest-first decluttered projected labels, day/night themes
+  via `rustrush:theme`, reduced-motion snaps/static frames, WebGL fallback and
+  rAF gating (runs only during tweens, auto-orbit, drag inertia or cloud
+  drift). Shadow map renders once per theme; DPR caps 1.6 desktop / 1.35
+  mobile with adaptive downscale. Explicitly a stylized illustration, not an
+  official map. Exposes `window.RustCampus`
   (`enter/overview/showView/selectStop/nextStop/prevStop/startTour/stopTour/setOrbit/setLabels/stops/getState`).
   Guide copy/STOPS uses the tour’s own signage names (Sathyam Block, Mallikarjuna,
   Ramaiah Auditorium, Subhash Boys Hostel, Subham Girls Hostel, MIC); the
@@ -120,6 +147,16 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
 - `motion-layer.js` — Motion 15 scroll reveals (`Motion.inView` is a
   function), counters, capability filter (`[data-filter]` only), rust-ramp
   confetti.
+- **Lenis smooth scroll** — `docs/assets/js/vendor/lenis.min.js` exposes the
+  global `Lenis` constructor. `app.js` initialises it lazily in
+  `initLenisSmoothScroll()` (`window.RustLenis`) unless
+  `prefers-reduced-motion: reduce` is set, with `allowNestedScroll: true` so
+  terminal/code/guide panes keep native scrolling and native touch scrolling
+  on mobile. The Lenis rAF is driven by GSAP's ticker when available (or a
+  local rAF fallback), and `showView` routes anchor/top scrolls through
+  `window.RustLenis.scrollTo` with the old `scrollIntoView` path as fallback.
+  A reduced-motion media-query listener destroys/creates the instance at
+  runtime. CSS base rules live at the end of `redesign.css`.
 - `network-sim.js` — IIFE for the Systems → Live packet journey simulator.
   `buildTopology(kind, opts)` builds `home`, `mobile`, `enterprise`,
   `satellite` presets plus seeded `random` (5–8 nodes) and `custom` (4–9

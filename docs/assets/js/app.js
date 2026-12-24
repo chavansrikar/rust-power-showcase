@@ -5106,11 +5106,16 @@ function showView(name, anchorId, push = true) {
   document.body.dataset.view = name;
   document.documentElement.classList.remove('rr-route-pending');
   if (push) { try { history.pushState(null, '', '#/' + name); } catch (_) {} }
+  const lenis = window.RustLenis;
   if (anchorId) {
     requestAnimationFrame(() => {
       const t = document.getElementById(anchorId);
-      if (t) t.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+      if (!t) return;
+      if (lenis && !reduced) lenis.scrollTo(t, { duration: 0.9 });
+      else t.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
     });
+  } else if (lenis && !reduced) {
+    lenis.scrollTo(0, { duration: 0.7, immediate: false });
   } else {
     window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'instant' });
   }
@@ -5254,3 +5259,62 @@ snakeNew().then(() => {
   if (!reduced && !snakeUserDriven && !autopilot && wasm) $('snakeAuto').click();
 });
 
+/* ---------- Lenis smooth scroll (progressive enhancement, reduced-motion safe) ----------
+   Loaded from assets/js/vendor/lenis.min.js. Wheel scrolling is smoothed;
+   touch scrolling stays native. Nested scroll panes (terminal, code, guide
+   list) keep native scrolling through allowNestedScroll. Driven by GSAP's
+   ticker when GSAP is present so there is only one rAF loop for scroll +
+   timeline animations, otherwise by a local rAF loop. */
+(function initLenisSmoothScroll() {
+  const LenisCtor = window.Lenis;
+  if (typeof LenisCtor !== 'function') return;
+  const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  let instance = null;
+  let tickerFn = null;
+  let localRaf = 0;
+
+  function teardown() {
+    if (tickerFn && window.gsap && window.gsap.ticker) {
+      try { window.gsap.ticker.remove(tickerFn); } catch (_) {}
+    }
+    tickerFn = null;
+    if (localRaf) { cancelAnimationFrame(localRaf); localRaf = 0; }
+    if (instance) { try { instance.destroy(); } catch (_) {} }
+    instance = null;
+    if (window.RustLenis) window.RustLenis = null;
+  }
+
+  function setup() {
+    if (instance || mq.matches) return;
+    try {
+      instance = new LenisCtor({
+        lerp: 0.1,
+        wheelMultiplier: 1,
+        smoothWheel: true,
+        syncTouch: false,
+        allowNestedScroll: true,
+        autoRaf: false
+      });
+    } catch (_) { instance = null; return; }
+    window.RustLenis = instance;
+    const gsap = window.gsap;
+    if (gsap && gsap.ticker) {
+      tickerFn = time => { if (instance) instance.raf(time * 1000); };
+      gsap.ticker.add(tickerFn);
+      gsap.ticker.lagSmoothing(0);
+    } else {
+      const loop = t => {
+        if (!instance) return;
+        instance.raf(t);
+        localRaf = requestAnimationFrame(loop);
+      };
+      localRaf = requestAnimationFrame(loop);
+    }
+  }
+
+  setup();
+  const onChange = () => { if (mq.matches) teardown(); else setup(); };
+  if (mq.addEventListener) mq.addEventListener('change', onChange);
+  else if (mq.addListener) mq.addListener(onChange);
+  window.addEventListener('pagehide', teardown, { once: true });
+})();

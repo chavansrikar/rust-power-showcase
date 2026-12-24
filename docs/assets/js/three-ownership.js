@@ -79,9 +79,24 @@
   }
 
   let renderer;
+  /* Preflight WebGL2 before constructing Three's renderer so an unavailable
+     context falls back quietly instead of logging Three.js console errors. */
+  let glContext = null;
+  try {
+    glContext = canvas.getContext('webgl2', {
+      antialias: window.innerWidth >= 700,
+      alpha: true,
+      powerPreference: 'high-performance'
+    });
+  } catch (err) { glContext = null; }
+  if (!glContext) {
+    fail('WebGL2 is unavailable');
+    return;
+  }
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
+      context: glContext,
       antialias: window.innerWidth >= 700,
       alpha: true,
       powerPreference: 'high-performance'

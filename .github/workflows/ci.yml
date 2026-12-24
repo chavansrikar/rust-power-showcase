@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (Rust + WASM ABI + web syntax)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (rustfmt)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Rust fmt + cargo tests + Node WASM ABI tests
+        run: ./scripts/verify.sh
+
+      - name: JavaScript syntax check
+        run: |
+          for f in docs/assets/js/*.js docs/assets/js/vendor/*.js; do
+            case "$f" in
+              *.js) node --check "$f" ;;
+            esac
+          done
+
+      - name: Python generator syntax
+        run: python3 -m py_compile scripts/campus_plan/build_campus_plan.py
+
+      - name: Stuffing Lab parity (STUFF_PY == docs/stuffing.py)
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const app = fs.readFileSync('docs/assets/js/app.js', 'utf8');
+          const m = app.match(/const STUFF_PY = String\.raw`([\s\S]*?)`;/);
+          if (!m) { console.error('STUFF_PY not found'); process.exit(1); }
+          const py = fs.readFileSync('docs/stuffing.py', 'utf8');
+          const a = m[1].replace(/\r\n/g, '\n').trim();
+          const b = py.replace(/\r\n/g, '\n').trim();
+          if (a !== b) { console.error('STUFF_PY drift detected'); process.exit(1); }
+          console.log('STUFF_PY parity OK:', b.length, 'chars');
+          NODE
+
+      - name: Required campus stop IDs present
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const src = fs.readFileSync('docs/assets/js/three-campus.js', 'utf8');
+          const ids = ['gate','iloveace','sports','canteen','library','block1','block2','block3','auditorium','boyshostel','girlshostel','busbay'];
+          const missing = ids.filter(id => !new RegExp("id:\\s*'" + id + "'").test(src));
+          if (missing.length) { console.error('Missing stop IDs:', missing); process.exit(1); }
+          console.log('All 12 stop IDs present');
+          NODE

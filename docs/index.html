@@ -260,7 +260,7 @@
     <div class="section-head campusHead">
       <p class="eyebrow">INTERACTIVE 3D · STYLIZED CAMPUS MODEL &amp; STUDENT GUIDE</p>
       <h2 id="campusTitle">ACE Engineering College, <span class="grad-text">Ghatkesar.</span></h2>
-      <p class="sub">A rebuilt, lighter Three.js model shaped by the official campus tour: glide in past the terracotta and peach gate walls and white slab canopy, down the palm-lined avenue with its directory board and chrome I ❤ ACE lawn, to the sports courts, canteen and yellow buses — then explore Sathyam Block (Central Library), Mallikarjuna, Blocks 2 &amp; 3, Ramaiah Auditorium, Subhash Boys Hostel, Subham Girls Hostel and the complete overview.</p>
+      <p class="sub">A lighter Three.js model rebuilt from the official campus tour and real OpenStreetMap footprints: glide in past the terracotta and peach gate walls and white slab canopy, down the tree- and palm-lined avenue with its directory board and chrome I ❤ ACE lawn, to the sports courts, canteen and yellow buses, formal gardens with curving paths — then explore Sathyam Block (Central Library), Mallikarjuna, Blocks 2 &amp; 3, Ramaiah Auditorium, Subhash Boys Hostel, Subham Girls Hostel and the complete overview. Procedural GLSL sky and reflective glass shaders, Lenis smooth scrolling and GSAP guide motion, with reduced-motion and WebGL fallbacks.</p>
     </div>
     <div class="campusShell card">
       <div class="campusStage" id="campusStage" data-mode="outside">
@@ -298,7 +298,7 @@
           <div>
             <p class="campusGuideKicker">STUDENT COMPLETE GUIDE · 12 STOPS</p>
             <h3 id="campusGuideTitle">Every block, what it is for, and how to get around.</h3>
-            <p class="campusGuideIntro">A quick orientation to the whole campus, using the names on the college’s own signboards — main gate, I ❤ ACE lawn, sports zone, canteen, central garden with its circular palm island, Sathyam Block (Central Library, Incubation Centre, Exam Cell), Mallikarjuna academic block, Blocks 2 and 3, Ramaiah Auditorium, Subhash Boys Hostel &amp; Mess, Subham Girls Hostel and the bus bay. Pick a card to read about it and fly the camera there, or run the guided tour from the gate to the bus bay.</p>
+            <p class="campusGuideIntro">A quick orientation to the whole campus, using the names on the college’s own signboards — main gate, I ❤ ACE lawn, sports zone, canteen, formal central garden with its curving paths, circular palm island and spoke walkways, Sathyam Block (Central Library, Incubation Centre, Exam Cell), Mallikarjuna academic block, Blocks 2 and 3, Ramaiah Auditorium, Subhash Boys Hostel &amp; Mess, Subham Girls Hostel and the bus bay. Pick a card to read about it and fly the camera there, or run the guided tour from the gate to the bus bay.</p>
           </div>
           <div class="campusTourBar" role="group" aria-label="Guided tour controls">
             <button class="btn btn-primary campusBtn campusTourBtn" id="campusGuideTour" type="button" aria-pressed="false">▶ Start guided tour</button>
@@ -312,7 +312,7 @@
           <div class="campusGuideDetail" id="campusGuideDetail" aria-live="polite"></div>
         </div>
         <div class="campusGuideSources">
-          <p><b>How this was researched:</b> public campus-tour videos were reviewed frame-by-frame for layout, colours, signage and landmarks — <a href="https://www.youtube.com/watch?v=3AZXcxK58hM" target="_blank" rel="noopener">gate &amp; avenue POV</a>, <a href="https://www.youtube.com/watch?v=OakXwCxhMkQ" target="_blank" rel="noopener">official campus tour</a>, <a href="https://www.youtube.com/watch?v=3mHXA6DSWjQ" target="_blank" rel="noopener">chaptered student walk</a>, <a href="https://www.youtube.com/watch?v=kARE_gvpreU" target="_blank" rel="noopener">aerial view</a> and <a href="https://www.youtube.com/watch?v=bWR1aAlcIWQ" target="_blank" rel="noopener">blocks aerial view</a>. The model takes its names from the tour’s own signage and directory board — Sathyam Block, Mallikarjuna, Ramaiah Auditorium, Subhash Boys Hostel, Subham Girls Hostel and the Microsoft Innovation Center; “Block 2” and “Block 3” are working labels for the remaining wings. Real-world context — the campus footprint, facility list, surrounding roads and fields — was cross-checked against OpenStreetMap data © OpenStreetMap contributors (ODbL), which also lists the badminton court, long-jump pit, running track and playground; the model itself is procedural and loads no map tiles or external assets. Room allotments, timings, mess and hostel rules change — always confirm current details with the college or your department.</p>
+          <p><b>How this was researched:</b> public campus-tour videos were reviewed frame-by-frame for layout, colours, signage and landmarks — <a href="https://www.youtube.com/watch?v=3AZXcxK58hM" target="_blank" rel="noopener">gate &amp; avenue POV</a>, <a href="https://www.youtube.com/watch?v=OakXwCxhMkQ" target="_blank" rel="noopener">official campus tour</a>, <a href="https://www.youtube.com/watch?v=3mHXA6DSWjQ" target="_blank" rel="noopener">chaptered student walk</a>, <a href="https://www.youtube.com/watch?v=kARE_gvpreU" target="_blank" rel="noopener">aerial view</a> and <a href="https://www.youtube.com/watch?v=bWR1aAlcIWQ" target="_blank" rel="noopener">blocks aerial view</a>. The model takes its names from the tour’s own signage and directory board — Sathyam Block, Mallikarjuna, Ramaiah Auditorium, Subhash Boys Hostel, Subham Girls Hostel and the Microsoft Innovation Center; “Block 2” and “Block 3” are working labels for the remaining wings. Real-world context — building footprints, the gate and boundary, roads and paths, the formal garden loops, facility list, surrounding roads and fields — was cross-checked against OpenStreetMap data © OpenStreetMap contributors (ODbL), and the OSM footprint polygons are used to shape the building prisms (for example Block 2’s notched twin-wing plan and courtyard) and the garden and running paths via the bundled generator in <code>scripts/campus_plan/</code>. The model itself is procedural and loads no map tiles or external assets; the sky dome and reflective glass use small hand-written GLSL shaders. Room allotments, timings, mess and hostel rules change — always confirm current details with the college or your department.</p>
         </div>
       </div>
 
@@ -1399,12 +1399,14 @@ cargo test                                               # 42 tests + 5 WASM-cra
     </div>
   </div>
   <div class="footer-bottom">
-    <span>🦀 12 interactive Rust demos · 159 KB real WASM · Snake, races, stuffing, codec &amp; editor run compiled Rust in your browser · Terminal = simulated shell</span>
+    <span>🦀 12 interactive Rust demos · 159 KB real WASM · Snake, races, stuffing, codec &amp; editor run compiled Rust in your browser · Terminal = simulated shell · <a href="https://github.com/chavansrikar/rust-power-showcase/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Open source (MIT) — contributions welcome</a></span>
     <span><a href="#main">Back to top ↑</a></span>
   </div>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cursorRing" aria-hidden="true"></div>
+<script defer src="assets/js/vendor/lenis.min.js"></script>
+<script defer src="assets/js/vendor/gsap.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/motion@15.0.3/dist/motion.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>

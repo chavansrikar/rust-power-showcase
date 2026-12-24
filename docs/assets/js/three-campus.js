@@ -1,52 +1,72 @@
 /* RustRush 2.0 — ACE Engineering College, Ghatkesar · Stylized 3D Campus + Student Complete Guide
    ----------------------------------------------------------------------------------------------
-   Scene features taken directly from the official campus tour (OakXwCxhMkQ) and public
-   walk videos (see the Student Complete Guide sources panel). This is a STYLIZED
-   illustration, not an official campus map and not a surveyed scale model.
+   Scene features taken from the official campus tour (OakXwCxhMkQ), public walk videos
+   (see the Student Complete Guide sources panel) and OpenStreetMap data
+   (© OpenStreetMap contributors, ODbL) via the generated ./campus-plan.js module.
+   This is a STYLIZED illustration, not an official campus map or surveyed scale model.
 
-   In the scene (approx. layout, gate at the south end, north = academic core):
-   - Main gate as filmed: taller terracotta left wall with Telugu lettering + window, warm
-     peach right wall with bronze/silver ACE crest, "ACE Engineering College / UGC
-     AUTONOMOUS", flat white slab canopy with floodlights, brick pillars, white slatted
-     gates, TEDx ACE hoarding, planters of spiky shrubs
-   - Straight palm-lined avenue with dashed centre line, white zig-zag kerbs, lamps, and a
-     white two-panel campus directory board (SATHYAM BLOCK & staff quarters / Ramaiah
-     Auditorium / Subham Girls Hostel / Subhash Boys Hostel)
+   OSM-grounded structure (scene frame: gate at 0,64, campus toward −z, scale 0.5):
+   - Footprints, gate/boundary, roads/paths and sports facilities come from
+     scripts/campus_plan/build_campus_plan.py -> docs/assets/js/campus-plan.js.
+   - Academic Block 2 is extruded from its real 12-point OSM polygon as two notched
+     classroom wings joined by front/rear bars around an open courtyard lawn, not a
+     solid box; other blocks are positioned/rotated in their OSM frames.
+   - Formal central garden with curving sampled loop path, circular palm island, spoke
+     walkways, raised parterres, planters and benches, plus the OSM running/footpath loops.
+
+   In the scene:
+   - Main gate as filmed: terracotta left wall with Telugu lettering + window, warm peach
+     right wall with ACE crest and "ACE Engineering College / UGC AUTONOMOUS", flat white
+     slab canopy, brick pillars, white slatted gates, TEDx ACE hoarding
+   - Tree-lined palm avenue with dashed centre line, white kerbs, lamps and a white
+     two-panel campus directory board
    - "I ❤ ACE" chrome-letter lawn with red heart on a dark rail, dense royal-palm grove
-   - Sports zone: blue basketball court with coral-red keys, yellow/black hoop pads, green
-     chain-link fence; three green-framed cricket nets; sand volleyball court with white
-     net; green/yellow open-gym bars; red-earth ground
-   - Canteen & Food Court with blue awnings, snack counter, kiosks and outdoor seating
-   - Academic Block 1 "Mallikarjuna": white 4-storey block, peach parapet and central
-     peach stair tower with MALLIKARJUNA and tall teal glass, grey stone panels, portico
-     signed "ACADEMIC BLOCK", external stairs, rooftop AC units
-   - Sathyam Block (Central Library): white and grey stone facade, two terracotta/red-oxide
-     panels lettered CENTRAL LIBRARY, INCUBATION CENTRE and EXAMINATION CELL, a central
-     SATHYAM tower with tall teal glass, exterior steps, rooftop AC and solar array
-   - Academic Block 2 (cream courtyard U-block, maroon columns, white railings)
+   - Sports zone: blue basketball court behind a green chain-link fence; cricket nets near
+     the gate; sand volleyball, green badminton, long-jump pit, red-earth cricket and
+     football fields west of the wall; green/yellow open-gym bars
+   - Canteen & Food Court terrace in Sathyam Block's open notch: blue awnings, counter,
+     kiosks and shaded outdoor seating
+   - Academic Block 1 "Mallikarjuna": white 4-storey block, red-brick piers and spandrels,
+     peach parapet/stair tower with MALLIKARJUNA over glass, portico "ACADEMIC BLOCK"
+   - Sathyam Block (Central Library): white facade with terracotta/red-brick piers and
+     panels lettered CENTRAL LIBRARY, INCUBATION CENTRE and EXAMINATION CELL, central
+     SATHYAM tower, open courtyard, exterior steps, rooftop AC and solar array
+   - Academic Block 2 (OSM footprint wings, maroon pilasters, white balconies, courtyard)
    - Academic Block 3 Labs + Microsoft Innovation Center (MIC) plaque
-   - Ramaiah Auditorium (cream/mustard facade, white fins, sweeping white curved roof,
-     crest medallions, wide steps)
-   - Subhash Boys Hostel + Mess and Subham Girls Hostel (white/cream 4-storey blocks with
-     open balconies, railings, roof water tanks and solar)
-   - Bus bay with bright-yellow college buses (white roofs, black window frames) + van
-   - Perimeter wall, hedges, instanced rain trees, royal palms, flowers, lamps, clouds, stars
+   - Ramaiah Auditorium (cream/mustard facade, white fins, sweeping white curved roof)
+   - Subhash Boys Hostel + Mess, Subham Girls Hostel and brick residential block (open
+     balconies/railings or brick + white bands, roof water tanks and solar)
+   - Bus bay with bright-yellow college buses + white service van
+   - Perimeter wall, hedges, 125 instanced rain trees, 29 royal palms, flowers, lamps,
+     clouds, stars and outer semi-rural fields
+
+   Shaders / motion / libraries
+   - Procedural GLSL sky dome (day/night gradients, drifting fbm wisps, sun halo, stars,
+     moon glow) and a fresnel reflective glass ShaderMaterial (mullion grid + warm night
+     cells) sharing uTime/uNight/uSunDir uniforms.
+   - Lenis (see docs/assets/js/vendor/lenis.min.js) provides optional page smooth scroll
+     and GSAP (vendored) runs small guide-card/detail transitions; both are skipped under
+     prefers-reduced-motion. The WebGL loop stays independent and rAF-gated.
 
    Camera & guide
    - Enter campus glide, Complete overview + slow orbit, 12 landmark viewpoints
    - Student Complete Guide with clickable cards, detail panel, prev/next guided tour
-   - Projected HTML labels, day/night themes, reduced-motion static frames, WebGL fallback
+   - Projected HTML labels with overlap culling, day/night themes, reduced-motion static
+     frames, WebGL fallback (guide keeps working without 3D)
 
    Efficiency
-   - Lazy: waits for the Home view + an IntersectionObserver hit near the stage before importing
-     Three.js; the guide UI works even when WebGL is unavailable.
-   - Static geometry merged per material; trees/palms/flowers/lamps instanced; all signage on one
-     canvas atlas (single draw call); facade detail baked into small tiling textures.
-   - ACES filmic tone mapping + EffectComposer grade pass (split toning, contrast, saturation,
-     vignette) with a custom MSAA HalfFloat render target.
-   - rAF runs only while a tween, orbit, cloud drift or drag inertia is active; shadow map is
-     rendered once per theme; DPR is capped and steps down if frames run slow.
+   - Lazy: waits for the Home view + IntersectionObserver hit near the stage before importing
+     Three.js/OrbitControls/addons; the guide UI works even when WebGL is unavailable.
+   - Static geometry merged per material (57 batches); trees/palms/flowers/lamps instanced;
+     all signage on one canvas atlas (1 batch); facade/ground detail baked into tiling
+     canvas textures; ~67 draw calls / ~84k triangles at desktop boot.
+   - Manual fog in the glass shader; ACES filmic tone mapping + EffectComposer grade pass
+     with a custom MSAA HalfFloat render target.
+   - rAF runs only while a tween, orbit, cloud drift or drag inertia is active; shadow map
+     is rendered once per theme; DPR is capped and steps down if frames run slow.
 */
+import { CAMPUS_PLAN } from './campus-plan.js';
+
 (async () => {
   'use strict';
   const stage = document.getElementById('campusStage');
@@ -90,97 +110,97 @@
       id: 'gate', name: 'Main Gate', short: 'Entrance · terracotta & peach walls',
       what: 'The tour’s opening shot: an asymmetric terracotta left wall with Telugu lettering and a security window, a taller warm-peach right wall carrying the bronze crest and “ACE Engineering College · UGC AUTONOMOUS”, a flat white slab canopy with floodlights, red-brick pillars, white slatted gate leaves and a small security cabin.',
       students: 'First checkpoint for ID checks, visitor entries and day-scholar buses. It is the natural meeting point if your group splits up.',
-      tip: 'Keep your ID card handy and note the gate timings. The bus bay is just inside on the left; the I ❤ ACE lawn is on the right.',
+      tip: 'Keep your ID card handy and note the gate timings. Inside, the I ❤ ACE lawn is on the left and the bus bay is on the right.',
       nearby: ['iloveace', 'busbay', 'canteen'],
-      pos: [0, 8.8, 100], tgt: [0, 6.8, 64], fov: 42, label: [0, 12.4, 64]
+      pos: [-10, 9.5, 102], tgt: [2, 6.4, 64], fov: 50, label: [0, 12.6, 64]
     },
     {
       id: 'iloveace', name: 'I ❤ ACE Lawn', short: 'Photo lawn · chrome letters & palms',
-      what: 'Just inside the gate, a lawn with mirror-finish chrome “I ❤ ACE” letters and a red heart on a low dark rail, a dense royal-palm grove behind and white kerbs along the avenue.',
+      what: 'Just inside the gate on the left, a lawn with mirror-finish chrome “I ❤ ACE” letters and a red heart on a low dark rail, a dense royal-palm grove behind and white kerbs along the entry road.',
       students: 'The favourite first-day, farewell and convocation photo spot — and an easy landmark to orient yourself when you walk in.',
-      tip: 'The letters photograph best from the avenue side in the evening light.',
+      tip: 'The letters photograph best from the entry-road side in the evening light.',
       nearby: ['gate', 'sports', 'canteen'],
-      pos: [14, 6.2, 60.5], tgt: [25, 2.1, 51], fov: 48, label: [25, 5.6, 51]
+      pos: [8.2, 5.6, 56.4], tgt: [-1.44, 2.6, 48.8], fov: 46, label: [-1.44, 7.6, 48.8]
     },
     {
       id: 'sports', name: 'Sports & Games Zone', short: 'Basketball · volleyball · badminton · cricket · gym',
-      what: 'The sports zone from the tour: a blue basketball court with coral-red keys, a yellow centre circle and yellow-black hoop pads behind a green chain-link fence; a sand volleyball court with white net poles; a green badminton court with a white net; three green-framed cricket nets on red earth; a sand long-jump pit with a clay runway; green-and-yellow open-gym bars; and an open red-earth ground.',
+      what: 'The sports zone from the tour, spread along the west side: a blue basketball court with coral-red keys, a yellow centre circle and yellow-black hoop pads behind a green chain-link fence just inside the wall, a cricket practice pitch near the gate, and outside the west wall a sand volleyball court with white net poles, a green badminton court with a white net, sand and long-jump pits, a red-earth cricket field and a football field, plus green-and-yellow open-gym bars.',
       students: 'Evening practice, inter-branch matches and informal games between periods — the tour shows students playing basketball, volleyball and cricket here.',
       tip: 'Courts are busiest after the last period; carry your own gear and a water bottle.',
       nearby: ['iloveace', 'auditorium', 'busbay'],
-      pos: [30, 16, 69], tgt: [56, 3, 42], fov: 48, label: [53, 11.5, 43]
+      pos: [-60, 29, 42], tgt: [-48, 2, -14], fov: 56, label: [-43, 15, -16]
     },
     {
       id: 'canteen', name: 'Canteen & Food Court', short: 'Snack counter · juice stalls · seating',
-      what: 'A low cream canteen with blue awnings, a wooden service counter, juice and snack kiosks and shaded outdoor tables and umbrellas. The campus directory lists “Cafeteria / Canteen” under Sathyam Block; this kiosk-style court stands in for it in the stylized model.',
+      what: 'The canteen sits in the open east notch of Sathyam Block as a terrace food court: a wooden serving counter, blue awnings, snack and juice kiosks and shaded outdoor tables and umbrellas. The campus directory lists “Cafeteria / Canteen” under Sathyam Block.',
       students: 'Lunch break, chai and quick snacks between classes or labs.',
       tip: 'The rush peaks right after bells; carry a water bottle and keep small change handy.',
       nearby: ['gate', 'library', 'block2'],
-      pos: [-33, 9, 51], tgt: [-47, 3.8, 37], fov: 46, label: [-46, 8.4, 34]
+      pos: [22.6, 8.7, -18.2], tgt: [15.0, 5.6, -22.6], fov: 60, label: [16.0, 10.4, -22.0]
     },
     {
       id: 'library', name: 'Central Library · Sathyam Block', short: 'Library · Incubation · Exam Cell',
-      what: 'The white-and-grey Sathyam Block: grey stone-clad window bays, two terracotta/red-oxide panels lettered “CENTRAL LIBRARY”, “INCUBATION CENTRE” and “EXAMINATION CELL”, a tall central “SATHYAM” tower with a teal glass stair bay, exterior steps, rooftop AC units and a solar array. The campus directory also places the Principal Office, Exam Branch, Administrative Cell, Training & Placement Cell and Cafeteria here.',
-      students: 'Textbooks, reference reading and quiet study, plus incubation and startup activity, placement and exam-cell paperwork.',
+      what: 'The Sathyam Block on the north side of the central garden: the Central Library on its first floor, white walls with red-brick/terracotta piers and two terracotta panels lettered “CENTRAL LIBRARY”, “INCUBATION CENTRE” and “EXAMINATION CELL”, a tall central “SATHYAM” tower with a reflective glass stair bay, an open internal courtyard, exterior steps, rooftop AC units and a solar array. The campus directory also places the Principal Office, Exam Branch, Administrative Cell, Training & Placement Cell and Cafeteria here.',
+      students: 'Textbooks, reference reading and quiet study on the first floor, plus incubation and startup activity, placement and exam-cell paperwork.',
       tip: 'Carry your ID; check current opening hours and borrowing rules on the notice board. Exam and placement notices are posted in Sathyam Block.',
       nearby: ['block2', 'canteen', 'block1'],
-      pos: [-4, 15, 38], tgt: [-44, 8, 14], fov: 46, label: [-44, 21.8, 14]
+      pos: [-7, 14.5, 4.5], tgt: [-1, 9.5, -23], fov: 46, label: [-0.5, 23.5, -23.5]
     },
     {
       id: 'block1', name: 'Academic Block 1 · Mallikarjuna', short: 'Academic block · MALLIKARJUNA',
-      what: 'The Mallikarjuna academic block from the tour: a four-storey white and grey block with a warm peach parapet and central peach stair tower carrying “MALLIKARJUNA” over a tall teal glass bay, grey stone panels with glass strips, an entrance portico signed “ACADEMIC BLOCK”, an external staircase and rooftop AC units. Its portico faces the palm-lined avenue, with the big central garden and its circular palm island just to the south.',
+      what: 'The Mallikarjuna academic block from the tour: a four-storey white block with red-brick piers and spandrels, a warm peach parapet and central stair tower carrying “MALLIKARJUNA” over a tall glass bay, glass strips between the brick bays, an entrance portico signed “ACADEMIC BLOCK”, an external staircase and rooftop AC units. It stands west of the big central garden, with its portico facing the garden and loop road.',
       students: 'Core theory classes, tutorials and department offices — most morning sessions start here.',
       tip: 'Classroom and department notices are posted at the portico; the external stairs are the quickest way up at change of period.',
       nearby: ['library', 'block2', 'block3'],
-      pos: [2, 13, 2], tgt: [0, 12, -42], fov: 46, label: [0, 24.0, -46]
+      pos: [2, 16, 21], tgt: [-24, 9.5, -2.5], fov: 50, label: [-24, 23.5, -4]
     },
     {
       id: 'block2', name: 'Academic Block 2', short: 'Courtyard classrooms',
-      what: 'A cream-white U-shaped classroom wing with maroon pilasters, open balconies with white railings and a lawn courtyard with palms and benches. The tour’s directory names the Sathyam and Mallikarjuna blocks, so treat “Block 2” as the model’s label for this courtyard wing — confirm room allocation on the notice board.',
+      what: 'A classroom wing east of the central garden built from its real OSM footprint: two notched white wings with red-brick panels, maroon pilasters, open balconies with white railings and a lawn courtyard with palms and benches. The tour’s directory names the Sathyam and Mallikarjuna blocks, so treat “Block 2” as the model’s label for this courtyard wing — confirm room allocation on the notice board.',
       students: 'Classrooms and faculty rooms arranged around the courtyard across the wings.',
       tip: 'The courtyard is a shaded shortcut between the east and west wings.',
       nearby: ['library', 'block1', 'canteen'],
-      pos: [-19, 25, 5], tgt: [-50, 8, -25], fov: 46, label: [-49, 20.2, -33]
+      pos: [7.8, 14, 24.9], tgt: [27.9, 9, 3.2], fov: 46, label: [35, 19, -4.5]
     },
     {
       id: 'block3', name: 'Academic Block 3 · Labs & MIC', short: 'Labs · workshops · Microsoft Innovation Center',
-      what: 'The labs and workshops block: computer labs with rows of desktops, the Microsoft Innovation Center (MIC) with its steel wall plaque and MIC Skill Center, electronics and machine-shop equipment, fluid-machinery rigs, welding and carpentry benches, and a large bright examination hall.',
+      what: 'The north-east labs cluster beyond the parking yard: Block 3 with the Microsoft Innovation Center (MIC) plaque and MIC Skill Center, joined by the mechanical lab, workshop and chemistry lab. The tour also shows computer labs with rows of desktops, electronics and machine-shop equipment, fluid-machinery rigs, welding and carpentry benches, and a large bright examination hall.',
       students: 'Computer and programming labs, workshop practice, specialised engineering laboratories and exam sessions.',
       tip: 'Lab and workshop sessions usually need closed shoes and a lab coat; check the lab notice board for batch lists and timings.',
       nearby: ['block1', 'block2', 'auditorium'],
-      pos: [18, 17, 8], tgt: [48, 8, -27], fov: 48, label: [49, 19.4, -30]
+      pos: [29, 25, -62], tgt: [44.5, 11.2, -81.2], fov: 50, label: [46, 18, -80]
     },
     {
       id: 'auditorium', name: 'Ramaiah Auditorium', short: 'Events · lectures · fests',
-      what: 'Ramaiah Auditorium, named on the campus directory board: a broad hall with a sweeping white curved roof, cream and mustard facade with slim white fins, wooden doors, wide white-and-black steps and circular ACE crest medallions. It faces the central lawn with its circular palm-island garden, ring path and round planters. The tour also shows its interior: blue seats, golden ceiling slats, white wall fins, round ACE emblems and a stage screen.',
+      what: 'Ramaiah Auditorium, named on the campus directory board, stands on the east side of the central garden: a broad hall with a sweeping white curved roof, cream and mustard facade with slim white fins, wooden doors, wide white-and-black steps and circular ACE crest medallions. It faces the garden with its circular palm-island, ring path and round planters. The tour also shows its interior: blue seats, golden ceiling slats, white wall fins, round ACE emblems and a stage screen.',
       students: 'Guest lectures, inductions, cultural nights and college fests.',
       tip: 'Big events fill up early; the wide steps are a handy place to meet before the doors open. Confirm event timings with the college.',
       nearby: ['block3', 'girlshostel', 'sports'],
-      pos: [33, 15, 47], tgt: [50, 8.5, 14], fov: 48, label: [50, 18.4, 14]
+      pos: [-1.8, 10, 17.2], tgt: [14.4, 7, 32], fov: 48, label: [17.4, 15.5, 34.7]
     },
     {
       id: 'boyshostel', name: 'Subhash Boys Hostel & Mess', short: 'Residence · Subhash Boys Hostel + Mess',
-      what: 'Subhash Boys Hostel — a four-storey cream-white residence with open balconies and railings around a lawn courtyard, rooms with beds and red accent walls, roof water tanks and solar panels, and the attached mess hall.',
+      what: 'Subhash Boys Hostel sits just inside the gate on the right, beside the bus bay and the auditorium: a four-storey cream-white residence with open balconies and railings, roof water tanks and solar panels, and the attached mess hall.',
       students: 'Hostel residents live here; the mess hall serves shared meals for boarders.',
       tip: 'Visitor rules, entry timings and mess timings change — confirm current details at the warden’s office.',
       nearby: ['block2', 'block3', 'library'],
-      pos: [-69, 16, -45], tgt: [-50, 8.5, -63], fov: 46, label: [-50, 20.2, -62]
+      pos: [-2, 17, 66], tgt: [10.5, 8.6, 42.3], fov: 50, label: [10.3, 17.2, 42.3]
     },
     {
       id: 'girlshostel', name: 'Subham Girls Hostel', short: 'Residence · Subham Girls Hostel',
-      what: 'Subham Girls Hostel — a cream-white four-storey residence on the north-east side among trees, with balconied corridors, railings, courtyard greenery and roof water tanks.',
+      what: 'Subham Girls Hostel — a cream-white four-storey residence east of the central garden near the auditorium, with balconied corridors, railings, courtyard greenery and roof water tanks.',
       students: 'Hostel residents and their registered visitors.',
       tip: 'Entry timings and visitor rules are strict — always check with the warden in advance.',
       nearby: ['auditorium', 'block3', 'boyshostel'],
-      pos: [69, 16, -45], tgt: [50, 8.5, -63], fov: 46, label: [51, 20.2, -62]
+      pos: [0.5, 13, 14.1], tgt: [24.9, 8, 26.2], fov: 46, label: [24.9, 16.8, 26.2]
     },
     {
       id: 'busbay', name: 'Bus Bay & Transport', short: 'Yellow college buses · parking yard',
-      what: 'A parking yard just inside the gate on the left with rows of bright-yellow college buses — white roofs, black window frames and ACE lettering — plus a white service van. More buses park beyond the volleyball ground in the tour.',
+      what: 'A bus bay just inside the gate on the right with bright-yellow college buses — white roofs, black window frames and ACE lettering — plus a white service van. The tour also shows more buses parked beyond the volleyball ground, and a separate parking yard by the north-east labs.',
       students: 'Day scholars board route buses here in the morning and evening.',
       tip: 'Note your route number and be at the bay on time; departure timings often shift on exam days.',
       nearby: ['gate', 'canteen', 'sports'],
-      pos: [-16, 11, 60], tgt: [-46, 3, 51], fov: 48, label: [-48, 8.2, 54]
+      pos: [10.5, 7.5, 53.5], tgt: [18.2, 3.2, 61], fov: 58, label: [18.2, 8.0, 61]
     }
   ];
   const STOP_BY_ID = {};
@@ -191,6 +211,35 @@
   let tourOn = false;
   const chipEls = new Map();
   const cardEls = new Map();
+  let lastDetailKey = null;
+
+  /* GSAP helper (vendored assets/js/vendor/gsap.min.js): tiny guide transitions only.
+     Skipped entirely under reduced motion, and clearProps removes inline styles. */
+  function gsapFromTo(targets, fromVars, toVars) {
+    if (reduced || !targets) return;
+    const g = window.gsap;
+    if (!g || typeof g.fromTo !== 'function') return;
+    try {
+      g.fromTo(targets, fromVars, Object.assign({ overwrite: 'auto', clearProps: 'all' }, toVars));
+    } catch (_) {}
+  }
+  function guideIntro() {
+    if (reduced || !guideListEl) return;
+    const cards = Array.from(cardEls.values());
+    if (!cards.length) return;
+    let done = false;
+    const play = () => {
+      if (done || reduced) return;
+      done = true;
+      gsapFromTo(cards, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.34, ease: 'power2.out', stagger: 0.028 });
+    };
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(entries => {
+        if (entries[0] && entries[0].isIntersecting) { io.disconnect(); play(); }
+      }, { threshold: 0.05, rootMargin: '0px 0px -30px 0px' });
+      io.observe(guideListEl);
+    } else play();
+  }
 
   function buildGuideUI() {
     if (viewsEl) {
@@ -277,6 +326,9 @@
         : 'Overview · ' + STOPS.length + ' stops';
     }
     if (guideDetailEl) {
+      const key = s ? s.id : '__overview';
+      const detailChanged = key !== lastDetailKey;
+      lastDetailKey = key;
       if (s) {
         guideDetailEl.innerHTML = detailHTML(s);
       } else {
@@ -285,6 +337,25 @@
           '<p class="campusDetailTagline">The guided tour walks all 12 stops in a sensible order: gate → I ❤ ACE lawn → sports → canteen → Central Library (Sathyam Block) → Academic Block 1 (Mallikarjuna) → Block 2 → Block 3 Labs & MIC → Ramaiah Auditorium → Subhash Boys Hostel → Subham Girls Hostel → bus bay.</p>' +
           '<p class="campusDetailEmpty">Pick any card to read <b>what it is</b>, <b>what it is used for</b> and a <b>good-to-know</b> tip, then press <b>Show in 3D</b> (or just tap the card) to fly the camera there. The guide keeps working even if 3D is unavailable on your device.</p>';
       }
+      if (detailChanged && booted) {
+        gsapFromTo(guideDetailEl, { opacity: 0, y: 9 }, { opacity: 1, y: 0, duration: 0.32, ease: 'power2.out' });
+      }
+    }
+  }
+
+  /* When a guide card / Show in 3D / tour control is used while the stage is
+     scrolled out of view, bring the stage back first so the (viewport-gated)
+     camera tween is actually visible when it runs. */
+  function bringStageIntoView() {
+    if (!stage) return;
+    const r = stage.getBoundingClientRect();
+    const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (r.bottom > 48 && r.top < vh - 48) return;
+    const lenis = window.RustLenis;
+    if (reduced || !lenis || typeof lenis.scrollTo !== 'function') {
+      stage.scrollIntoView({ behavior: 'auto', block: 'center' });
+    } else {
+      lenis.scrollTo(stage, { duration: 0.7, offset: -10 });
     }
   }
 
@@ -296,6 +367,7 @@
     guideSelected = id;
     renderGuide();
     if (booted && !lost) {
+      bringStageIntoView();
       showView(id);
     } else if (lost) {
       setStatus('3D unavailable here · guide is open at ' + s.name);
@@ -324,6 +396,7 @@
   function prevStop() { stepStop(-1); }
 
   buildGuideUI();
+  guideIntro();
   let viewBtns = Array.from(document.querySelectorAll('[data-campus-view]'));
 
   /* ---------- status + early API stub ---------- */
@@ -412,9 +485,25 @@
 
   const smallScreen = window.innerWidth < 700;
   let renderer;
+  /* Preflight WebGL2 on the stage canvas before handing it to Three.js: if the
+     browser/device cannot create a context, show the fallback quietly (Three's
+     constructor logs console errors on failure, which we want to avoid). */
+  let glContext = null;
+  try {
+    glContext = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      powerPreference: 'high-performance'
+    });
+  } catch (err) { glContext = null; }
+  if (!glContext) {
+    fail('WebGL2 is unavailable');
+    return;
+  }
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
+      context: glContext,
       antialias: false,
       alpha: false,
       powerPreference: 'high-performance'
@@ -702,12 +791,21 @@
   function drawBrickGlass(g, w, h) {
     g.fillStyle = '#f3efe6'; g.fillRect(0, 0, w, h);
     speckle(g, w, h, ['#faf7f0', '#e9e4d9'], 130, 2, 6, 0.22);
-    /* grey ashlar stone pier on the left of the bay */
-    g.fillStyle = '#8e9499'; g.fillRect(0, 0, 36, h);
-    speckle(g, w, h, ['#9aa1a7', '#7f878d'], 60, 2, 5, 0.25);
-    g.strokeStyle = 'rgba(0,0,0,0.16)'; g.lineWidth = 2;
-    for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(36, y); g.stroke(); }
-    g.beginPath(); g.moveTo(36, 0); g.lineTo(36, h); g.stroke();
+    /* terracotta red-brick pier on the left of the bay (white + brick tour facade) */
+    g.fillStyle = '#a8483a'; g.fillRect(0, 0, 40, h);
+    g.fillStyle = 'rgba(255,205,175,0.12)'; g.fillRect(0, 0, 40, h);
+    speckle(g, w, h, ['#b45343', '#93392e', '#c0604d', '#8a3429'], 90, 2, 5, 0.3);
+    g.strokeStyle = 'rgba(58,20,14,0.30)'; g.lineWidth = 2;
+    for (let y = 0; y <= h; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(40, y); g.stroke(); }
+    for (let y = 0, r = 0; y < h; y += 16, r++) {
+      for (let x = (r % 2) * 10; x < 40; x += 20) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 16); g.stroke(); }
+    }
+    g.fillStyle = '#f6f1e7'; g.fillRect(38, 0, 5, h);
+    /* brick spandrel band beneath the window */
+    g.fillStyle = '#a8483a'; g.fillRect(40, h - 38, w - 40, 38);
+    g.strokeStyle = 'rgba(58,20,14,0.26)'; g.lineWidth = 2;
+    for (let x = 40; x <= w; x += 22) { g.beginPath(); g.moveTo(x, h - 38); g.lineTo(x, h); g.stroke(); }
+    for (const yy of [h - 25, h - 13]) { g.beginPath(); g.moveTo(40, yy); g.lineTo(w, yy); g.stroke(); }
     /* peach parapet band at the top of the floor */
     g.fillStyle = '#e3a777'; g.fillRect(0, 0, w, 20);
     g.fillStyle = '#f7f3ea'; g.fillRect(0, 20, w, 5);
@@ -803,14 +901,19 @@
     g.fillStyle = '#f3f0e7'; g.fillRect(0, 0, w, h);
     speckle(g, w, h, ['#faf7f0', '#e8e3d8'], 130, 2, 6, 0.2);
     g.fillStyle = '#dcd6c8'; g.fillRect(0, 0, w, 12);
-    /* grey ashlar stone cladding strips framing the window (left and right) */
-    for (const sx of [0, 214]) {
-      g.fillStyle = '#8f959b'; g.fillRect(sx, 12, 42, h - 12);
-      g.strokeStyle = 'rgba(0,0,0,0.16)'; g.lineWidth = 2;
-      for (let y = 12; y <= h; y += 32) { g.beginPath(); g.moveTo(sx, y); g.lineTo(sx + 42, y); g.stroke(); }
-      g.beginPath(); g.moveTo(sx + 42, 12); g.lineTo(sx + 42, h); g.stroke();
+    /* terracotta red-brick cladding strips framing the window (left and right) */
+    for (const sx of [0, 210]) {
+      g.fillStyle = '#a8483a'; g.fillRect(sx, 12, 46, h - 12);
+      g.fillStyle = 'rgba(255,205,175,0.12)'; g.fillRect(sx, 12, 46, h - 12);
+      g.strokeStyle = 'rgba(58,20,14,0.28)'; g.lineWidth = 2;
+      for (let y = 12, r = 0; y <= h; y += 16, r++) {
+        g.beginPath(); g.moveTo(sx, y); g.lineTo(sx + 46, y); g.stroke();
+        for (let x = sx + (r % 2) * 11; x < sx + 46; x += 22) {
+          if (x > sx) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, Math.min(h, y + 16)); g.stroke(); }
+        }
+      }
     }
-    speckle(g, w, h, ['#9ca3a9', '#7e868c'], 50, 2, 5, 0.22);
+    speckle(g, w, h, ['#b45343', '#93392e', '#c0604d'], 70, 2, 5, 0.24);
     /* 3-pane teal glass window */
     const gx = 68, gy = 44, gw = 132, gh = 154;
     g.fillStyle = '#cfc9bd'; g.fillRect(gx - 6, gy - 6, gw + 12, gh + 12);
@@ -832,10 +935,15 @@
     sh.addColorStop(0, 'rgba(255,253,244,0.10)'); sh.addColorStop(0.55, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(58,50,40,0.10)');
     g.fillStyle = sh; g.fillRect(0, 0, w, h);
     stains(g, w, h, 0, w, 110, 300, 12, '84,78,68', 0.065, 150);
-    /* stone joint lines on the grey piers at full resolution */
-    g.strokeStyle = 'rgba(0,0,0,0.10)'; g.lineWidth = 2;
-    for (const sx of [0, 428]) {
-      for (let y = 88; y <= h; y += 64) { g.beginPath(); g.moveTo(sx, y); g.lineTo(sx + 84, y); g.stroke(); }
+    /* brick coursing on the cladding piers at full resolution */
+    g.strokeStyle = 'rgba(58,20,14,0.20)'; g.lineWidth = 2;
+    for (const sx of [0, 420]) {
+      for (let y = 24, r = 0; y <= h; y += 32, r++) {
+        g.beginPath(); g.moveTo(sx, y); g.lineTo(sx + 92, y); g.stroke();
+        for (let x = sx + (r % 2) * 22; x < sx + 92; x += 44) {
+          if (x > sx) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, Math.min(h, y + 32)); g.stroke(); }
+        }
+      }
     }
     grain(g, w, h, 0.24);
   });
@@ -981,18 +1089,174 @@
     }
   });
 
-  const skyDayTex = canvasTex(16, 512, (g, w, h) => {
-    const grd = g.createLinearGradient(0, 0, 0, h);
-    grd.addColorStop(0, '#5f9ad6'); grd.addColorStop(0.42, '#a8cfee');
-    grd.addColorStop(0.58, '#e9dcc4'); grd.addColorStop(0.72, '#f7dfba'); grd.addColorStop(1, '#e4c59c');
-    g.fillStyle = grd; g.fillRect(0, 0, w, h);
-  }, { clamp: true });
-  const skyNightTex = canvasTex(16, 512, (g, w, h) => {
-    const grd = g.createLinearGradient(0, 0, 0, h);
-    grd.addColorStop(0, '#050b18'); grd.addColorStop(0.45, '#0b1a33');
-    grd.addColorStop(0.62, '#172c4c'); grd.addColorStop(0.75, '#273a58'); grd.addColorStop(1, '#1c2a3e');
-    g.fillStyle = grd; g.fillRect(0, 0, w, h);
-  }, { clamp: true });
+  /* ---------- GLSL SKY + GLASS SHADERS (shared uniforms, updated per frame/theme) ---------- */
+  const shaderTime = { value: 0 };
+  const skyUniforms = {
+    uTime: shaderTime,
+    uNight: { value: 0 },
+    uSunDir: { value: new THREE.Vector3(-0.52, 0.47, 0.71).normalize() },
+    uTopDay: { value: new THREE.Color(0x2f7cc9) },
+    uMidDay: { value: new THREE.Color(0x8ec4ed) },
+    uHorizonDay: { value: new THREE.Color(0xf6ddb9) },
+    uTopNight: { value: new THREE.Color(0x030713) },
+    uMidNight: { value: new THREE.Color(0x0b1b37) },
+    uHorizonNight: { value: new THREE.Color(0x263f63) }
+  };
+  const skyShaderMat = new THREE.ShaderMaterial({
+    uniforms: skyUniforms,
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    vertexShader: [
+      'varying vec3 vDir;',
+      'void main() {',
+      '  vDir = normalize(position);',
+      '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+      '}'
+    ].join('\n'),
+    fragmentShader: [
+      'varying vec3 vDir;',
+      'uniform float uTime;',
+      'uniform float uNight;',
+      'uniform vec3 uSunDir;',
+      'uniform vec3 uTopDay;',
+      'uniform vec3 uMidDay;',
+      'uniform vec3 uHorizonDay;',
+      'uniform vec3 uTopNight;',
+      'uniform vec3 uMidNight;',
+      'uniform vec3 uHorizonNight;',
+      'float hash21(vec2 p) {',
+      '  p = fract(p * vec2(123.34, 345.45));',
+      '  p += dot(p, p + 34.345);',
+      '  return fract(p.x * p.y);',
+      '}',
+      'float vnoise(vec2 p) {',
+      '  vec2 i = floor(p); vec2 f = fract(p);',
+      '  f = f * f * (3.0 - 2.0 * f);',
+      '  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),',
+      '             mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);',
+      '}',
+      'float fbm(vec2 p) {',
+      '  float a = 0.5; float s = 0.0;',
+      '  for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + vec2(17.3, 9.1); a *= 0.5; }',
+      '  return s;',
+      '}',
+      'void main() {',
+      '  vec3 d = normalize(vDir);',
+      '  float h = d.y;',
+      '  /* day sky: deep zenith to a warm dusty horizon, like the tour aerials */',
+      '  vec3 day = mix(uHorizonDay, uMidDay, smoothstep(-0.02, 0.24, h));',
+      '  day = mix(day, uTopDay, smoothstep(0.16, 0.78, h));',
+      '  /* high wispy cloud bands (procedural, slowly drifting with shaderTime) */',
+      '  vec2 cuv = d.xz / (abs(d.y) + 0.22) * 0.5 + vec2(uTime * 0.004, 0.0);',
+      '  float wisp = fbm(cuv * 1.5 + fbm(cuv * 0.6 + 3.1) * 1.6);',
+      '  wisp = smoothstep(0.52, 0.86, wisp) * smoothstep(0.02, 0.22, h) * 0.5;',
+      '  day = mix(day, vec3(1.0, 0.97, 0.92), wisp);',
+      '  /* sun halo and hot core (+ horizon dust glow) */',
+      '  vec3 sd = normalize(uSunDir);',
+      '  float sun = max(dot(d, sd), 0.0);',
+      '  day += vec3(1.0, 0.84, 0.6) * (pow(sun, 18.0) * 0.16 + pow(sun, 220.0) * 0.55);',
+      '  day += vec3(0.1, 0.045, 0.012) * pow(1.0 - clamp(h * 3.6, 0.0, 1.0), 3.0);',
+      '  /* night sky: navy zenith, indigo horizon, dusty stars + faint moon glow */',
+      '  vec3 night = mix(uHorizonNight, uMidNight, smoothstep(-0.02, 0.28, h));',
+      '  night = mix(night, uTopNight, smoothstep(0.2, 0.8, h));',
+      '  vec2 suv = vec2(atan(d.z, d.x) * 58.0, asin(clamp(d.y, -1.0, 1.0)) * 46.0);',
+      '  vec2 sid = floor(suv);',
+      '  float sh = hash21(sid);',
+      '  float star = step(0.988, sh) * smoothstep(0.04, 0.28, h);',
+      '  float tw = 0.55 + 0.45 * sin(uTime * 1.6 + sh * 64.0);',
+      '  night += vec3(0.82, 0.9, 1.0) * star * tw * 0.9;',
+      '  float moon = max(dot(d, normalize(vec3(0.62, 0.52, -0.58))), 0.0);',
+      '  night += vec3(0.55, 0.67, 0.9) * (pow(moon, 14.0) * 0.12 + pow(moon, 160.0) * 0.35);',
+      '  vec3 col = mix(day, night, clamp(uNight, 0.0, 1.0));',
+      '  gl_FragColor = vec4(col, 1.0);',
+      '}'
+    ].join('\n')
+  });
+  function makeGlassMat(deepHex, liteHex, opts) {
+    opts = opts || {};
+    return new THREE.ShaderMaterial({
+      fog: true,
+      uniforms: {
+        fogColor: { value: new THREE.Color(0xf1d7b4) },
+        fogNear: { value: 175 },
+        fogFar: { value: 470 },
+        uTime: shaderTime,
+        uNight: skyUniforms.uNight,
+        uSunDir: skyUniforms.uSunDir,
+        uDeep: { value: new THREE.Color(deepHex) },
+        uLite: { value: new THREE.Color(liteHex) },
+        uSky: { value: new THREE.Color(0xcfe9fb) },
+        uWarm: { value: new THREE.Color(0xffc070) },
+        uGrid: { value: new THREE.Vector2(opts.gridX || 5.0, opts.gridY || 4.0) },
+        uGlow: { value: opts.glow === undefined ? 1.0 : opts.glow }
+      },
+      vertexShader: [
+        'varying vec2 vUv;',
+        'varying vec3 vWorldPos;',
+        'varying vec3 vWorldNormal;',
+        'varying float vFogDepth;',
+        'void main() {',
+        '  vUv = uv;',
+        '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+        '  vWorldPos = wp.xyz;',
+        '  vWorldNormal = normalize(mat3(modelMatrix) * normal);',
+        '  vec4 mv = viewMatrix * wp;',
+        '  vFogDepth = -mv.z;',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform float uTime;',
+        'uniform float uNight;',
+        'uniform vec3 uSunDir;',
+        'uniform vec3 uDeep;',
+        'uniform vec3 uLite;',
+        'uniform vec3 uSky;',
+        'uniform vec3 uWarm;',
+        'uniform vec2 uGrid;',
+        'uniform float uGlow;',
+        'uniform vec3 fogColor;',
+        'uniform float fogNear;',
+        'uniform float fogFar;',
+        'varying vec2 vUv;',
+        'varying vec3 vWorldPos;',
+        'varying vec3 vWorldNormal;',
+        'varying float vFogDepth;',
+        'float hash21(vec2 p) {',
+        '  p = fract(p * vec2(123.34, 345.45));',
+        '  p += dot(p, p + 34.345);',
+        '  return fract(p.x * p.y);',
+        '}',
+        'void main() {',
+        '  vec3 V = normalize(cameraPosition - vWorldPos);',
+        '  vec3 N = normalize(vWorldNormal);',
+        '  float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);',
+        '  float fres = pow(1.0 - ndv, 2.3);',
+        '  /* sky reflection strengthens at grazing angles + vertical gradient in the pane */',
+        '  vec3 col = mix(uDeep, uLite, 0.22 + 0.5 * (1.0 - ndv));',
+        '  col = mix(col, uSky, fres * 0.62 + 0.08 * smoothstep(0.2, 0.95, vUv.y));',
+        '  vec3 R = reflect(-V, N);',
+        '  float sun = max(dot(R, normalize(uSunDir)), 0.0);',
+        '  col += vec3(1.0, 0.9, 0.72) * pow(sun, 42.0) * 0.6 * (1.0 - uNight);',
+        '  /* slow diagonal sheen (only moves when the scene is animating) */',
+        '  float sheen = sin((vUv.x * 2.4 + vUv.y * 1.7) * 6.2831 + uTime * 0.45);',
+        '  col += vec3(0.34, 0.42, 0.48) * smoothstep(0.93, 1.0, sheen) * 0.32;',
+        '  /* mullion grid; each pane gets its own warm night-light cell */',
+        '  vec2 cellUv = vUv * uGrid;',
+        '  vec2 gd = abs(fract(cellUv) - 0.5);',
+        '  float frame = smoothstep(0.43, 0.49, max(gd.x, gd.y));',
+        '  col = mix(col, vec3(0.84, 0.87, 0.85), frame * 0.5);',
+        '  vec2 cid = floor(cellUv);',
+        '  float lit = step(0.56, hash21(cid + 4.7)) * (1.0 - frame);',
+        '  float nightLights = lit * uGlow * uNight;',
+        '  col += uWarm * nightLights * (0.5 + 0.12 * sin(uTime * 0.7 + cid.x * 1.7 + cid.y));',
+        '  col = mix(col, fogColor, smoothstep(fogNear, fogFar, vFogDepth));',
+        '  gl_FragColor = vec4(col, 1.0);',
+        '}'
+      ].join('\n')
+    });
+  }
   const glowTex = canvasTex(128, 128, (g, w, h) => {
     const grd = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
     grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.25, 'rgba(255,255,255,0.85)');
@@ -1023,7 +1287,7 @@
     peach: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xe3a878, roughness: 0.93 }),
     peachDark: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xb97950, roughness: 0.92 }),
     greyStone: new THREE.MeshStandardMaterial({ map: texStone, color: 0x8f959b, roughness: 0.9 }),
-    glassTeal: new THREE.MeshStandardMaterial({ color: 0x3b8ea6, roughness: 0.22, metalness: 0.38, emissive: 0x0e3b4a, emissiveIntensity: 0.25 }),
+    glassTeal: makeGlassMat(0x0f3a50, 0x4fa8c4, { gridX: 5, gridY: 4, glow: 1.0 }),
     solar: new THREE.MeshStandardMaterial({ map: texSolar, roughness: 0.35, metalness: 0.3 }),
     volley: new THREE.MeshStandardMaterial({ map: texVolley, roughness: 0.95 }),
     badminton: new THREE.MeshStandardMaterial({ map: texBadminton, roughness: 0.9 }),
@@ -1046,7 +1310,7 @@
     wood: std(0x7a4e2c),
     steel: std(0x4a4e52, { roughness: 0.6, metalness: 0.35 }),
     dark: std(0x2a2d30, { roughness: 0.7 }),
-    glassDark: std(0x22384a, { roughness: 0.35, metalness: 0.2, emissive: 0x16324e, emissiveIntensity: 0.15 }),
+    glassDark: makeGlassMat(0x102638, 0x3d6f92, { gridX: 3, gridY: 3, glow: 0.8 }),
     hedge: std(0x2f5a2a, { roughness: 0.95 }),
     clay: std(0xb8603e, { roughness: 0.96 }),
     busYellow: std(0xf0be1f, { roughness: 0.55 }),
@@ -1091,9 +1355,9 @@
   fillLight.position.set(90, 48, -50);
   scene.add(fillLight);
 
-  const skyMat = new THREE.MeshBasicMaterial({ map: skyDayTex, side: THREE.BackSide, fog: false, depthWrite: false });
-  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(540, 24, 12), skyMat);
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(820, 32, 18), skyShaderMat);
   skyDome.renderOrder = -10;
+  skyDome.frustumCulled = false;
   scene.add(skyDome);
 
   const sunSprite = new THREE.Sprite(M.sun);
@@ -1169,12 +1433,53 @@
     }
     return g;
   }
+  /* local→world placement frame: every layout block is authored in its own
+     OSM local frame (+z = front face, +x = along the facade), then composed
+     with CUR_T. world = R_y(T.ry) · local + (T.x, 0, T.z). */
+  let CUR_T = null;
+  function withXform(x, z, ry, fn) {
+    const prev = CUR_T;
+    let T;
+    if (prev) {
+      /* compose: world = parent ∘ child (supports nested placements) */
+      const r = prev.ry + (ry || 0);
+      T = {
+        x: prev.x + x * prev.c + z * prev.s,
+        z: prev.z - x * prev.s + z * prev.c,
+        ry: r, c: Math.cos(r), s: Math.sin(r)
+      };
+    } else {
+      const r = ry || 0;
+      T = { x, z, ry: r, c: Math.cos(r), s: Math.sin(r) };
+    }
+    CUR_T = T;
+    try { fn(T); } finally { CUR_T = prev; }
+  }
+  function xfPoint(x, z, ry, lx, lz) {
+    const c = Math.cos(ry || 0), s = Math.sin(ry || 0);
+    return [x + lx * c + lz * s, z - lx * s + lz * c];
+  }
+  function xfGeo(geo, x, y, z) {
+    const T = CUR_T;
+    if (!T) { geo.translate(x, y, z); return geo; }
+    if (T.ry) geo.rotateY(T.ry);
+    geo.translate(T.x + x * T.c + z * T.s, y, T.z - x * T.s + z * T.c);
+    return geo;
+  }
+  function pushRawGeo(mat, geo, cast, receive) {
+    const T = CUR_T;
+    if (T) {
+      if (T.ry) geo.rotateY(T.ry);
+      geo.translate(T.x, 0, T.z);
+    }
+    bucketOf(mat, cast !== false, !!receive).geos.push(geo);
+  }
   function pushGeo(mat, geo, x, y, z, opts) {
     opts = opts || {};
     if (opts.rx) geo.rotateX(opts.rx);
     if (opts.rz) geo.rotateZ(opts.rz);
     if (opts.ry) geo.rotateY(opts.ry);
-    geo.translate(x, y, z);
+    xfGeo(geo, x, y, z);
     bucketOf(mat, opts.cast !== false, !!opts.receive).geos.push(geo);
   }
   function pushBox(mat, w, h, d, x, y, z, opts) {
@@ -1192,7 +1497,7 @@
     if (ry) g.rotateY(ry);
     if (opts.rx) g.rotateX(opts.rx);
     if (opts.rz) g.rotateZ(opts.rz);
-    g.translate(x, y, z);
+    xfGeo(g, x, y, z);
     bucketOf(mat, opts.cast !== false, !!opts.receive).geos.push(g);
   }
   function pushGround(mat, w, d, x, y, z, tw, th, ry) {
@@ -1203,8 +1508,87 @@
     }
     g.rotateX(-Math.PI / 2);
     if (ry) g.rotateY(ry);
-    g.translate(x, y, z);
+    xfGeo(g, x, y, z);
     bucketOf(mat, false, true).geos.push(g);
+  }
+  /* extruded OSM footprint prism: perimeter-tiled wall quads (+ optional roof cap).
+     pts are local [x,z] pairs in the current withXform frame; y0/y1 are heights. */
+  function pushPolyPrism(mat, pts, y0, y1, tileW, tileH, opts) {
+    opts = opts || {};
+    const n = pts.length;
+    let area = 0;
+    for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
+    const sign = area >= 0 ? 1 : -1;
+    let run = 0;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n];
+      const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+      if (len < 0.02) continue;
+      const nx = sign * dz / len, nz = -sign * dx / len;
+      const u0 = run / tileW, u1 = (run + len) / tileW;
+      const v1 = (y1 - y0) / tileH;
+      const Pv = [a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y1, a[1]];
+      const Uv = [u0, 0, u1, 0, u1, v1, u0, v1];
+      const Nv = [nx, 0, nz, nx, 0, nz, nx, 0, nz, nx, 0, nz];
+      const Iv = sign > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(Pv, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(Nv, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(Uv, 2));
+      g.setIndex(Iv);
+      pushRawGeo(mat, g, opts.cast !== false, !!opts.receive);
+      run += len;
+    }
+    if (opts.cap) {
+      const contour = pts.map(p => new THREE.Vector2(p[0], p[1]));
+      const faces = THREE.ShapeUtils.triangulateShape(contour, []);
+      const Pv = [], Nv = [], Uv = [], Iv = [];
+      for (const p of pts) { Pv.push(p[0], y1, p[1]); Nv.push(0, 1, 0); Uv.push(p[0] / 4, p[1] / 4); }
+      for (const f of faces) {
+        const a = pts[f[0]], b = pts[f[1]], c = pts[f[2]];
+        const ny = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]);
+        if (ny >= 0) Iv.push(f[0], f[2], f[1]); else Iv.push(f[0], f[1], f[2]);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(Pv, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(Nv, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(Uv, 2));
+      g.setIndex(Iv);
+      pushRawGeo(opts.capMat || mat, g, !!opts.capCast, true);
+    }
+  }
+  /* smooth ground ribbon along a sampled centreline (paths, avenues, garden loops) */
+  function pushRibbon(mat, pts, width, y, tile, closed) {
+    const n = pts.length;
+    if (n < 2) return;
+    const Pv = [], Uv = [], Iv = [];
+    const hw = width / 2; let run = 0;
+    for (let i = 0; i < n; i++) {
+      const prev = pts[closed ? (i - 1 + n) % n : Math.max(0, i - 1)];
+      const next = pts[closed ? (i + 1) % n : Math.min(n - 1, i + 1)];
+      let tx = next[0] - prev[0], tz = next[1] - prev[1];
+      const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+      const nx = -tz, nz = tx;
+      if (i > 0) run += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      Pv.push(pts[i][0] + nx * hw, y, pts[i][1] + nz * hw, pts[i][0] - nx * hw, y, pts[i][1] - nz * hw);
+      const tt = tile || 2;
+      Uv.push(0, run / tt, width / tt, run / tt);
+    }
+    const segs = closed ? n : n - 1;
+    for (let i = 0; i < segs; i++) {
+      const a = i * 2, b = a + 1, c = ((i + 1) % n) * 2, d = c + 1;
+      Iv.push(a, c, b, b, c, d);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(Pv, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(Uv, 2));
+    g.setIndex(Iv);
+    g.computeVertexNormals();
+    pushRawGeo(mat, g, false, true);
+  }
+  function sampleClosedCurve(pts, perSeg) {
+    const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0, p[1])), true, 'catmullrom', 0.5);
+    return curve.getPoints(Math.max(12, pts.length * (perSeg || 8))).map(v => [v.x, v.z]);
   }
   function finalizeBatches() {
     let mergedCount = 0;
@@ -1609,7 +1993,7 @@
     if (opts.rx) g.rotateX(opts.rx);
     if (opts.rz) g.rotateZ(opts.rz);
     if (ry) g.rotateY(ry);
-    g.translate(x, y, z);
+    xfGeo(g, x, y, z);
     signGeos.push(g);
   }
   function finalizeSigns() {
@@ -1621,213 +2005,202 @@
     return 1;
   }
 
+  /* extra planting anchors collected while the layout is built */
+  const layoutPalms = [];
+  const layoutTrees = [];
+
   /* =====================================================================
-     CAMPUS LAYOUT — gate at z≈64, north (academic core) toward −z
+     CAMPUS LAYOUT — laid out from the OpenStreetMap footprint (campus-plan.js)
+     and the official tour (OakXwCxhMkQ); gate at (0, 64), campus toward −z.
+     Every building block below is built in its own OSM local frame, so local
+     +z is its front face and local +x runs along the facade.
      ===================================================================== */
-  /* ground + roads + footpaths */
+  const P = CAMPUS_PLAN;
+  const B = P.buildings;
+  const HALF_PI = Math.PI / 2;
+  const EXCL = [];
+  function excl(cx, cz, w, d, ry, pad) { EXCL.push({ cx, cz, hw: w / 2 + (pad || 0), hd: d / 2 + (pad || 0), c: Math.cos(ry || 0), s: Math.sin(ry || 0) }); }
+
+  /* ---------- ground + semi-rural patchwork fields outside the campus ---------- */
   pushGround(M.grass, 760, 760, 0, -0.02, -8, 22);
-  /* semi-rural patchwork fields around the campus, as seen in the tour aerials */
   for (const f of [
-    [-154, -98, 152, 62, M.fieldDry, 0.05], [-154, -34, 152, 62, M.field, -0.04], [-154, 30, 152, 64, M.fieldDry, 0.03],
-    [-152, 92, 148, 56, M.field, 0.02], [-45, 94, 66, 60, M.fieldDry, -0.05], [45, 94, 66, 60, M.field, 0.04],
-    [78, -60, 150, 64, M.field, 0.03], [78, 6, 150, 60, M.fieldDry, -0.04], [78, 76, 150, 48, M.field, 0.05],
-    [153, 104, 150, 44, M.fieldDry, -0.02], [-30, -118, 92, 80, M.fieldDry, 0.04], [66, -118, 92, 80, M.field, -0.03],
-    [-121, 177, 218, 70, M.fieldDry, 0.03], [121, 177, 218, 70, M.field, -0.04], [0, 247, 460, 66, M.fieldDry, 0.02]
+    [-172, -200, 172, 78, M.fieldDry, 0.04], [-172, -112, 172, 78, M.field, -0.03],
+    [-172, -24, 172, 78, M.fieldDry, 0.03], [-172, 64, 172, 78, M.field, -0.04],
+    [-172, 152, 172, 78, M.fieldDry, 0.02],
+    [172, -200, 172, 78, M.field, 0.03], [172, -112, 172, 78, M.fieldDry, -0.03],
+    [172, -24, 172, 78, M.field, 0.04], [172, 64, 172, 78, M.fieldDry, -0.04],
+    [172, 152, 172, 78, M.field, 0.02],
+    [0, -208, 172, 78, M.fieldDry, -0.02], [0, -128, 172, 62, M.field, 0.03],
+    [-52, 132, 62, 70, M.fieldDry, 0.03], [52, 132, 62, 70, M.field, -0.03],
+    [-52, 208, 62, 70, M.field, 0.02], [52, 208, 62, 70, M.fieldDry, -0.02],
+    [0, 272, 300, 46, M.fieldDry, 0.02]
   ]) {
     const tw = Math.max(8, Math.round(f[2] / 9.5)), th = Math.max(6, Math.round(f[3] / 9.5));
     pushGround(f[4], f[2], f[3], f[0], -0.008, f[1], tw, th, f[5]);
   }
-  pushGround(M.road, 22, 68, 0, 0.02, 98, 8);              // approach road outside the gate
-  pushGround(M.road, 300, 13, 0, 0.021, 134, 8);           // cross road outside
-  pushGround(M.road, 13, 102, 0, 0.026, 15, 8);            // main avenue
-  pushGround(M.foot, 34, 8.5, 0, 0.032, 60.6, 2.6);        // gate apron
-  pushGround(M.foot, 3, 102, -9.7, 0.036, 15, 2.6);        // red-brick footpaths
-  pushGround(M.foot, 3, 102, 9.7, 0.036, 15, 2.6);
-  pushGround(M.foot, 36, 9, 0, 0.048, -34, 2.6);           // Block 1 forecourt plaza
-  pushGround(M.foot, 46, 4.6, -29.5, 0.045, 26.6, 2.6);    // path to Library
-  pushGround(M.foot, 34, 4.6, 24, 0.045, 26.6, 2.6);       // path to Auditorium
-  pushGround(M.foot, 17, 4.2, -16.5, 0.043, 45.5, 2.6);    // Canteen / garden branch
-  pushGround(M.foot, 27, 4.2, 21.5, 0.043, 45.5, 2.6);     // Sports branch
-  pushGround(M.foot, 23, 4.2, -19.5, 0.043, -23, 2.6);     // Block 2 branch
-  pushGround(M.foot, 24, 4.2, 19.5, 0.043, -23, 2.6);      // Block 3 branch
-  pushGround(M.foot, 3.6, 28, -26, 0.044, -43.5, 2.6);     // path to Boys Hostel
-  pushGround(M.foot, 3.6, 28, 26, 0.044, -43.5, 2.6);      // path to Girls Hostel
 
-  /* centre-line dashes (merged into white batch) */
-  for (let z = 128; z >= 72; z -= 6) pushBox(M.white, 0.3, 0.02, 2.6, 0, 0.045, z, { cast: false });
-  for (let z = 60; z >= -22; z -= 7) pushBox(M.white, 0.26, 0.02, 2.8, 0, 0.052, z, { cast: false });
-
-  /* ---------- MAIN GATE (z = 64) · terracotta + peach walls as filmed ---------- */
-  (function buildGate() {
-    /* sloped wall wedge: front/back/top/sides, indexed with full position/normal/uv */
-    function slopedWall(mat, xa, ha, xb, hb, z, thick) {
-      const zf = z + thick / 2, zb = z - thick / 2;
-      const P = [], N = [], U = [], I = [];
-      const quad = (verts, n, uvFn) => {
-        const base = P.length / 3;
-        verts.forEach((v, i) => {
-          P.push(v[0], v[1], v[2]);
-          N.push(n[0], n[1], n[2]);
-          U.push(uvFn(v, i)[0], uvFn(v, i)[1]);
-        });
-        I.push(base, base + 1, base + 2, base, base + 2, base + 3);
-      };
-      const uvf = v => [(v[0] - xa) / 4, v[1] / 4];
-      const uvt = v => [v[0] / 4, v[2] / 4];
-      quad([[xa, 0, zf], [xb, 0, zf], [xb, hb, zf], [xa, ha, zf]], [0, 0, 1], uvf);
-      quad([[xb, 0, zb], [xa, 0, zb], [xa, ha, zb], [xb, hb, zb]], [0, 0, -1], uvf);
-      const dxT = xb - xa, dyT = hb - ha;
-      const tl = Math.hypot(dxT, dyT, thick) || 1;
-      const nT = [-dyT * thick / tl * (thick > 0 ? 1 : 1), dxT * thick / tl, 0];
-      nT[0] = -dyT / tl; nT[1] = dxT / tl; nT[2] = 0;
-      if (dyT < 0) { nT[0] = -dyT / Math.hypot(dxT, dyT); nT[1] = Math.abs(dxT) / Math.hypot(dxT, dyT); }
-      else { nT[0] = -dyT / Math.hypot(dxT, dyT); nT[1] = dxT / Math.hypot(dxT, dyT); }
-      const nTl = Math.hypot(nT[0], nT[1]) || 1; nT[0] /= nTl; nT[1] /= nTl;
-      quad([[xa, ha, zf], [xb, hb, zf], [xb, hb, zb], [xa, ha, zb]], [nT[0], Math.abs(nT[1]), 0], uvt);
-      quad([[xa, 0, zb], [xa, 0, zf], [xa, ha, zf], [xa, ha, zb]], [-1, 0, 0], uvt);
-      quad([[xb, 0, zf], [xb, 0, zb], [xb, hb, zb], [xb, hb, zf]], [1, 0, 0], uvt);
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-      g.setIndex(I);
-      bucketOf(mat, true, false).geos.push(g);
+  /* ---------- OSM roads (projected strips) ---------- */
+  function stripRoad(pts, width, mat, y, tw, th) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const x1 = pts[i][0], z1 = pts[i][1], x2 = pts[i + 1][0], z2 = pts[i + 1][1];
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+      if (len < 0.25) continue;
+      pushGround(mat, len + width * 0.5, width, (x1 + x2) / 2, y, (z1 + z2) / 2, tw || 7, th || 7, Math.atan2(-dz, dx));
     }
-    /* asymmetric gate walls: terracotta left (high outside), peach right (high outside) */
-    slopedWall(M.terracotta, -27.5, 9.6, -10.2, 7.3, 64, 1.0);
-    slopedWall(M.peach, 10.2, 7.5, 27.5, 10.2, 64, 1.0);
-    /* stone plinth along both gate walls */
-    pushBox(M.stone, 17.3, 0.5, 1.12, -18.85, 0.25, 64);
-    pushBox(M.stone, 17.3, 0.5, 1.12, 18.85, 0.25, 64);
-    /* low cream boundary wall continuing to the campus corners + brick pillars */
-    for (const side of [-1, 1]) {
-      for (let x = side * 30.5; Math.abs(x) <= 70; x += side * 8.2) {
-        const w = Math.min(8.2, 73 - Math.abs(x));
-        if (w <= 0.2) continue;
-        pushBox(M.cream, w, 2.3, 0.5, x, 1.15, 64);
-        pushBox(M.cream, w, 0.22, 0.68, x, 2.4, 64);
-      }
-      for (let x = side * 28; Math.abs(x) <= 71; x += side * 11) {
-        pushBox(M.brick, 1.25, 3.0, 1.25, x, 1.5, 64);
-        pushBox(M.white, 1.45, 0.22, 1.45, x, 3.1, 64);
-      }
-    }
-    /* bronze crest + metallic ACE lettering on the peach right wall */
-    addSign('gateCrest', 2.35, 2.35, 18.6, 7.62, 64.56, 0, { circle: true });
-    addSign('gateSign', 10.2, 3.2, 18.6, 4.88, 64.56, 0);
-    /* Telugu lettering on the terracotta left wall */
-    addSign('gateTelugu', 10.2, 3.4, -18.6, 6.35, 64.56, 0);
-    /* security window with white frame + mullions on the left wall */
-    pushBox(M.white, 2.7, 2.0, 0.14, -14.4, 3.15, 64.55);
-    pushBox(M.glassDark, 2.36, 1.66, 0.1, -14.4, 3.15, 64.62);
-    pushBox(M.white, 0.09, 1.66, 0.12, -14.4, 3.15, 64.66);
-    pushBox(M.white, 2.36, 0.09, 0.12, -14.4, 3.15, 64.66);
-    pushBox(M.white, 2.85, 0.13, 0.42, -14.4, 2.08, 64.72);
-    /* potted spiky shrubs along the wall bases (before the TEDx board) */
-    for (let x = -25.6; x <= -11.2; x += 1.55) {
-      pushBox(M.cream, 1.15, 0.42, 1.0, x, 0.21, 65.15);
-      for (let k = 0; k < 5; k++) {
-        const g = new THREE.ConeGeometry(0.16, 1.15 + (k % 2) * 0.35, 5);
-        g.rotateZ((k - 2) * 0.26); g.rotateX((k % 2 ? 1 : -1) * 0.16);
-        pushGeo(k % 2 ? M.gymGreen : M.hedge, g, x + (k - 2) * 0.14, 0.88 + (k % 2) * 0.1, 65.15 + ((k % 3) - 1) * 0.16, { cast: false });
-      }
-    }
-    for (let x = 11.2; x <= 20.2; x += 1.55) {
-      pushBox(M.cream, 1.15, 0.42, 1.0, x, 0.21, 65.15);
-      for (let k = 0; k < 5; k++) {
-        const g = new THREE.ConeGeometry(0.16, 1.15 + (k % 2) * 0.35, 5);
-        g.rotateZ((k - 2) * 0.26); g.rotateX((k % 2 ? 1 : -1) * 0.16);
-        pushGeo(k % 2 ? M.gymGreen : M.hedge, g, x + (k - 2) * 0.14, 0.88 + (k % 2) * 0.1, 65.15 + ((k % 3) - 1) * 0.16, { cast: false });
-      }
-    }
-    /* dark TEDx ACE hoarding beside the gate */
-    pushBox(M.dark, 0.14, 2.9, 0.14, 22.0, 1.45, 65.62);
-    pushBox(M.dark, 0.14, 2.9, 0.14, 23.6, 1.45, 65.32);
-    pushBox(M.dark, 3.42, 3.42, 0.16, 22.8, 2.2, 65.44, { ry: -0.24 });
-    addSign('tedx', 3.2, 3.2, 22.76, 2.2, 65.56, -0.24);
-    /* red-brick pillars on stone pedestals with thin stone caps */
-    for (const side of [-1, 1]) {
-      pushBox(M.stone, 2.25, 0.9, 2.25, side * 10.6, 0.45, 64);
-      pushBox(M.brick, 1.8, 6.7, 1.8, side * 10.6, 4.25, 64);
-      for (const y of [2.7, 4.5, 6.3]) pushBox(M.white, 1.94, 0.22, 1.94, side * 10.6, y, 64);
-      pushBox(M.stone, 2.05, 0.22, 2.05, side * 10.6, 7.7, 64);
-    }
-    /* flat white slab canopy with fascia + soffit and two floodlights */
-    pushBox(M.white, 24.6, 0.85, 5.6, 0, 8.35, 63.4);
-    pushBox(M.white, 25.0, 0.95, 0.28, 0, 8.35, 66.34);
-    pushBox(M.slab, 23.4, 0.12, 5.2, 0, 7.9, 63.4);
-    for (const fx of [-9.8, 9.8]) {
-      pushBox(M.dark, 1.6, 0.62, 1.0, fx, 9.08, 65.6);
-      pushBox(M.steel, 0.16, 0.5, 0.16, fx, 8.95, 65.2);
-      pushBox(M.lamp, 1.36, 0.4, 0.1, fx, 9.06, 66.12);
-    }
-    /* white horizontal-slat gate leaves, swung open inward */
-    for (const side of [-1, 1]) {
-      const hx = side * 9.55, hz = 63.85;
-      const a = 1.12;
-      const dx = -side * Math.cos(a), dz = -Math.sin(a);
-      const ry = Math.atan2(-dz, dx);
-      const L = 9.0;
-      const at = (t, y) => [hx + dx * t, y, hz + dz * t];
-      let p;
-      for (const y of [0.72, 1.22, 1.72, 2.22, 2.72, 3.22]) {
-        p = at(L / 2, y);
-        pushBox(M.white, L - 0.36, 0.2, 0.1, p[0], p[1], p[2], { ry });
-      }
-      for (const t of [0.16, L - 0.16]) {
-        p = at(t, 1.95);
-        pushBox(M.steel, 0.26, 3.72, 0.2, p[0], p[1], p[2], { ry });
-      }
-      p = at(L / 2, 3.68);
-      pushBox(M.steel, L, 0.16, 0.16, p[0], p[1], p[2], { ry });
-      p = at(L / 2, 0.34);
-      pushBox(M.steel, L, 0.16, 0.16, p[0], p[1], p[2], { ry });
-    }
-    /* security cabin (left of gate, inside) with cream-white roof */
-    pushBox(M.cream, 3.4, 3.0, 3.0, -15, 1.6, 58.4, { tw: 4, th: 4 });
-    pushBox(M.white, 3.95, 0.26, 3.55, -15, 3.22, 58.4);
-    pushBox(M.slab, 4.3, 0.16, 3.9, -15, 3.42, 58.4);
-    pushBox(M.glassDark, 2.1, 1.1, 0.12, -14.4, 2.05, 59.96);
-    pushBox(M.glassDark, 0.12, 1.1, 1.8, -13.24, 2.05, 58.4);
-    pushBox(M.wood, 0.9, 1.9, 0.12, -16, 1.1, 59.96);
-    pushBox(M.white, 1.2, 0.3, 4.6, -11.2, 0.15, 62.2, { tw: 2.6 });
+  }
+  for (const r of P.roads) {
+    const paved = r.kind === 'tertiary' || r.kind === 'residential';
+    const service = r.kind === 'service' || r.kind === 'loop';
+    const mat = service ? M.road : M.road;
+    const y = paved ? 0.02 : (service ? 0.026 : 0.022);
+    stripRoad(r.pts, r.width, mat, y, 8, 8);
+  }
+  /* red-earth recreation ground west of the wall (OSM playground polygon) */
+  (function () {
+    const g = B.playground;
+    pushGround(M.earth, g.w, g.d, g.c[0], 0.028, g.c[1], 8, 8, g.ry);
   })();
 
-  /* ---------- direction boards + avenue lamps + banners ---------- */
-  (function buildStreetFurniture() {
-    const lampPositions = [];
-    function lamp(x, z, bannerSide) {
-      pushBox(M.steel, 0.16, 6.4, 0.16, x, 3.2, z);
-      pushBox(M.steel, 0.1, 0.1, 1.0, x, 6.35, z + 0.35);
-      pushBox(M.steel, 0.5, 0.12, 0.5, x, 6.22, z + 0.45);
-      lampPositions.push({ x, y: 6.0, z: z + 0.45 });
-      if (bannerSide) {
-        const ry = bannerSide > 0 ? -Math.PI / 2 : Math.PI / 2;
-        pushBox(M.blue, 0.08, 2.0, 0.8, x + bannerSide * 0.1, 4.7, z, { ry: 0 });
-        pushBox(M.white, 0.09, 0.22, 0.8, x + bannerSide * 0.11, 5.42, z);
-        pushBox(M.orange || M.yellow, 0.09, 0.2, 0.8, x + bannerSide * 0.11, 4.0, z);
+  /* ---------- campus paths, kerbs, entry avenue ---------- */
+  (function buildPaths() {
+    const T = { x: 0, z: 64, ry: -0.622 };
+    withXform(T.x, T.z, T.ry, () => {
+      /* gate apron and footpaths along the entry road */
+      pushGround(M.foot, 23, 7.5, 0, 0.032, -2.6, 2.6);
+      pushGround(M.foot, 1.8, 15.5, 5.1, 0.034, -9, 2.6);
+      pushGround(M.foot, 1.8, 15.5, -5.1, 0.034, -9, 2.6);
+      for (let lz = -4.5; lz >= -15; lz -= 3.6) pushBox(M.white, 0.24, 0.02, 2.1, 0, 0.048, lz, { cast: false });
+      /* low planters beside the footpaths */
+      for (const lz of [-4.0, -10.0]) {
+        pushBox(M.cream, 1.1, 0.34, 3.4, -6.4, 0.17, lz);
+        pushBox(M.hedge, 0.9, 0.55, 3.1, -6.4, 0.58, lz);
       }
-    }
-    for (let z = 58; z >= -22; z -= 10) { lamp(-10.5, z, 1); lamp(10.5, z, -1); }
-    lamp(-8.5, -35); lamp(8.5, -35);
-    lamp(-24, 47); lamp(-25.5, 26.5);
-    lamp(38, 47); lamp(70, 42); lamp(37, 24);
-    lamp(-27, -47); lamp(27, -47);
-    lamp(-27, 2); lamp(27, 2);
-    /* white two-panel campus directory signpost on the west footpath */
-    (function directoryBoard() {
-      const px = -12.25, pz = 43.6;
-      pushBox(M.dark, 0.16, 4.5, 0.16, px, 2.25, pz);
-      pushBox(M.steel, 0.5, 0.14, 0.5, px, 0.07, pz);
-      /* backing trays so the board reads from both sides */
-      pushBox(M.steel, 2.07, 2.49, 0.08, -13.3, 3.3, pz - 0.04);
-      pushBox(M.steel, 2.07, 1.44, 0.08, -11.15, 3.55, pz - 0.04);
-      addSign('dirL', 2.05, 2.47, -13.3, 3.3, pz + 0.015, 0);
-      addSign('dirR', 2.05, 1.42, -11.15, 3.55, pz + 0.015, 0);
-    })();
-    /* lamp globes (instanced, emissive) */
-    const globeGeo = new THREE.SphereGeometry(0.3, 8, 6);
-    instanced(globeGeo, M.lamp, lampPositions, null, false, false);
+    });
+    /* footpath branches from the loop road to the main blocks */
+    const path = (x1, z1, x2, z2, wid, y) => {
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+      pushGround(M.foot, len + wid * 0.4, wid, (x1 + x2) / 2, y || 0.045, (z1 + z2) / 2, 2.6, 2.6, Math.atan2(-dz, dx));
+    };
+    /* short connectors over the loop to the front doors of the main blocks */
+    path(-10.5, 6.2, -21.5, -1.2, 2.4);
+    path(11.5, -5.8, 25.5, -5.2, 2.4);
+    path(10.0, -24.5, 30.0, -30.0, 2.4);
+    path(31.5, -46.5, 39.0, -62.5, 2.2);
+    pushGround(M.foot, 12, 3.2, 47.6, 0.046, 34.4, 2.4, 2.4, -2.31);
+  })();
+
+  /* ---------- MAIN GATE (world 0,64 · rotated to face the entry road) ---------- */
+  (function buildGate() {
+    withXform(0, 64, -0.622, () => {
+      /* sloped wall wedge: front/back/top/sides, indexed with full position/normal/uv */
+      function slopedWall(mat, xa, ha, xb, hb, z, thick) {
+        const zf = z + thick / 2, zb = z - thick / 2;
+        const Pv = [], Nv = [], Uv = [], Iv = [];
+        const quad = (verts, n, uvFn) => {
+          const base = Pv.length / 3;
+          verts.forEach((v, i) => {
+            Pv.push(v[0], v[1], v[2]);
+            Nv.push(n[0], n[1], n[2]);
+            Uv.push(uvFn(v, i)[0], uvFn(v, i)[1]);
+          });
+          Iv.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        };
+        const uvf = v => [(v[0] - xa) / 4, v[1] / 4];
+        const uvt = v => [v[0] / 4, v[2] / 4];
+        quad([[xa, 0, zf], [xb, 0, zf], [xb, hb, zf], [xa, ha, zf]], [0, 0, 1], uvf);
+        quad([[xb, 0, zb], [xa, 0, zb], [xa, ha, zb], [xb, hb, zb]], [0, 0, -1], uvf);
+        const dxT = xb - xa, dyT = hb - ha;
+        let nx = -dyT, ny = Math.abs(dxT);
+        const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+        quad([[xa, ha, zf], [xb, hb, zf], [xb, hb, zb], [xa, ha, zb]], [nx, ny, 0], uvt);
+        quad([[xa, 0, zb], [xa, 0, zf], [xa, ha, zf], [xa, ha, zb]], [-1, 0, 0], uvt);
+        quad([[xb, 0, zf], [xb, 0, zb], [xb, hb, zb], [xb, hb, zf]], [1, 0, 0], uvt);
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(Pv, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(Nv, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(Uv, 2));
+        g.setIndex(Iv);
+        pushRawGeo(mat, g, true, false);
+      }
+      /* asymmetric gate walls: terracotta left (high outside), peach right (high outside) */
+      slopedWall(M.terracotta, -27.5, 9.6, -10.2, 7.3, 0, 1.0);
+      slopedWall(M.peach, 10.2, 7.5, 27.5, 10.2, 0, 1.0);
+      pushBox(M.stone, 17.3, 0.5, 1.12, -18.85, 0.25, 0);
+      pushBox(M.stone, 17.3, 0.5, 1.12, 18.85, 0.25, 0);
+      /* bronze crest + metallic ACE lettering on the peach right wall */
+      addSign('gateCrest', 2.35, 2.35, 18.6, 7.62, 0.56, 0, { circle: true });
+      addSign('gateSign', 10.2, 3.2, 18.6, 4.88, 0.56, 0);
+      /* Telugu lettering on the terracotta left wall */
+      addSign('gateTelugu', 10.2, 3.4, -18.6, 6.35, 0.56, 0);
+      /* security window with white frame + mullions on the left wall */
+      pushBox(M.white, 2.7, 2.0, 0.14, -14.4, 3.15, 0.55);
+      pushBox(M.glassDark, 2.36, 1.66, 0.1, -14.4, 3.15, 0.62);
+      pushBox(M.white, 0.09, 1.66, 0.12, -14.4, 3.15, 0.66);
+      pushBox(M.white, 2.36, 0.09, 0.12, -14.4, 3.15, 0.66);
+      pushBox(M.white, 2.85, 0.13, 0.42, -14.4, 2.08, 0.72);
+      /* potted spiky shrubs along the wall bases (before the TEDx board) */
+      for (const [x1, x2] of [[-25.6, -11.2], [11.2, 20.2]]) {
+        for (let x = x1; x <= x2; x += 1.55) {
+          pushBox(M.cream, 1.15, 0.42, 1.0, x, 0.21, 1.15);
+          for (let k = 0; k < 5; k++) {
+            const g = new THREE.ConeGeometry(0.16, 1.15 + (k % 2) * 0.35, 5);
+            g.rotateZ((k - 2) * 0.26); g.rotateX((k % 2 ? 1 : -1) * 0.16);
+            pushGeo(k % 2 ? M.gymGreen : M.hedge, g, x + (k - 2) * 0.14, 0.88 + (k % 2) * 0.1, 1.15 + ((k % 3) - 1) * 0.16, { cast: false });
+          }
+        }
+      }
+      /* dark TEDx ACE hoarding beside the gate */
+      pushBox(M.dark, 0.14, 2.9, 0.14, 22.0, 1.45, 1.62);
+      pushBox(M.dark, 0.14, 2.9, 0.14, 23.6, 1.45, 1.32);
+      pushBox(M.dark, 3.42, 3.42, 0.16, 22.8, 2.2, 1.44, { ry: -0.24 });
+      addSign('tedx', 3.2, 3.2, 22.76, 2.2, 1.56, -0.24);
+      /* red-brick pillars on stone pedestals with thin stone caps */
+      for (const side of [-1, 1]) {
+        pushBox(M.stone, 2.25, 0.9, 2.25, side * 10.6, 0.45, 0);
+        pushBox(M.brick, 1.8, 6.7, 1.8, side * 10.6, 4.25, 0);
+        for (const y of [2.7, 4.5, 6.3]) pushBox(M.white, 1.94, 0.22, 1.94, side * 10.6, y, 0);
+        pushBox(M.stone, 2.05, 0.22, 2.05, side * 10.6, 7.7, 0);
+      }
+      /* flat white slab canopy with fascia + soffit and two floodlights */
+      pushBox(M.white, 24.6, 0.85, 5.6, 0, 8.35, -0.6);
+      pushBox(M.white, 25.0, 0.95, 0.28, 0, 8.35, 2.34);
+      pushBox(M.slab, 23.4, 0.12, 5.2, 0, 7.9, -0.6);
+      for (const fx of [-9.8, 9.8]) {
+        pushBox(M.dark, 1.6, 0.62, 1.0, fx, 9.08, 1.6);
+        pushBox(M.steel, 0.16, 0.5, 0.16, fx, 8.95, 1.2);
+        pushBox(M.lamp, 1.36, 0.4, 0.1, fx, 9.06, 2.12);
+      }
+      /* white horizontal-slat gate leaves, swung open inward */
+      for (const side of [-1, 1]) {
+        const hx = side * 9.55, hz = -0.15;
+        const a = 1.28;
+        const dx = -side * Math.cos(a), dz = -Math.sin(a);
+        const ry = Math.atan2(-dz, dx);
+        const L = 6.4;
+        const at = (t, y) => [hx + dx * t, y, hz + dz * t];
+        let p;
+        for (const y of [0.72, 1.22, 1.72, 2.22, 2.72, 3.22]) {
+          p = at(L / 2, y);
+          pushBox(M.white, L - 0.36, 0.2, 0.1, p[0], p[1], p[2], { ry });
+        }
+        for (const t of [0.16, L - 0.16]) {
+          p = at(t, 1.95);
+          pushBox(M.steel, 0.26, 3.72, 0.2, p[0], p[1], p[2], { ry });
+        }
+        p = at(L / 2, 3.68);
+        pushBox(M.steel, L, 0.16, 0.16, p[0], p[1], p[2], { ry });
+        p = at(L / 2, 0.34);
+        pushBox(M.steel, L, 0.16, 0.16, p[0], p[1], p[2], { ry });
+      }
+      /* security cabin (left of gate, inside) with cream-white roof */
+      pushBox(M.cream, 3.4, 3.0, 3.0, -15, 1.6, -5.6, { tw: 4, th: 4 });
+      pushBox(M.white, 3.95, 0.26, 3.55, -15, 3.22, -5.6);
+      pushBox(M.slab, 4.3, 0.16, 3.9, -15, 3.42, -5.6);
+      pushBox(M.glassDark, 2.1, 1.1, 0.12, -14.4, 2.05, -4.04);
+      pushBox(M.glassDark, 0.12, 1.1, 1.8, -13.24, 2.05, -5.6);
+      pushBox(M.wood, 0.9, 1.9, 0.12, -16, 1.1, -4.04);
+      pushBox(M.white, 1.2, 0.3, 4.6, -11.2, 0.15, -1.8, { tw: 2.6 });
+    });
   })();
 
   /* ---------- building helpers ---------- */
@@ -1856,670 +2229,1036 @@
       pushBox(mat || M.white, colW + 0.24, 0.22, colW + 0.24, x, yBase + colH - 0.1, z);
     }
   }
+  function netPanel(w, h, x, y, z, ry) {
+    pushPanel(M.netWhite, w, h, x, y, z, ry || 0, w / 9, h / 1.4, { cast: false });
+  }
 
-  /* ---------- SATHYAM BLOCK · CENTRAL LIBRARY (west, z 4..24) ---------- */
-  (function buildLibrary() {
-    const x = -44, z = 14, w = 30, d = 20, h = 15.2;
-    const top = addBuilding(x, z, w, d, h, M.library, TILES.library, { parapetMat: M.white });
-    const fz = z + d / 2;   /* front face z = 24 */
-    /* two terracotta / red-oxide panels on the front facade */
-    for (const pc of [-54.3, -33.7]) {
-      pushBox(M.terracotta, 8.0, 9.8, 0.3, pc, 10.3, fz + 0.13);
-      pushBox(M.peachDark, 8.2, 0.2, 0.36, pc, 15.28, fz + 0.13);
-      /* grid of small dark glass windows */
-      for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 4; c++) {
-          pushBox(M.glassDark, 1.15, 0.78, 0.1, pc - 2.85 + c * 1.9, 6.9 + r * 1.5, fz + 0.31);
-          pushBox(M.white, 1.31, 0.08, 0.12, pc - 2.85 + c * 1.9, 7.33 + r * 1.5, fz + 0.31);
-        }
-      }
-    }
-    addSign('centrallib', 5.9, 0.92, -54.3, 13.75, fz + 0.31, 0);
-    addSign('incubation', 5.9, 0.92, -54.3, 12.45, fz + 0.31, 0);
-    addSign('examcell', 5.9, 0.92, -33.7, 13.75, fz + 0.31, 0);
-    /* central SATHYAM tower with tall teal glass stair bay */
-    pushBox(M.terracotta, 8.6, 18.4, 1.3, x, 10.2, fz - 0.05);
-    pushBox(M.peachDark, 9.0, 0.3, 1.55, x, 19.55, fz);
-    pushBox(M.white, 8.9, 0.22, 1.4, x, 16.55, fz);
-    pushBox(M.glassTeal, 7.0, 12.1, 0.14, x, 10.35, fz + 0.63);
-    /* white mullions framing the teal glass */
-    for (const mx of [-3.55, 3.55]) pushBox(M.white, 0.24, 12.3, 0.24, x + mx, 10.35, fz + 0.66);
-    for (const my of [7.38, 10.35, 13.28]) pushBox(M.white, 7.3, 0.16, 0.22, x, my, fz + 0.68);
-    pushBox(M.white, 0.18, 12.1, 0.22, x, 10.35, fz + 0.68);
-    pushBox(M.white, 7.4, 0.2, 0.26, x, 4.3, fz + 0.66);
-    pushBox(M.white, 7.4, 0.2, 0.26, x, 16.42, fz + 0.66);
-    addSign('sathyam', 7.4, 2.31, x, 18.05, fz + 0.66, 0);
-    /* glass entrance doors + white/terracotta portico and steps */
-    addSteps(x, fz + 0.3, 10, 4, M.stone);
-    pushBox(M.terracotta, 6.0, 4.3, 0.3, x, 3.0, fz + 0.55);
-    pushBox(M.glassDark, 3.8, 3.4, 0.14, x, 2.75, fz + 0.73);
-    pushBox(M.white, 0.12, 3.4, 0.16, x, 2.75, fz + 0.76);
-    pushBox(M.white, 4.0, 0.14, 0.18, x, 4.15, fz + 0.74);
-    pushBox(M.white, 3.8, 0.14, 0.18, x, 1.85, fz + 0.74);
-    addColumns([-47.8, -46.2, -41.8, -40.2], fz + 3.25, 0, 4.85, 0.66, M.white);
-    pushBox(M.white, 9.2, 0.42, 3.9, x, 5.02, fz + 2.05);
-    pushBox(M.terracotta, 9.5, 0.22, 4.15, x, 5.34, fz + 2.05);
-    pushBox(M.white, 0.16, 0.16, 3.8, x, 4.55, fz + 2.05);
-    /* exterior staircase on the east side */
-    for (let i = 0; i < 13; i++) {
-      pushBox(M.stone, 2.6, 0.22, 0.55, -28.5, 0.22 + i * 0.22, 22.8 - i * 0.55, { cast: i < 3 });
-    }
-    pushBox(M.white, 2.6, 0.32, 5.4, -28.5, 3.08, 19.7);
-    for (const zz of [17.4, 19.7, 22.0]) pushBox(M.white, 0.14, 1.0, 0.14, -27.3, 3.75, zz);
-    pushBox(M.white, 0.16, 0.14, 5.4, -27.3, 4.28, 19.7);
-    /* rooftop AC units + tilted solar array */
-    const roofY = top + 0.48;
-    pushBox(M.slab, 5.0, 1.7, 3.4, -55.0, roofY + 0.85, 8.6);
-    pushBox(M.slab, 4.2, 1.5, 3.2, -32.6, roofY + 0.75, 8.2);
-    for (const px of [-56.2, -51.0, -36.8, -31.6]) {
-      for (const pz of [19.4, 12.6]) {
-        pushBox(M.solar, 4.8, 0.14, 2.7, px, roofY + 0.55, pz, { rx: -0.34, cast: false });
-      }
-    }
-    for (const px of [-54.0, -48.8, -34.4, -29.4]) {
-      pushBox(M.steel, 0.14, 0.85, 0.14, px, roofY + 0.35, 11.2);
-      pushBox(M.steel, 0.14, 0.85, 0.14, px, roofY + 0.35, 13.8);
-    }
-  })();
+  function withPlanXform(b, fn) {
+    withXform(b.c[0], b.c[1], b.ry, fn);
+    excl(b.c[0], b.c[1], b.w, b.d, b.ry, 1.2);
+  }
+  /* clear trees from the lawn/forecourt in front of the main facades */
+  function exclFront(b, depth) {
+    const c = xfPoint(b.c[0], b.c[1], b.ry, 0, b.d / 2 + depth / 2);
+    excl(c[0], c[1], b.w + 8, depth, b.ry, 0);
+  }
+  exclFront(B.mallikarjuna, 10);
+  exclFront(B.sathyam, 9);
+  exclFront(B.block2, 36);
+  exclFront(B.auditorium, 11);
+  exclFront(B.boyshostel, 9);
+  exclFront(B.girlshostel, 9);
 
-  /* ---------- AUDITORIUM (east, z 2..24) ---------- */
-  (function buildAuditorium() {
-    const x = 50, z = 13, w = 32, d = 20, h = 11.4;
-    addBuilding(x, z, w, d, h, M.auditorium, TILES.auditorium, { baseH: 0.8, parapetMat: M.cream });
-    /* sweeping white curved roof (half cylinder along x) */
-    const roofGeo = new THREE.CylinderGeometry(6.4, 6.4, 35.5, 22, 1, false, 0, Math.PI);
-    roofGeo.rotateZ(Math.PI / 2);
-    roofGeo.scale(1, 0.62, 1.04);
-    pushGeo(M.roofWhite, roofGeo, x, 13.45, z, { cast: true });
-    pushBox(M.cream, 34.5, 0.5, 20.8, x, 12.55, z);
-    /* wide white/black steps */
-    addSteps(x, 24.2, 18, 6, M.white, 0.5, 0.24);
-    for (let i = 0; i < 6; i++) pushBox(M.dark, 18.3, 0.06, 0.16, x, 0.24 + (5 - i) * 0.24 + 0.12, 24.2 + i * 0.5 + 0.18, { cast: false });
-    /* wooden double doors + canopy */
-    pushBox(M.wood, 4.6, 4.2, 0.25, x, 2.9, 24.12);
-    pushBox(M.wood, 4.9, 0.28, 0.4, x, 5.1, 24.2);
-    pushBox(M.dark, 0.12, 4.0, 0.3, x, 2.9, 24.16);
-    pushBox(M.white, 12, 0.42, 4.0, x, 6.6, 26.4);
-    addColumns([44.6, 55.4], 28.1, 0.9, 5.6, 0.75, M.white);
-    /* RAMAIAH AUDITORIUM lettering + circular crest medallions on the facade */
-    addSign('auditorium', 11.2, 2.24, x, 8.35, 23.55, 0);
-    addSign('gateCrest', 2.2, 2.2, 39.8, 8.55, 23.55, 0, { circle: true });
-    addSign('gateCrest', 2.2, 2.2, 60.2, 8.55, 23.55, 0, { circle: true });
-    /* slim white fins on the facade for depth */
-    for (let fx = 37; fx <= 63; fx += 4.3) pushBox(M.white, 0.42, 10.2, 0.5, fx, 6.0, 23.2);
-    pushBox(M.cream, 33, 0.4, 0.9, x, 11.1, 23.1);
-  })();
-
-  /* ---------- ACADEMIC BLOCK 1 · MALLIKARJUNA (north centre, z −60..−38) ---------- */
+  /* ---------- ACADEMIC BLOCK 1 · MALLIKARJUNA (OSM 1051811295) ---------- */
   (function buildBlock1() {
-    const x = 0, z = -49, w = 42, d = 22, h = 15.4;
-    const top = addBuilding(x, z, w, d, h, M.brickGlass, TILES.brickGlass, { parapetMat: M.peach });
-    const fz = z + d / 2;   /* front facade z = -38 */
-    /* grey-stone piers + teal glass strips flanking the central tower */
-    for (const side of [-1, 1]) {
-      pushBox(M.greyStone, 2.2, 14.2, 0.34, side * 8.4, 8.3, fz + 0.05);
-      pushBox(M.glassTeal, 1.5, 10.2, 0.16, side * 11.0, 9.8, fz + 0.14);
-      pushBox(M.greyStone, 2.2, 14.2, 0.34, side * 13.7, 8.3, fz + 0.05);
-      pushBox(M.glassTeal, 1.4, 10.2, 0.16, side * 16.3, 9.8, fz + 0.14);
-      pushBox(M.greyStone, 2.4, 14.2, 0.34, side * 19.2, 8.3, fz + 0.05);
-      /* narrow teal stair-well glazing on the side walls */
-      pushBox(M.glassTeal, 0.14, 8.6, 4.2, side * 21.07, 9.8, -52);
-      pushBox(M.white, 0.2, 0.2, 4.4, side * 21.06, 14.18, -52);
-      pushBox(M.white, 0.2, 0.2, 4.4, side * 21.06, 5.42, -52);
-    }
-    /* central peach stair tower with MALLIKARJUNA + tall teal glass */
-    pushBox(M.peach, 11.0, 19.4, 1.4, x, 10.7, fz + 0.35);
-    pushBox(M.peachDark, 11.5, 0.32, 1.7, x, 20.52, fz + 0.35);
-    pushBox(M.white, 11.25, 0.24, 1.5, x, 17.18, fz + 0.36);
-    pushBox(M.white, 11.2, 0.22, 0.34, x, 4.5, fz + 0.5);
-    for (const sx of [-5.55, 5.55]) pushBox(M.white, 0.26, 19.4, 0.3, sx, 10.7, fz + 0.98);
-    pushBox(M.glassTeal, 8.2, 12.5, 0.14, x, 10.85, fz + 1.07);
-    for (const sx of [-4.1, 4.1]) pushBox(M.white, 0.22, 12.7, 0.24, sx, 10.85, fz + 1.1);
-    for (const sy of [7.68, 10.85, 14.02]) pushBox(M.white, 8.4, 0.16, 0.22, x, sy, fz + 1.12);
-    pushBox(M.white, 0.18, 12.5, 0.22, x, 10.85, fz + 1.12);
-    addSign('mallikarjuna', 10.2, 2.13, x, 18.85, fz + 1.16, 0);
-    /* glass entrance doors under the tower */
-    pushBox(M.glassDark, 4.6, 3.35, 0.16, x, 2.72, fz + 1.06);
-    pushBox(M.white, 0.14, 3.35, 0.2, x, 2.72, fz + 1.1);
-    pushBox(M.white, 4.8, 0.16, 0.22, x, 4.4, fz + 1.1);
-    pushBox(M.white, 4.8, 0.16, 0.22, x, 1.06, fz + 1.1);
-    /* entrance portico with ACADEMIC BLOCK fascia, columns and steps */
-    addSteps(x, fz + 1.0, 14, 4, M.stone);
-    addColumns([-6.6, -4.4, 4.4, 6.6], fz + 3.5, 0, 6.1, 0.8, M.white);
-    pushBox(M.white, 15.6, 1.3, 4.8, x, 6.75, fz + 3.0);
-    pushBox(M.peach, 16.0, 0.26, 5.2, x, 7.53, fz + 3.0);
-    addSign('block1', 7.4, 1.39, x, 6.75, fz + 5.7, 0);
-    /* external concrete staircase on the east side */
-    for (let i = 0; i < 14; i++) {
-      pushBox(M.stone, 3.0, 0.24, 0.62, 23.0, 0.24 + i * 0.24, -38.8 - i * 0.62, { cast: true });
-    }
-    pushBox(M.white, 3.2, 0.34, 3.2, 23.0, 3.42, -48.5);
-    for (const pz of [-47.2, -49.8]) for (const px of [21.6, 24.4]) {
-      pushBox(M.white, 0.32, 3.25, 0.32, px, 1.62, pz);
-    }
-    pushBox(M.white, 0.1, 0.1, 8.7, 24.45, 2.9, -42.83, { rx: 0.37 });
-    for (const rp of [[-39.3, 0.62], [-43.0, 1.55], [-46.7, 2.48]]) {
-      pushBox(M.white, 0.1, 1.1, 0.1, 24.45, rp[1], rp[0]);
-    }
-    /* rooftop setback structure + AC units */
-    pushBox(M.white, 10, 1.9, 5.6, -9, top + 1.4, -52);
-    pushBox(M.peach, 10.5, 0.26, 6.0, -9, top + 2.47, -52);
-    pushBox(M.slab, 4.6, 1.5, 3.2, 8, top + 1.2, -52);
-    pushBox(M.slab, 3.8, 1.3, 3.0, 12, top + 1.1, -45);
-    pushBox(M.slab, 4.2, 1.4, 3.0, -10, top + 1.15, -45);
+    const b = B.mallikarjuna;
+    withPlanXform(b, () => {
+      const w = b.w, d = b.d, h = 15.4, fz = d / 2;
+      const top = addBuilding(0, 0, w, d, h, M.brickGlass, TILES.brickGlass, { parapetMat: M.peach });
+      const halfW = w / 2;
+      for (const side of [-1, 1]) {
+        for (const px of [6.1, 10.5, 14.9]) {
+          pushBox(M.brick, 2.0, 14.2, 0.34, side * px, 8.3, fz + 0.05);
+          pushBox(M.white, 2.14, 0.24, 0.4, side * px, 15.3, fz + 0.05);
+        }
+        for (const gx of [8.3, 12.7]) pushBox(M.glassTeal, 1.35, 10.2, 0.16, side * gx, 9.8, fz + 0.14);
+        pushBox(M.glassTeal, 0.14, 8.6, 3.2, side * (halfW + 0.07), 9.8, -1.4);
+        pushBox(M.white, 0.2, 0.2, 3.4, side * (halfW + 0.06), 14.18, -1.4);
+        pushBox(M.white, 0.2, 0.2, 3.4, side * (halfW + 0.06), 5.42, -1.4);
+      }
+      /* central peach stair tower with MALLIKARJUNA + tall teal glass */
+      pushBox(M.peach, 9.4, 19.4, 1.4, 0, 10.7, fz + 0.35);
+      pushBox(M.peachDark, 9.9, 0.32, 1.7, 0, 20.52, fz + 0.35);
+      pushBox(M.white, 9.65, 0.24, 1.5, 0, 17.18, fz + 0.36);
+      pushBox(M.white, 9.6, 0.22, 0.34, 0, 4.5, fz + 0.5);
+      for (const sx of [-4.75, 4.75]) pushBox(M.white, 0.26, 19.4, 0.3, sx, 10.7, fz + 0.98);
+      pushBox(M.glassTeal, 6.9, 12.5, 0.14, 0, 10.85, fz + 1.07);
+      for (const sx of [-3.45, 3.45]) pushBox(M.white, 0.22, 12.7, 0.24, sx, 10.85, fz + 1.1);
+      for (const sy of [7.68, 10.85, 14.02]) pushBox(M.white, 7.1, 0.16, 0.22, 0, sy, fz + 1.12);
+      pushBox(M.white, 0.18, 12.5, 0.22, 0, 10.85, fz + 1.12);
+      addSign('mallikarjuna', 8.8, 1.84, 0, 18.85, fz + 1.16, 0);
+      /* glass entrance doors under the tower */
+      pushBox(M.glassDark, 4.2, 3.35, 0.16, 0, 2.72, fz + 1.06);
+      pushBox(M.white, 0.14, 3.35, 0.2, 0, 2.72, fz + 1.1);
+      pushBox(M.white, 4.4, 0.16, 0.22, 0, 4.4, fz + 1.1);
+      pushBox(M.white, 4.4, 0.16, 0.22, 0, 1.06, fz + 1.1);
+      /* entrance portico with ACADEMIC BLOCK fascia, columns and steps */
+      addSteps(0, fz + 1.0, 11.2, 4, M.stone);
+      addColumns([-5.2, -3.4, 3.4, 5.2], fz + 3.2, 0, 6.1, 0.7, M.white);
+      pushBox(M.white, 12.4, 1.3, 4.2, 0, 6.75, fz + 2.7);
+      pushBox(M.peach, 12.8, 0.26, 4.6, 0, 7.53, fz + 2.7);
+      addSign('block1', 6.2, 1.16, 0, 6.75, fz + 4.85, 0);
+      /* external concrete staircase on the east side */
+      const sx = halfW + 1.6;
+      for (let i = 0; i < 12; i++) {
+        pushBox(M.stone, 2.6, 0.24, 0.58, sx, 0.24 + i * 0.24, fz - 0.8 - i * 0.58, { cast: true });
+      }
+      pushBox(M.white, 2.8, 0.34, 2.8, sx, 3.2, -2.6);
+      for (const pz of [-1.4, -3.8]) for (const px of [sx - 1.25, sx + 1.25]) {
+        pushBox(M.white, 0.28, 3.1, 0.28, px, 1.55, pz);
+      }
+      pushBox(M.white, 0.1, 0.1, 7.4, sx + 1.35, 2.7, 1.3, { rx: 0.37 });
+      /* rooftop setback structure + AC units */
+      pushBox(M.white, 8.6, 1.8, 4.6, -5.5, top + 1.35, -1.6);
+      pushBox(M.peach, 9.0, 0.26, 5.0, -5.5, top + 2.36, -1.6);
+      pushBox(M.slab, 4.0, 1.4, 2.8, 5.2, top + 1.15, -1.8);
+      pushBox(M.slab, 3.4, 1.25, 2.6, 9.2, top + 1.08, -1.8);
+      pushBox(M.slab, 3.8, 1.35, 2.6, 1.2, top + 1.12, -3.2);
+      /* small courtyard/West side generator? keep footprint clear */
+    });
   })();
 
-  /* ---------- ACADEMIC BLOCK 2 (west U-block around a courtyard) ---------- */
+
+  /* ---------- ACADEMIC BLOCK 2 (OSM 1051811296) ----------
+     Built from its real 12-point OSM footprint: two notched classroom wings joined by
+     front and rear bars around a small open courtyard, instead of a solid box. */
   (function buildBlock2() {
-    const h = 15.6, tile = TILES.block2;
-    /* north bar */
-    const topN = addBuilding(-49, -37, 38, 10, h, M.block2, tile, { parapetMat: M.white });
-    /* west + east wings running south */
-    addBuilding(-63.5, -22, 9, 22, h, M.block2, tile, { parapetMat: M.white });
-    addBuilding(-34.5, -22, 9, 22, h, M.block2, tile, { parapetMat: M.white });
-    /* maroon corner pilasters + white bands on the avenue-facing wing */
-    for (const zz of [-33, -28, -23, -18, -13]) {
-      pushBox(M.maroon, 0.7, h, 0.7, -29.85, 1.0 + h / 2, zz);
-    }
-    pushBox(M.maroon, 9.2, 0.6, 0.4, -34.5, 17.0, -10.8);
-    /* east-wing entrance portico facing the avenue */
-    addSteps(-29.4, -22, 5.2, 3, M.stone, 0.5, 0.22);
-    addColumns([-29.2, -29.2], -24.8, 1.0, 4.6, 0.8, M.maroon);
-    pushBox(M.white, 2.2, 0.4, 5.6, -29.2, 5.8, -24.8);
-    addSign('block2', 8.2, 1.5, -29.82, 12.4, -21, -Math.PI / 2);
-    /* courtyard lawn + paths + benches */
-    pushGround(M.lawn, 18, 20, -49, 0.05, -22, 6);
-    pushGround(M.foot, 4, 22, -49, 0.055, -22, 2.6);
-    pushBox(M.hedge, 18, 0.55, 0.6, -49, 0.4, -12.4);
-    for (const zz of [-18, -26]) {
-      for (const xx of [-56.5, -41.5]) {
-        pushBox(M.wood, 0.7, 0.14, 1.7, xx, 0.62, zz);
-        pushBox(M.dark, 0.6, 0.42, 0.12, xx, 0.32, zz - 0.6);
-        pushBox(M.dark, 0.6, 0.42, 0.12, xx, 0.32, zz + 0.6);
-      }
-    }
-    /* small portico on the north bar (courtyard side) */
-    addColumns([-53, -49, -45], -31.6, 1.0, 4.2, 0.7, M.maroon);
-    pushBox(M.white, 10, 0.4, 2.8, -49, 5.4, -31.4);
-  })();
+    const b = B.block2;
+    withPlanXform(b, () => {
+      const pts = b.local, h = 15.4, top = 1.15 + h, tile = TILES.block2;
+      /* white plinth, textured four-storey facade, roof slab + parapet rim */
+      pushPolyPrism(M.white, pts, 0, 1.15, 4.5, 4);
+      pushPolyPrism(M.block2, pts, 1.15, top, tile[0], tile[1]);
+      pushPolyPrism(M.white, pts, top, top + 0.78, 4.5, 4);
+      pushPolyPrism(M.cream, pts, top + 0.78, top + 0.94, 4.5, 4);
+      pushPolyPrism(M.roof, pts, top - 0.02, top, 4.5, 4, { cap: true, capMat: M.roof, cast: false });
 
-  /* ---------- ACADEMIC BLOCK 3 · LABS (east-north) ---------- */
-  (function buildBlock3() {
-    const x = 49, z = -26, w = 36, d = 32, h = 15.2, tile = TILES.block3;
-    const top = addBuilding(x, z, w, d, h, M.block3, tile, { parapetMat: M.white });
-    /* teal + white accent bands */
-    pushBox(M.blue, 36.6, 0.5, 32.6, x, 11.3, z);
-    pushBox(M.white, 36.8, 0.35, 32.8, x, 6.4, z);
-    /* west entrance facing avenue + south entrance facing forecourt */
-    addSteps(30.4, -20, 6, 3, M.stone);
-    addColumns([30.8, 30.8], -22.4, 1.0, 4.4, 0.8, M.white);
-    pushBox(M.white, 2.2, 0.42, 5.4, 30.8, 5.6, -22.2);
-    addSign('block3', 8.2, 1.5, 30.82, 11.9, -18, -Math.PI / 2);
-    /* Microsoft Innovation Center (MIC) plaque on the avenue-facing and south faces */
-    addSign('mic', 7.4, 1.85, 30.86, 8.55, -31.5, -Math.PI / 2);
-    addSign('mic', 7.6, 1.9, 55.0, 9.15, -9.92, 0);
-    addSteps(44, -9.4, 6, 3, M.stone);
-    pushBox(M.blue, 6, 0.35, 2.4, 44, 4.9, -8.2);
-    addColumns([41.4, 46.6], -8.0, 1.0, 3.9, 0.6, M.white);
-    /* roof lab vents */
-    pushBox(M.slab, 7, 1.6, 5, 42, top + 2.0, -32);
-    pushBox(M.slab, 4, 1.3, 4, 56, top + 1.85, -20);
-    pushBox(M.steel, 1.2, 2.6, 1.2, 60, top + 2.4, -36);
-  })();
-
-  /* ---------- BOYS HOSTEL + MESS (north-west) ---------- */
-  (function buildBoysHostel() {
-    const x = -51, z = -64, w = 34, d = 13, h = 14.2;
-    const top = addBuilding(x, z, w, d, h, M.hostel, TILES.hostel, { parapetMat: M.white });
-    addSign('boyshostel', 10.4, 2.28, x, top + 1.45, z + d / 2 + 0.5, 0);
-    /* roof water tanks + solar array */
-    for (const dx of [-10, 8]) {
-      pushGeo(M.tank, new THREE.CylinderGeometry(1.25, 1.25, 2.2, 12), x + dx, top + 1.6, z - 2);
-      pushBox(M.dark, 1.8, 0.5, 1.8, x + dx, top + 0.55, z - 2);
-    }
-    for (const px of [-14.2, -8.4, 3.2, 9.0]) {
-      pushBox(M.solar, 5.0, 0.14, 2.6, x + px + 3.4, top + 0.92, z + 2.2, { rx: -0.34, cast: false });
-    }
-    for (const px of [-11.0, -2.2, 9.6]) pushBox(M.steel, 0.14, 0.8, 0.14, x + px, top + 0.5, z + 2.2);
-    /* front canopy + steps */
-    addSteps(x, z + d / 2 + 1.2, 8, 3, M.stone);
-    pushBox(M.cream, 9.6, 0.4, 2.6, x, 4.6, z + d / 2 + 1.4);
-    addColumns([x - 3.6, x + 3.6], z + d / 2 + 2.2, 1.0, 3.6, 0.6, M.cream);
-    /* attached mess hall to the east */
-    const mx = -29.5, mz = -64.5, mw = 9.5, md = 12, mh = 5.4;
-    const mtop = addBuilding(mx, mz, mw, md, mh, M.canteen, TILES.canteen, { parapetMat: M.cream });
-    addSign('mess', 4.2, 0.9, mx + 2, mtop + 1.0, mz + md / 2 + 0.4, 0);
-    addSteps(mx, mz + md / 2 + 0.2, 5, 2, M.stone, 0.5, 0.22);
-  })();
-
-  /* ---------- GIRLS HOSTEL (north-east) ---------- */
-  (function buildGirlsHostel() {
-    const x = 51, z = -63, w = 34, d = 13, h = 14.2;
-    const top = addBuilding(x, z, w, d, h, M.hostel, TILES.hostel, { parapetMat: M.white });
-    addSign('girlshostel', 10.2, 2.24, x, top + 1.45, z + d / 2 + 0.5, 0);
-    for (const dx of [-9, 9]) {
-      pushGeo(M.tank, new THREE.CylinderGeometry(1.25, 1.25, 2.2, 12), x + dx, top + 1.6, z - 2);
-      pushBox(M.dark, 1.8, 0.5, 1.8, x + dx, top + 0.55, z - 2);
-    }
-    for (const px of [-15.0, -9.2, 1.0, 6.8]) {
-      pushBox(M.solar, 5.0, 0.14, 2.6, x + px + 3.4, top + 0.92, z + 2.2, { rx: -0.34, cast: false });
-    }
-    addSteps(x, z + d / 2 + 1.2, 8, 3, M.stone);
-    pushBox(M.cream, 9.6, 0.4, 2.6, x, 4.6, z + d / 2 + 1.4);
-    addColumns([x - 3.6, x + 3.6], z + d / 2 + 2.2, 1.0, 3.6, 0.6, M.cream);
-    /* white entrance gate wall on the path from the avenue */
-    pushBox(M.white, 0.6, 3.0, 0.6, 24.4, 1.5, -47);
-    pushBox(M.white, 0.6, 3.0, 0.6, 27.6, 1.5, -47);
-    pushBox(M.blue, 3.8, 0.45, 0.5, 26, 3.2, -47);
-  })();
-
-  /* ---------- CANTEEN & FOOD COURT (west, near gate) ---------- */
-  (function buildCanteen() {
-    const x = -46, z = 34.5, w = 22, d = 13, h = 4.4;
-    const top = addBuilding(x, z, w, d, h, M.canteen, TILES.canteen, { baseH: 0.5, parapetMat: M.blue });
-    addSign('canteen', 9.4, 2.05, x + 2, top + 1.0, z + d / 2 + 0.45, 0);
-    addSign('snackbell', 4.2, 1.05, x - 5.4, 3.45, z + d / 2 + 0.55, 0);
-    /* blue awnings over the counter */
-    for (const dx of [-6.6, 0, 6.6]) {
-      pushBox(M.blue, 6.2, 0.14, 2.6, x + dx, 3.35, z + d / 2 + 1.05, { rx: 0.26 });
-      pushBox(M.white, 6.25, 0.16, 0.22, x + dx, 2.97, z + d / 2 + 2.25);
-    }
-    /* service counter ledge */
-    pushBox(M.wood, 16, 0.25, 1.0, x, 1.35, z + d / 2 + 0.6);
-    addSteps(x - 2, z + d / 2 + 0.2, 12, 2, M.stone, 0.5, 0.18);
-    /* outdoor tables, chairs and umbrellas */
-    const tables = [[-54, 45.5], [-47.5, 46.6], [-40.5, 45.6], [-60.5, 42.4], [-31, 44.6]];
-    for (const t of tables) {
-      pushGeo(M.white, new THREE.CylinderGeometry(0.85, 0.85, 0.1, 12), t[0], 1.18, t[1]);
-      pushBox(M.steel, 0.18, 1.14, 0.18, t[0], 0.57, t[1]);
-      for (let k = 0; k < 4; k++) {
-        const a = k * Math.PI / 2 + 0.4;
-        pushBox(M.blue, 0.62, 0.38, 0.5, t[0] + Math.cos(a) * 1.35, 0.42, t[1] + Math.sin(a) * 1.35, { ry: -a + Math.PI / 2 });
-        pushBox(M.steel, 0.42, 0.42, 0.42, t[0] + Math.cos(a) * 1.35, 0.21, t[1] + Math.sin(a) * 1.35);
+      /* garden-facing front bar: maroon pilasters + white balcony slabs */
+      const fz = x => 10.48 + (10.04 - 10.48) * (x + 16.13) / 32.27;
+      for (const px of [-15.4, -10.4, -5.3, 5.3, 10.4, 15.4]) {
+        pushBox(M.maroon, 0.78, h, 0.56, px, 1.15 + h / 2, fz(px) + 0.2);
+        pushBox(M.white, 1.02, 0.3, 0.72, px, top - 0.1, fz(px) + 0.2);
       }
-    }
-    for (const u of [[-50.5, 46], [-36.5, 46.6], [-58.5, 43]]) {
-      pushBox(M.steel, 0.12, 2.7, 0.12, u[0], 1.35, u[1]);
-      pushGeo(M.blue, new THREE.ConeGeometry(1.9, 0.9, 10), u[0], 3.0, u[1], { cast: true });
-      pushGeo(M.white, new THREE.ConeGeometry(1.35, 0.62, 10), u[0], 3.1, u[1], { cast: false });
-    }
-    /* two small juice / snack kiosks with colourful awnings */
-    for (const k of [[-28.5, 39.4, M.yellow], [-28.5, 33.6, M.gateRed]]) {
-      pushBox(M.cream, 3.2, 2.7, 3.0, k[0], 1.35, k[1]);
-      pushBox(k[2], 3.8, 0.16, 3.6, k[0], 2.8, k[1], { rx: 0.16 });
-      pushBox(M.glassDark, 2.4, 1.2, 0.12, k[0], 1.9, k[1] + 1.56);
-      pushBox(M.wood, 2.8, 0.16, 0.6, k[0], 1.15, k[1] + 1.75);
-    }
-  })();
-
-  /* ---------- BUS BAY (west of the gate, inside) ---------- */
-  (function buildBusBay() {
-    pushGround(M.road, 39, 17, -49, 0.045, 53.8, 8);
-    pushBox(M.cream, 39.4, 0.35, 0.4, -49, 0.2, 45.2);
-    addSign('busbay', 5.6, 1.3, -31.2, 3.1, 48.8, 0);
-    pushBox(M.steel, 0.18, 3.4, 0.18, -33.6, 1.7, 48.8);
-    pushBox(M.steel, 0.18, 3.4, 0.18, -28.8, 1.7, 48.8);
-    function addBus(cx, cz, len, colorMat, isService) {
-      const wid = 2.5;
-      /* body: bright yellow (or white van), tall lower panel, window band, white roof */
-      pushBox(colorMat, len, 1.55, wid, cx, 1.3, cz);
-      pushBox(colorMat, len, 1.0, wid, cx, 2.5, cz);
-      /* black window frames + inset tinted glass, black pillars between bays */
-      pushBox(M.dark, len * 0.86, 0.68, wid + 0.05, cx, 2.52, cz);
-      pushBox(M.glassDark, len * 0.82, 0.54, wid + 0.1, cx, 2.52, cz);
-      const bays = isService ? 2 : 4;
-      for (let i = -bays; i <= bays; i++) {
-        pushBox(M.dark, 0.12, 0.62, wid + 0.13, cx + i * len * 0.82 / (bays * 2 + 1), 2.52, cz);
+      for (const py of [4.98, 8.82, 12.66]) {
+        pushBox(M.white, 31.4, 0.28, 0.52, -0.1, py, 10.48 + 0.1);
+        pushBox(M.white, 31.4, 0.09, 0.12, -0.1, py + 0.62, 10.48 + 0.34);
       }
-      pushBox(M.white, len + 0.12, 0.3, wid + 0.04, cx, 3.08, cz);
-      pushBox(M.dark, len + 0.14, 0.34, wid + 0.06, cx, 0.5, cz);
-      /* front end (+x): black surround, windscreen, headlights, bumper */
-      pushBox(M.dark, 0.14, 1.25, wid * 0.92, cx + len / 2 + 0.02, 2.2, cz);
-      pushBox(M.glassDark, 0.08, 1.02, wid * 0.78, cx + len / 2 + 0.09, 2.24, cz);
-      pushBox(M.dark, 0.16, 0.42, wid * 0.96, cx + len / 2 + 0.02, 0.62, cz);
-      for (const hz of [-wid * 0.33, wid * 0.33]) {
-        pushBox(M.lamp, 0.08, 0.28, 0.34, cx + len / 2 + 0.11, 1.16, cz + hz);
-      }
-      /* rear end (-x) with tail lights */
-      for (const hz of [-wid * 0.34, wid * 0.34]) {
-        pushBox(M.gateRed, 0.08, 0.28, 0.28, cx - len / 2 - 0.05, 1.3, cz + hz);
-      }
-      if (isService) {
-        pushBox(M.blue, len + 0.02, 0.2, wid + 0.07, cx, 1.62, cz);
-        pushBox(M.white, len * 0.5, 0.5, wid * 0.8, cx - len * 0.2, 3.4, cz);
-      } else {
-        pushBox(M.dark, 0.12, 0.16, wid * 0.9, cx, 1.84, cz);   /* thin dark trim line */
-        pushBox(M.slab, len * 0.3, 0.2, wid * 0.64, cx - len * 0.1, 3.32, cz);   /* roof hatch */
-      }
-      for (const wx of [-len * 0.31, len * 0.31]) {
-        for (const wz of [-wid / 2 - 0.05, wid / 2 + 0.05]) {
-          pushGeo(M.dark, new THREE.CylinderGeometry(0.5, 0.5, 0.32, 12), cx + wx, 0.5, cz + wz, { rx: Math.PI / 2 });
+      /* wing balconies stepping along the side links (visible from the canteen / library side) */
+      for (const side of [-1, 1]) {
+        for (const py of [4.98, 8.82, 12.66]) {
+          pushBox(M.white, 0.5, 0.22, 7.4, side * 16.34, py, 0.15);
+          pushBox(M.white, 0.1, 0.72, 7.2, side * 16.58, py + 0.42, 0.15);
+          for (let k = -3; k <= 3; k++) pushBox(M.white, 0.08, 0.66, 0.08, side * 16.58, py + 0.38, 0.15 + k * 1.04);
         }
       }
-    }
-    const busXs = [-62, -52, -42, -32];
-    for (const bx of busXs) addBus(bx, 59.2, 8.6, M.busYellow, false);
-    for (const bx of [-57, -46.5, -36]) addBus(bx, 51.6, 8.6, M.busYellow, false);
-    addBus(-31, 45.8, 5.2, M.white, true);
-  })();
+      /* entrance portico, steps and ACADEMIC BLOCK - 2 fascia sign */
+      addSteps(0, 10.7, 7.0, 4, M.stone, 0.46, 0.22);
+      addColumns([-3.6, -1.85, 1.85, 3.6], 12.85, 0.9, 4.9, 0.7, M.maroon);
+      pushBox(M.white, 8.7, 1.15, 3.8, 0, 6.65, 12.35);
+      pushBox(M.terracotta, 9.0, 0.24, 4.05, 0, 7.34, 12.35);
+      addSign('block2', 7.4, 1.35, 0, 6.88, 14.27, 0);
+      /* glass entrance doors under the portico */
+      pushBox(M.glassDark, 3.8, 3.3, 0.16, 0, 2.8, 10.4);
+      pushBox(M.white, 0.14, 3.3, 0.2, 0, 2.8, 10.48);
+      pushBox(M.white, 4.0, 0.16, 0.22, 0, 4.52, 10.48);
 
-  /* ---------- I ❤ ACE LAWN (east inside the gate) ---------- */
-  (function buildILoveACE() {
-    pushGround(M.lawn, 23, 15, 25, 0.04, 53.5, 6);
-    /* low hedge border + backdrop hedge behind the letters */
-    pushBox(M.hedge, 23.4, 0.6, 0.7, 25, 0.34, 61.1);
-    pushBox(M.hedge, 0.7, 0.6, 15, 13.4, 0.34, 53.5);
-    pushBox(M.hedge, 0.7, 0.6, 15, 36.6, 0.34, 53.5);
-    pushBox(M.hedge, 13.6, 1.25, 0.9, 25, 0.66, 48.6);
-    pushBox(M.hedge, 13.6, 0.5, 0.9, 25, 0.27, 59.6);
-    addSign('iloveace', 12.8, 4.3, 25, 2.25, 50.4, 0);
-    /* low dark rail under the chrome letters with two legs */
-    pushBox(M.dark, 13.0, 0.24, 0.22, 25, 0.92, 50.4);
-    for (const lx of [20.2, 29.8]) pushBox(M.dark, 0.24, 0.86, 0.24, lx, 0.43, 50.4);
-    /* white kerb around the lawn edge along the avenue */
-    pushBox(M.white, 0.35, 0.22, 15, 13.3, 0.11, 53.5);
-    /* pots with clipped shrubs flanking the lawn */
-    for (const p of [[16.2, 58.8], [33.8, 58.8], [16.2, 47.6], [33.8, 47.6]]) {
-      pushGeo(M.cream, new THREE.CylinderGeometry(0.65, 0.5, 0.7, 10), p[0], 0.35, p[1]);
-      pushGeo(M.hedge, new THREE.SphereGeometry(0.56, 7, 5), p[0], 0.98, p[1]);
-    }
-  })();
-
-  /* ---------- SPORTS ZONE (east near gate) ---------- */
-  (function buildSports() {
-    pushGround(M.earth, 35, 39, 53, 0.03, 42.5, 8);
-    /* painted basketball court */
-    const cx = 52, cz = 50;
-    const courtGeo = new THREE.PlaneGeometry(15, 10);
-    courtGeo.rotateX(-Math.PI / 2);
-    courtGeo.translate(cx, 0.075, cz);
-    bucketOf(M.court, false, true).geos.push(courtGeo);
-    /* chain-link fence around the court */
-    const x1 = 43.3, x2 = 60.7, z1 = 43.7, z2 = 56.3, fh = 2.7;
-    pushPanel(M.fence, x2 - x1, fh, cx, fh / 2 + 0.05, z2, 0, 0.8, 0.8);
-    pushPanel(M.fence, x2 - x1, fh, cx, fh / 2 + 0.05, z1, Math.PI, 0.8, 0.8);
-    pushPanel(M.fence, z2 - z1, fh, x1, fh / 2 + 0.05, cz, -Math.PI / 2, 0.8, 0.8);
-    pushPanel(M.fence, z2 - z1, fh, x2, fh / 2 + 0.05, cz, Math.PI / 2, 0.8, 0.8);
-    for (const px of [x1, cx, x2]) for (const pz of [z1, z2]) pushBox(M.hedge, 0.2, fh + 0.2, 0.2, px, (fh + 0.2) / 2, pz);
-    for (const pz of [cz]) for (const px of [x1, x2]) pushBox(M.hedge, 0.2, fh + 0.2, 0.2, px, (fh + 0.2) / 2, pz);
-    pushBox(M.hedge, x2 - x1 + 0.3, 0.12, 0.12, cx, fh + 0.12, z2);
-    pushBox(M.hedge, x2 - x1 + 0.3, 0.12, 0.12, cx, fh + 0.12, z1);
-    pushBox(M.hedge, 0.12, 0.12, z2 - z1 + 0.3, x1, fh + 0.12, cz);
-    pushBox(M.hedge, 0.12, 0.12, z2 - z1 + 0.3, x2, fh + 0.12, cz);
-    /* court hoops: steel post with yellow/black striped pad, white backboard, red rim */
-    for (const side of [-1, 1]) {
-      const px = cx + side * 7.35;
-      pushBox(M.steel, 0.18, 3.6, 0.18, px, 1.8, cz);
-      for (let k = 0; k < 4; k++) {
-        pushBox(k % 2 ? M.dark : M.busYellow, 0.5, 0.44, 0.56, px, 0.3 + k * 0.46, cz);
+      /* open courtyard between the wings: lawn, path, hedges, benches */
+      pushGround(M.lawn, 19.6, 6.6, -0.4, 0.052, -0.15, 4);
+      pushGround(M.foot, 19.8, 1.7, -0.4, 0.062, -0.15, 2.4);
+      for (const hz of [-2.85, 2.55]) {
+        pushBox(M.hedge, 16.4, 0.62, 0.55, -0.5, 0.37, hz);
+        pushBox(M.cream, 16.8, 0.2, 0.7, -0.5, 0.1, hz);
       }
-      pushBox(M.steel, 0.72, 0.12, 0.14, cx + side * 7.0, 3.42, cz);
-      pushBox(M.white, 0.14, 1.05, 1.75, cx + side * 6.6, 3.25, cz);
-      pushBox(M.gateRed, 0.06, 0.62, 0.64, cx + side * 6.55, 3.25, cz, { cast: false });
-      pushGeo(M.gateRed, new THREE.TorusGeometry(0.34, 0.055, 6, 14), cx + side * 6.12, 2.98, cz, { rx: Math.PI / 2 });
+      for (const bx of [-6.4, -2.2, 2.2, 6.4]) {
+        pushBox(M.wood, 1.7, 0.14, 0.6, bx, 0.64, 1.55);
+        pushBox(M.dark, 1.4, 0.44, 0.14, bx, 0.34, 1.55);
+        pushBox(M.wood, 1.7, 0.14, 0.6, bx, 0.64, -1.85);
+        pushBox(M.dark, 1.4, 0.44, 0.14, bx, 0.34, -1.85);
+      }
+      layoutPalms.push(
+        { x: xfPoint(b.c[0], b.c[1], b.ry, -7.6, 0.2)[0], z: xfPoint(b.c[0], b.c[1], b.ry, -7.6, 0.2)[1], h: 8.6 },
+        { x: xfPoint(b.c[0], b.c[1], b.ry, 7.2, 0.2)[0], z: xfPoint(b.c[0], b.c[1], b.ry, 7.2, 0.2)[1], h: 9.0 }
+      );
+
+      /* rooftop AC units, water tank + roof-access hut on the rear bar */
+      pushBox(M.slab, 5.4, 1.5, 3.2, -9.4, top + 1.25, -7.4);
+      pushBox(M.slab, 4.2, 1.35, 2.8, 7.8, top + 1.17, -7.5);
+      pushGeo(M.tank, new THREE.CylinderGeometry(0.88, 0.88, 1.8, 12), 1.6, top + 1.42, -7.6);
+      pushBox(M.white, 7.6, 1.8, 4.2, -10.2, top + 1.38, 7.5);
+      pushBox(M.peach, 8.0, 0.26, 4.6, -10.2, top + 2.39, 7.5);
+    });
+  })();
+
+  /* ---------- SATHYAM BLOCK · CENTRAL LIBRARY + CANTEEN TERRACE (OSM 886481355) ---------- */
+  (function buildLibrary() {
+    const b = B.sathyam;
+    withPlanXform(b, () => {
+      const h = 15.2, tile = TILES.library, fz = 10.35;
+      /* OSM shape: back bar, front bar, two side links around an open courtyard */
+      const top = addBuilding(0, -6.75, 33.25, 6.55, h, M.library, tile, { parapetMat: M.white });
+      addBuilding(0.26, 7.35, 31.8, 6.0, h, M.library, tile, { parapetMat: M.white });
+      addBuilding(-7.1, 0.43, 6.2, 7.85, h, M.library, tile, { parapetMat: M.white });
+      addBuilding(7.1, 0.43, 5.95, 7.85, h, M.library, tile, { parapetMat: M.white });
+      /* inner courtyard */
+      pushGround(M.lawn, 7.7, 7.4, 0.02, 0.06, 0.42, 3);
+      pushGround(M.foot, 2.0, 7.6, 0.02, 0.068, 0.42, 2);
+      pushBox(M.hedge, 6.4, 0.5, 0.55, 0.02, 0.31, 3.3);
+      pushBox(M.hedge, 6.4, 0.5, 0.55, 0.02, 0.31, -2.4);
+      /* two terracotta / red-oxide panels on the front facade */
+      for (const pc of [-8.8, 8.9]) {
+        pushBox(M.terracotta, 7.6, 9.8, 0.3, pc, 10.3, fz + 0.13);
+        pushBox(M.peachDark, 7.8, 0.2, 0.36, pc, 15.28, fz + 0.13);
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 4; c++) {
+            pushBox(M.glassDark, 1.1, 0.78, 0.1, pc - 2.7 + c * 1.8, 6.9 + r * 1.5, fz + 0.31);
+            pushBox(M.white, 1.26, 0.08, 0.12, pc - 2.7 + c * 1.8, 7.33 + r * 1.5, fz + 0.31);
+          }
+        }
+      }
+      addSign('centrallib', 5.5, 0.86, -8.8, 13.75, fz + 0.31, 0);
+      addSign('incubation', 5.5, 0.86, -8.8, 12.45, fz + 0.31, 0);
+      addSign('examcell', 5.5, 0.86, 8.9, 13.75, fz + 0.31, 0);
+      /* central SATHYAM tower with tall teal glass stair bay */
+      const tx = 0.3;
+      pushBox(M.terracotta, 8.6, 18.4, 1.3, tx, 10.2, fz - 0.05);
+      pushBox(M.peachDark, 9.0, 0.3, 1.55, tx, 19.55, fz);
+      pushBox(M.white, 8.9, 0.22, 1.4, tx, 16.55, fz);
+      pushBox(M.glassTeal, 7.0, 12.1, 0.14, tx, 10.35, fz + 0.63);
+      for (const mx of [-3.55, 3.55]) pushBox(M.white, 0.24, 12.3, 0.24, tx + mx, 10.35, fz + 0.66);
+      for (const my of [7.38, 10.35, 13.28]) pushBox(M.white, 7.3, 0.16, 0.22, tx, my, fz + 0.68);
+      pushBox(M.white, 0.18, 12.1, 0.22, tx, 10.35, fz + 0.68);
+      pushBox(M.white, 7.4, 0.2, 0.26, tx, 4.3, fz + 0.66);
+      pushBox(M.white, 7.4, 0.2, 0.26, tx, 16.42, fz + 0.66);
+      addSign('sathyam', 7.4, 2.31, tx, 18.05, fz + 0.66, 0);
+      /* glass entrance doors + white/terracotta portico and steps */
+      addSteps(tx, fz + 0.3, 9.6, 4, M.stone);
+      pushBox(M.terracotta, 6.0, 4.3, 0.3, tx, 3.0, fz + 0.55);
+      pushBox(M.glassDark, 3.8, 3.4, 0.14, tx, 2.75, fz + 0.73);
+      pushBox(M.white, 0.12, 3.4, 0.16, tx, 2.75, fz + 0.76);
+      pushBox(M.white, 4.0, 0.14, 0.18, tx, 4.15, fz + 0.74);
+      pushBox(M.white, 3.8, 0.14, 0.18, tx, 1.85, fz + 0.74);
+      addColumns([tx - 3.7, tx - 2.1, tx + 2.1, tx + 3.7], fz + 3.25, 0, 4.85, 0.66, M.white);
+      pushBox(M.white, 9.0, 0.42, 3.9, tx, 5.02, fz + 2.05);
+      pushBox(M.terracotta, 9.3, 0.22, 4.15, tx, 5.34, fz + 2.05);
+      pushBox(M.white, 0.16, 0.16, 3.8, tx, 4.55, fz + 2.05);
+      /* rooftop AC units + tilted solar array on the back bar */
+      const roofY = top + 0.48;
+      pushBox(M.slab, 4.4, 1.6, 3.0, -10.6, roofY + 0.8, -6.8);
+      pushBox(M.slab, 3.8, 1.45, 2.8, 10.2, roofY + 0.72, -6.6);
+      for (const px of [-12.2, -6.8, 6.4, 11.8]) {
+        pushBox(M.solar, 4.4, 0.14, 2.3, px, roofY + 0.55, -7.2, { rx: -0.34, cast: false });
+        pushBox(M.steel, 0.14, 0.8, 0.14, px - 1.8, roofY + 0.35, -7.2);
+        pushBox(M.steel, 0.14, 0.8, 0.14, px + 1.8, roofY + 0.35, -7.2);
+      }
+      /* CANTEEN & FOOD COURT in the east notch (terrace, counter, blue awnings, tables) */
+      pushGround(M.paver, 6.2, 7.4, 13.35, 0.052, 0.42, 2);
+      /* serving counter + shelf along the spine's east wall */
+      pushBox(M.wood, 0.9, 1.1, 5.6, 10.72, 0.62, 0.42);
+      pushBox(M.white, 1.0, 0.14, 5.9, 10.72, 1.24, 0.42);
+      pushBox(M.glassDark, 0.14, 1.5, 4.8, 10.2, 2.25, 0.42);
+      pushBox(M.blue, 2.5, 0.14, 6.4, 11.25, 3.3, 0.42, { rz: -0.24 });
+      pushBox(M.white, 0.16, 0.2, 6.45, 12.5, 2.98, 0.42);
+      addSign('canteen', 5.8, 1.27, 10.22, 8.55, 0.42, HALF_PI);
+      addSign('snackbell', 3.4, 0.85, 10.24, 2.75, 0.42, HALF_PI);
+      /* front-facade canteen banner visible from the garden side */
+      pushBox(M.terracotta, 6.8, 2.2, 0.2, 12.6, 8.1, fz + 0.14);
+      addSign('canteen', 6.0, 1.31, 12.6, 8.1, fz + 0.26, 0);
+      /* outdoor tables + umbrellas in the terrace */
+      for (const t of [[13.2, -2.0], [13.4, 0.45], [13.2, 2.9]]) {
+        pushGeo(M.white, new THREE.CylinderGeometry(0.62, 0.62, 0.09, 12), t[0], 1.12, t[1]);
+        pushBox(M.steel, 0.16, 1.08, 0.16, t[0], 0.54, t[1]);
+        for (let k = 0; k < 3; k++) {
+          const a = k * 2.094 + 0.5;
+          pushBox(M.blue, 0.5, 0.34, 0.44, t[0] + Math.cos(a) * 0.95, 0.4, t[1] + Math.sin(a) * 0.95, { ry: -a + HALF_PI });
+          pushBox(M.steel, 0.36, 0.38, 0.36, t[0] + Math.cos(a) * 0.95, 0.19, t[1] + Math.sin(a) * 0.95);
+        }
+      }
+      for (const u of [[13.3, -2.0], [13.3, 2.9]]) {
+        pushBox(M.steel, 0.1, 2.5, 0.1, u[0], 1.25, u[1]);
+        pushGeo(M.blue, new THREE.ConeGeometry(1.5, 0.7, 10), u[0], 2.74, u[1], { cast: true });
+        pushGeo(M.white, new THREE.ConeGeometry(1.05, 0.5, 10), u[0], 2.82, u[1], { cast: false });
+      }
+      /* small juice kiosk at the north end of the terrace */
+      pushBox(M.cream, 1.0, 2.4, 1.7, 15.7, 1.2, -2.4);
+      pushBox(M.yellow, 1.6, 0.14, 2.2, 15.6, 2.55, -2.4, { rz: -0.18 });
+      pushBox(M.glassDark, 0.12, 1.0, 1.2, 15.18, 1.75, -2.4);
+      pushBox(M.wood, 0.7, 0.14, 1.7, 15.15, 1.05, -2.4);
+    });
+  })();
+
+  /* ---------- RAMAIAH AUDITORIUM (OSM 1051811313) ---------- */
+  (function buildAuditorium() {
+    const b = B.auditorium;
+    withPlanXform(b, () => {
+      const w = b.w, d = b.d, h = 8.6, fz = d / 2;
+      addBuilding(0, 0, w, d, h, M.auditorium, TILES.auditorium, { baseH: 0.8, parapetMat: M.cream });
+      /* sweeping white curved roof */
+      const roofGeo = new THREE.CylinderGeometry(4.55, 4.55, 15.4, 20, 1, false, 0, Math.PI);
+      roofGeo.rotateZ(HALF_PI);
+      roofGeo.scale(1, 0.62, 1.04);
+      pushGeo(M.roofWhite, roofGeo, 0, 11.05, 0, { cast: true });
+      pushBox(M.cream, 14.5, 0.45, 8.5, 0, 10.22, 0);
+      /* wide white/black steps */
+      addSteps(0, fz + 0.55, 11.4, 5, M.white, 0.48, 0.22);
+      for (let i = 0; i < 5; i++) {
+        pushBox(M.dark, 11.7, 0.05, 0.14, 0, 0.22 + (4 - i) * 0.22 + 0.11, fz + 0.55 + i * 0.48 + 0.18, { cast: false });
+      }
+      /* wooden double doors + canopy */
+      pushBox(M.wood, 3.8, 3.8, 0.25, 0, 2.72, fz + 0.12);
+      pushBox(M.wood, 4.1, 0.26, 0.38, 0, 4.72, fz + 0.2);
+      pushBox(M.dark, 0.1, 3.6, 0.3, 0, 2.72, fz + 0.16);
+      pushBox(M.white, 9.2, 0.38, 2.8, 0, 5.9, fz + 1.9);
+      addColumns([-4.0, 4.0], fz + 3.0, 0.9, 4.5, 0.64, M.white);
+      /* RAMAIAH AUDITORIUM lettering + circular crest medallions on the facade */
+      addSign('auditorium', 8.4, 1.84, 0, 7.55, fz + 0.44, 0);
+      addSign('gateCrest', 1.7, 1.7, -5.15, 7.75, fz + 0.44, 0, { circle: true });
+      addSign('gateCrest', 1.7, 1.7, 5.15, 7.75, fz + 0.44, 0, { circle: true });
+      for (let fx = -5.4; fx <= 5.5; fx += 2.15) pushBox(M.white, 0.34, 8.2, 0.42, fx, 5.1, fz - 0.08);
+      pushBox(M.cream, 13.7, 0.36, 0.7, 0, 9.42, fz + 0.02);
+    });
+  })();
+
+  /* ---------- HOSTELS + RESIDENTIAL + SMALL BLOCKS ---------- */
+  function buildHostel(b, signKey, opts) {
+    opts = opts || {};
+    withPlanXform(b, () => {
+      const w = b.w, d = b.d, h = opts.h || 13.6, fz = d / 2;
+      const mat = opts.brick ? M.brick : M.hostel;
+      const tile = opts.brick ? [4.4, 3.8] : TILES.hostel;
+      const top = addBuilding(0, 0, w, d, h, mat, tile, { parapetMat: M.white });
+      const floors = [4.55, 7.95, 11.35];
+      if (opts.brick) {
+        /* red-brick residential block: white floor bands + rows of dark windows */
+        for (const py of [4.4, 7.7, 11.0]) pushBox(M.white, w + 0.34, 0.32, d + 0.34, 0, py, 0);
+        for (let fy = 0; fy < 3; fy++) {
+          for (let k = 0; k < 4; k++) {
+            const wx = -w / 2 + 1.6 + k * (w - 3.2) / 3;
+            pushBox(M.glassDark, 1.7, 1.25, 0.12, wx, 2.55 + fy * 3.3, fz + 0.08);
+            pushBox(M.glassDark, 0.12, 1.25, 1.7, w / 2 + 0.08, 2.55 + fy * 3.3, -d / 2 + 1.6 + k * (d - 3.2) / 3);
+          }
+        }
+      } else {
+        /* open balconies with white slabs and railings on the front + sides */
+        for (const py of floors) {
+          pushBox(M.white, w - 0.3, 0.24, 1.0, 0, py, fz + 0.46);
+          pushBox(M.white, 0.62, 0.24, d * 0.72, -(w / 2 + 0.28), py, 0);
+          pushBox(M.white, 0.62, 0.24, d * 0.72, w / 2 + 0.28, py, 0);
+          const railH = 0.92;
+          pushBox(M.white, w - 0.5, 0.1, 0.14, 0, py + railH + 0.12, fz + 0.9);
+          const nBars = Math.max(8, Math.round((w - 0.8) / 0.72));
+          for (let k = 0; k <= nBars; k++) {
+            pushBox(M.white, 0.09, railH, 0.09, -(w - 1.0) / 2 + k * (w - 1.0) / nBars, py + railH / 2 + 0.12, fz + 0.9);
+          }
+          for (const side of [-1, 1]) {
+            pushBox(M.white, 0.14, 0.1, d * 0.72, side * (w / 2 + 0.56), py + railH + 0.12, 0);
+            for (let k = -2; k <= 2; k++) pushBox(M.white, 0.09, railH, 0.09, side * (w / 2 + 0.56), py + railH / 2 + 0.12, k * d * 0.72 / 4.4);
+            /* projecting sunshade fins between bays */
+            pushBox(M.cream, 0.34, 1.6, 0.5, side * (w / 2 + 0.05), py + 1.9, fz - 0.35);
+          }
+        }
+        /* glass stair bay + taller stair tower breaking the roofline */
+        const sx = -w / 2 + 1.25, tw = 1.9;
+        pushBox(M.white, tw, h + 1.15, 0.9, sx, 1 + (h + 1.15) / 2, fz + 0.3);
+        pushBox(M.cream, tw + 0.24, 0.26, 1.12, sx, top + 1.32, fz + 0.3);
+        for (const py of [2.4, 5.7, 9.0, 12.3]) pushBox(M.glassTeal, tw - 0.5, 1.9, 0.12, sx, py, fz + 0.78);
+        /* ground-floor entrance canopy + steps */
+        pushBox(M.cream, Math.min(6.6, w * 0.84), 0.36, 2.3, 0, 4.0, fz + 1.35);
+        addColumns([-Math.min(2.3, w * 0.3), Math.min(2.3, w * 0.3)], fz + 2.2, 1.0, 3.0, 0.48, M.cream);
+        pushBox(M.glassDark, 2.2, 2.5, 0.14, 0.4, 2.25, fz + 0.08);
+      }
+      if (signKey) {
+        const sw = Math.min(8.2, w - 0.3), sh = Math.min(1.8, sw * 112 / 512);
+        pushBox(M.cream, sw + 0.4, sh + 0.35, 0.36, 0, top + 1.45, fz + 0.42);
+        addSign(signKey, sw, sh, 0, top + 1.45, fz + 0.62, 0);
+      }
+      /* roof water tanks + compact solar array */
+      const nT = Math.max(1, Math.round(w / 8));
+      for (let i = 0; i < nT; i++) {
+        const dx = nT === 1 ? 0 : -w * 0.24 + i * (w * 0.48 / (nT - 1));
+        pushGeo(M.tank, new THREE.CylinderGeometry(0.82, 0.82, 1.7, 12), dx, top + 1.35, -d * 0.18);
+        pushBox(M.dark, 1.25, 0.45, 1.25, dx, top + 0.5, -d * 0.18);
+      }
+      pushBox(M.solar, Math.min(3.4, w * 0.5), 0.12, Math.min(1.8, d * 0.3), 0, top + 0.9, d * 0.2, { rx: -0.34, cast: false });
+      if (opts.mess) {
+        const mx = (w / 2 + 2.5), mz = -0.4, mw = 4.2, md = 4.9, mh = 4.0;
+        const mtop = addBuilding(mx, mz, mw, md, mh, M.canteen, TILES.canteen, { parapetMat: M.cream });
+        addSign('mess', 2.6, 0.55, mx, mtop + 0.9, mz + md / 2 + 0.42, 0);
+        addSteps(mx, mz + md / 2 + 0.25, 3.2, 2, M.stone, 0.42, 0.2);
+      }
+    });
+  }
+  buildHostel(B.boyshostel, 'boyshostel', { mess: true });
+  buildHostel(B.girlshostel, 'girlshostel');
+  buildHostel(B.externalResidential, null, { h: 10.4, brick: true });
+
+  (function buildSmallBlocks() {
+    withPlanXform(B.generatorRoom, () => {
+      const w = B.generatorRoom.w * 0.66, d = B.generatorRoom.d * 0.7;
+      addBuilding(0, 0, w, d, 3.4, M.cream, TILES.hostel, { baseH: 0.3, parapetMat: M.white });
+      pushBox(M.slab, 2.6, 1.4, 2.0, w * 0.2, 4.2, 0);
+      pushBox(M.steel, 0.7, 2.4, 0.7, -w * 0.24, 4.6, d * 0.15);
+    });
+    withPlanXform(B.feesBlock, () => {
+      addBuilding(0, 0, B.feesBlock.w, B.feesBlock.d, 6.2, M.block2, TILES.block2, { parapetMat: M.white });
+      addSteps(0, B.feesBlock.d / 2 + 0.35, 4.0, 2, M.stone, 0.42, 0.2);
+    });
+    withPlanXform(B.serviceQuarters, () => {
+      addBuilding(-3.5, -2.0, 12.6, 5.8, 7.2, M.hostel, TILES.hostel, { parapetMat: M.white });
+      addBuilding(4.6, 3.0, 8.6, 5.2, 7.2, M.hostel, TILES.hostel, { parapetMat: M.white });
+    });
+    /* small low service sheds beside the OSM library/cafeteria POIs (inside Sathyam block footprint) */
+  })();
+
+  /* ---------- LABS CLUSTER · BLOCK 3 & MIC (OSM 1051811318–1322) ---------- */
+  (function buildLabs() {
+    const heights = { mechanical: 9.4, workshop: 7.4, chemistry: 10.4, block3Main: 15.2, block3Annex: 10.2 };
+    for (const lab of B.labs) {
+      withPlanXform(lab, () => {
+        const w = lab.w, d = lab.d, h = heights[lab.key] || 10;
+        const top = addBuilding(0, 0, w, d, h, M.block3, TILES.block3, { parapetMat: M.white });
+        pushBox(M.blue, w + 0.4, 0.42, d + 0.4, 0, 1 + h * 0.72, 0);
+        pushBox(M.white, w + 0.46, 0.3, d + 0.46, 0, 1 + h * 0.4, 0);
+        pushBox(M.slab, Math.min(5.2, w * 0.34), 1.3, Math.min(3.4, d * 0.5), w * 0.16, top + 1.0, -d * 0.1);
+        if (lab.key === 'block3Main') {
+          /* signs face the parking / avenue side (local −z) */
+          pushBox(M.blue, 6.6, 0.42, 2.2, 0, 5.0, -d / 2 - 1.0);
+          addColumns([-2.9, 2.9], -d / 2 - 1.6, 1.0, 3.9, 0.6, M.white);
+          for (let i = 0; i < 3; i++) pushBox(M.stone, 7.0, 0.2, 0.48, 0, 0.1 + (2 - i) * 0.2, -d / 2 - 1.1 - i * 0.46);
+          addSign('block3', 7.4, 1.39, 0, 12.6, -d / 2 - 0.48, Math.PI);
+          addSign('mic', 7.4, 1.85, 0, 10.0, -d / 2 - 0.48, Math.PI);
+          pushBox(M.steel, 1.0, 2.4, 1.0, w * 0.32, top + 1.55, d * 0.12);
+        }
+        if (lab.key === 'mechanical') {
+          addSign('mic', 6.2, 1.55, 0, 6.6, -d / 2 - 0.42, Math.PI);
+        }
+      });
     }
-    /* sand volleyball court with white net poles and net */
-    (function volleyball() {
-      const vx = 65.4, vz = 51.0;
-      const g = new THREE.PlaneGeometry(9, 10);
-      g.rotateX(-Math.PI / 2);
-      g.translate(vx, 0.07, vz);
-      bucketOf(M.volley, false, true).geos.push(g);
-      pushBox(M.white, 0.14, 2.7, 0.14, vx - 4.3, 1.35, vz);
-      pushBox(M.white, 0.14, 2.7, 0.14, vx + 4.3, 1.35, vz);
-      pushPanel(M.fence, 8.6, 0.95, vx, 2.05, vz, 0, 0.8, 0.8);
-      pushBox(M.white, 8.6, 0.09, 0.07, vx, 2.55, vz);
-      pushBox(M.gateRed, 0.06, 2.5, 0.06, vx - 4.34, 1.25, vz);
-      pushBox(M.gateRed, 0.06, 2.5, 0.06, vx + 4.34, 1.25, vz);
+  })();
+
+  /* ---------- PARKING YARD (OSM 1051811317) ---------- */
+  (function buildParking() {
+    const b = B.parking;
+    withPlanXform(b, () => {
+      const w = b.w, d = b.d;
+      pushGround(M.road, w - 1.0, d - 1.0, 0, 0.037, 0, 8);
+      /* low boundary kerb */
+      pushBox(M.cream, w, 0.32, 0.34, 0, 0.16, -d / 2 + 0.4);
+      pushBox(M.cream, w, 0.32, 0.34, 0, 0.16, d / 2 - 0.4);
+      pushBox(M.cream, 0.34, 0.32, d, -w / 2 + 0.4, 0.16, 0);
+      /* bay dividers + parked cars */
+      const rows = [-8.6, -0.3, 8.0];
+      const carCols = [M.white, M.steel, M.blue, M.gateRed, M.cream, M.dark, M.white, M.silver || M.white, M.blue, M.steel, M.white, M.gateRed];
+      let ci = 0;
+      function car(cx, cz) {
+        withXform(cx, cz, HALF_PI, () => {
+          const col = carCols[ci++ % carCols.length];
+          pushBox(col, 4.1, 0.68, 1.72, 0, 0.72, 0);
+          pushBox(col, 2.15, 0.56, 1.58, -0.1, 1.28, 0);
+          pushBox(M.glassDark, 2.16, 0.36, 1.6, -0.1, 1.32, 0);
+          pushBox(M.dark, 0.15, 0.42, 1.76, 2.02, 0.62, 0);
+          pushBox(M.dark, 0.15, 0.42, 1.76, -2.02, 0.62, 0);
+          for (const wx of [-1.25, 1.25]) for (const wz of [-0.88, 0.88]) {
+            pushGeo(M.dark, new THREE.CylinderGeometry(0.32, 0.32, 0.22, 10), wx, 0.34, wz, { rx: HALF_PI });
+          }
+        });
+      }
+      for (let r = 0; r < rows.length; r++) {
+        const rz = rows[r];
+        for (let i = 0; i <= 6; i++) {
+          pushBox(M.white, 0.13, 0.02, 5.2, -w / 2 + 3.4 + i * 4.7, 0.05, rz, { cast: false });
+        }
+        for (let k = 0; k < 6; k++) {
+          if ((k + r * 2) % 5 === 3) continue;   /* a few empty bays */
+          car(-w / 2 + 3.4 + 2.35 + k * 4.7, rz);
+        }
+      }
+    });
+  })();
+
+  /* ---------- I ❤ ACE LAWN (left of the entry road, just inside the gate) ---------- */
+  const LOVE = { x: -1.44, z: 48.83, ry: 0.949 };
+  (function buildILoveACE() {
+    withXform(LOVE.x, LOVE.z, LOVE.ry, () => {
+      pushGround(M.lawn, 9.0, 7.0, 0, 0.04, 0, 5, 5);
+      /* low hedge borders (sides + back) and front kerb */
+      pushBox(M.hedge, 9.4, 0.58, 0.62, 0, 0.32, -3.35);
+      pushBox(M.hedge, 0.62, 0.58, 6.8, -4.5, 0.32, 0);
+      pushBox(M.hedge, 0.62, 0.58, 6.8, 4.5, 0.32, 0);
+      pushBox(M.white, 9.0, 0.2, 0.3, 0, 0.1, 3.42);
+      addSign('iloveace', 8.0, 2.67, 0, 2.02, 0.82, 0);
+      /* low dark rail under the chrome letters */
+      pushBox(M.dark, 8.2, 0.2, 0.2, 0, 0.82, 0.82);
+      for (const lx of [-3.3, 3.3]) pushBox(M.dark, 0.22, 0.76, 0.22, lx, 0.38, 0.82);
+      /* pots with clipped shrubs flanking the lawn */
+      for (const p of [[-4.9, 3.1], [4.9, 3.1], [-4.9, -3.3], [4.9, -3.3]]) {
+        pushGeo(M.cream, new THREE.CylinderGeometry(0.55, 0.44, 0.62, 10), p[0], 0.31, p[1]);
+        pushGeo(M.hedge, new THREE.SphereGeometry(0.48, 7, 5), p[0], 0.88, p[1]);
+      }
+    });
+    excl(LOVE.x, LOVE.z, 9.0, 7.0, LOVE.ry, 0.8);
+  })();
+
+  /* ---------- BUS BAY (right of the entry road, inside the gate) ---------- */
+  const BUSB = { x: 18.2, z: 61.0, ry: 0.949 };
+  (function buildBusBay() {
+    function addBus(cx, cz, ry, len, colorMat, isService) {
+      withXform(cx, cz, ry, () => {
+        const wid = 2.5;
+        pushBox(colorMat, len, 1.55, wid, 0, 1.3, 0);
+        pushBox(colorMat, len, 1.0, wid, 0, 2.5, 0);
+        pushBox(M.dark, len * 0.86, 0.68, wid + 0.05, 0, 2.52, 0);
+        pushBox(M.glassDark, len * 0.82, 0.54, wid + 0.1, 0, 2.52, 0);
+        const bays = isService ? 2 : 4;
+        for (let i = -bays; i <= bays; i++) pushBox(M.dark, 0.12, 0.62, wid + 0.13, i * len * 0.82 / (bays * 2 + 1), 2.52, 0);
+        pushBox(M.white, len + 0.12, 0.3, wid + 0.04, 0, 3.08, 0);
+        pushBox(M.dark, len + 0.14, 0.34, wid + 0.06, 0, 0.5, 0);
+        pushBox(M.dark, 0.14, 1.25, wid * 0.92, len / 2 + 0.02, 2.2, 0);
+        pushBox(M.glassDark, 0.08, 1.02, wid * 0.78, len / 2 + 0.09, 2.24, 0);
+        pushBox(M.dark, 0.16, 0.42, wid * 0.96, len / 2 + 0.02, 0.62, 0);
+        for (const hz of [-wid * 0.33, wid * 0.33]) pushBox(M.lamp, 0.08, 0.28, 0.34, len / 2 + 0.11, 1.16, hz);
+        for (const hz of [-wid * 0.34, wid * 0.34]) pushBox(M.gateRed, 0.08, 0.28, 0.28, -len / 2 - 0.05, 1.3, hz);
+        if (isService) {
+          pushBox(M.blue, len + 0.02, 0.2, wid + 0.07, 0, 1.62, 0);
+          pushBox(M.white, len * 0.5, 0.5, wid * 0.8, -len * 0.2, 3.4, 0);
+        } else {
+          pushBox(M.dark, 0.12, 0.16, wid * 0.9, 0, 1.84, 0);
+          pushBox(M.slab, len * 0.3, 0.2, wid * 0.64, -len * 0.1, 3.32, 0);
+        }
+        for (const wx of [-len * 0.31, len * 0.31]) for (const wz of [-wid / 2 - 0.05, wid / 2 + 0.05]) {
+          pushGeo(M.dark, new THREE.CylinderGeometry(0.5, 0.5, 0.32, 12), wx, 0.5, wz, { rx: HALF_PI });
+        }
+      });
+    }
+    withXform(BUSB.x, BUSB.z, BUSB.ry, () => {
+      pushGround(M.road, 17.0, 12.2, 0, 0.044, 0, 8);
+      pushBox(M.cream, 17.2, 0.34, 0.36, 0, 0.17, 6.0);
+      pushBox(M.cream, 17.2, 0.34, 0.36, 0, 0.17, -6.0);
+      /* low canopy + bus bay sign facing the entry road */
+      pushBox(M.steel, 0.18, 3.5, 0.18, -5.0, 1.75, -6.2);
+      pushBox(M.steel, 0.18, 3.5, 0.18, 5.0, 1.75, -6.2);
+      pushBox(M.blue, 10.6, 0.28, 0.24, 0, 3.62, -6.2);
+      addSign('busbay', 5.4, 1.35, 0, 3.9, -6.3, Math.PI);
+      addBus(1.2, -2.75, 0, 8.6, M.busYellow, false);
+      addBus(1.2, 2.75, 0, 8.6, M.busYellow, false);
+      addBus(-5.0, 0, 0, 5.2, M.white, true);
+    });
+    excl(BUSB.x, BUSB.z, 17.0, 12.2, BUSB.ry, 1.0);
+  })();
+
+  /* ---------- SPORTS & GAMES ZONE (OSM courts + fields around the west wall) ---------- */
+  (function buildSports() {
+    /* --- basketball court inside the wall (OSM 1051811308) --- */
+    (function basketball() {
+      const b = P.sports.basketball;
+      withPlanXform(b, () => {
+        const w = b.w, d = b.d;
+        pushGround(M.earth, w + 5.4, d + 4.6, 0, 0.05, 0, 5);
+        pushGround(M.court, w, d, 0, 0.075, 0, w, d);
+        const x1 = -w / 2 - 0.9, x2 = w / 2 + 0.9, z1 = -d / 2 - 0.9, z2 = d / 2 + 0.9, fh = 2.7;
+        pushPanel(M.fence, x2 - x1, fh, 0, fh / 2 + 0.05, z2, 0, 0.8, 0.8);
+        pushPanel(M.fence, x2 - x1, fh, 0, fh / 2 + 0.05, z1, Math.PI, 0.8, 0.8);
+        pushPanel(M.fence, z2 - z1, fh, x1, fh / 2 + 0.05, 0, -HALF_PI, 0.8, 0.8);
+        pushPanel(M.fence, z2 - z1, fh, x2, fh / 2 + 0.05, 0, HALF_PI, 0.8, 0.8);
+        for (const px of [x1, 0, x2]) for (const pz of [z1, z2]) pushBox(M.hedge, 0.2, fh + 0.2, 0.2, px, (fh + 0.2) / 2, pz);
+        for (const pz of [0]) for (const px of [x1, x2]) pushBox(M.hedge, 0.2, fh + 0.2, 0.2, px, (fh + 0.2) / 2, pz);
+        pushBox(M.hedge, x2 - x1 + 0.3, 0.12, 0.12, 0, fh + 0.12, z2);
+        pushBox(M.hedge, x2 - x1 + 0.3, 0.12, 0.12, 0, fh + 0.12, z1);
+        pushBox(M.hedge, 0.12, 0.12, z2 - z1 + 0.3, x1, fh + 0.12, 0);
+        pushBox(M.hedge, 0.12, 0.12, z2 - z1 + 0.3, x2, fh + 0.12, 0);
+        for (const side of [-1, 1]) {
+          const px = side * (w / 2 - 0.6);
+          pushBox(M.steel, 0.18, 3.6, 0.18, px, 1.8, 0);
+          for (let k = 0; k < 4; k++) pushBox(k % 2 ? M.dark : M.busYellow, 0.5, 0.44, 0.56, px, 0.3 + k * 0.46, 0);
+          pushBox(M.steel, 0.72, 0.12, 0.14, px, 3.42, 0);
+          pushBox(M.white, 0.14, 1.05, 1.75, side * (w / 2 - 1.15), 3.25, 0);
+          pushBox(M.gateRed, 0.06, 0.62, 0.64, side * (w / 2 - 1.22), 3.25, 0, { cast: false });
+          pushGeo(M.gateRed, new THREE.TorusGeometry(0.34, 0.055, 6, 14), side * (w / 2 - 1.62), 2.98, 0, { rx: HALF_PI });
+        }
+      });
     })();
-    /* green badminton court beside the basketball fence, with steel posts and a white net */
+
+    /* --- cricket practice ground near the gate-left (OSM 1051811309) --- */
+    (function cricketNearGate() {
+      const b = P.sports.cricketNearGate;
+      withPlanXform(b, () => {
+        pushGround(M.earth, 18, 9.4, 0, 0.048, 0, 5);
+        pushGround(M.sand, 11.5, 2.5, 0, 0.065, -0.6, 5);
+        for (const px of [-4.7, 4.7]) pushBox(M.white, 0.12, 0.02, 2.5, px, 0.078, -0.6, { cast: false });
+        for (const px of [-5.5, 5.5]) for (const pz of [-0.92, -0.6, -0.28]) {
+          pushBox(M.wood, 0.07, 0.72, 0.07, px, 0.44, pz);
+        }
+        /* practice net cage along the north edge */
+        const nx1 = -4.8, nx2 = 4.8, nz = 3.35, nh = 2.35;
+        for (const px of [nx1, 0, nx2]) for (const pz of [nz - 1.0, nz + 1.0]) pushBox(M.gymGreen, 0.14, nh, 0.14, px, nh / 2 + 0.05, pz);
+        pushBox(M.gymGreen, nx2 - nx1 + 0.14, 0.12, 0.12, 0, nh, nz - 1.0);
+        pushBox(M.gymGreen, nx2 - nx1 + 0.14, 0.12, 0.12, 0, nh, nz + 1.0);
+        pushPanel(M.fence, nx2 - nx1, 2.0, 0, nh / 2 + 0.03, nz, 0, 0.8, 0.8);
+        pushPanel(M.fence, nx2 - nx1, 2.0, 0, nh / 2 + 0.03, nz + 1.0, 0, 0.8, 0.8);
+        pushPanel(M.fence, nx2 - nx1, 2.0, 0, nh / 2 + 0.03, nz - 1.0, 0, 0.8, 0.8);
+        pushPanel(M.fence, nx2 - nx1, 2.0, 0, nh + 0.02, nz, 0, 0.8, 0.8, { rx: -HALF_PI });
+        pushGround(M.clay, 9.6, 2.4, 0, 0.06, nz, 4);
+      });
+    })();
+
+    /* --- west cluster outside the wall: badminton, volleyball, sand pit, long jump --- */
     (function badminton() {
-      const bx = 38.9, bz = 50.2, bw = 5.8, bd = 11.6;
-      const g = new THREE.PlaneGeometry(bw, bd);
-      g.rotateX(-Math.PI / 2);
-      g.translate(bx, 0.072, bz);
-      bucketOf(M.badminton, false, true).geos.push(g);
-      for (const sx of [bx - bw / 2 + 0.05, bx + bw / 2 - 0.05]) pushBox(M.steel, 0.09, 1.55, 0.09, sx, 0.805, bz);
-      const netGeo = new THREE.PlaneGeometry(bw - 0.2, 0.78);
-      const nuv = netGeo.attributes.uv;
-      for (let i = 0; i < nuv.count; i++) nuv.setXY(i, nuv.getX(i) * 9, nuv.getY(i) * 1.4);
-      netGeo.translate(bx, 1.17, bz);
-      bucketOf(M.netWhite, false, false).geos.push(netGeo);
-      pushBox(M.white, bw - 0.12, 0.07, 0.05, bx, 1.57, bz, { cast: false });
+      const b = P.sports.badminton;
+      withPlanXform(b, () => {
+        pushGround(M.badminton, b.w, b.d, 0, 0.072, 0, b.w, b.d);
+        for (const sx of [-b.w / 2 + 0.15, b.w / 2 - 0.15]) pushBox(M.steel, 0.09, 1.55, 0.09, sx, 0.805, 0);
+        netPanel(b.w - 0.3, 0.78, 0, 1.17, 0, 0);
+        pushBox(M.white, b.w - 0.2, 0.07, 0.05, 0, 1.57, 0, { cast: false });
+      });
     })();
-    /* long-jump pit in the south-east strip of the sports ground: clay runway, take-off board, sand bed */
-    pushGround(M.clay, 8.0, 1.15, 60.8, 0.052, 59.4, 4);
-    pushGround(M.sand, 4.8, 1.8, 67.6, 0.058, 59.4, 2);
-    pushBox(M.white, 0.22, 0.03, 1.15, 64.55, 0.058, 59.4, { cast: false });
-    /* cricket nets: three green-framed lanes on red earth */
-    for (let lane = 0; lane < 3; lane++) {
-      const lz = 31.6 + lane * 4.2, lx1 = 46.4, lx2 = 55.2, lh = 2.5, lw = 3.4;
-      for (const px of [lx1, lx2]) for (const pz of [lz - lw / 2, lz + lw / 2]) pushBox(M.gymGreen, 0.16, lh, 0.16, px, lh / 2 + 0.05, pz);
-      pushBox(M.gymGreen, lx2 - lx1 + 0.16, 0.14, 0.14, (lx1 + lx2) / 2, lh + 0.05, lz - lw / 2);
-      pushBox(M.gymGreen, lx2 - lx1 + 0.16, 0.14, 0.14, (lx1 + lx2) / 2, lh + 0.05, lz + lw / 2);
-      pushPanel(M.fence, lx2 - lx1, lw, (lx1 + lx2) / 2, lh + 0.03, lz, 0, 0.8, 0.8, { rx: -Math.PI / 2 });
-      pushPanel(M.fence, lx2 - lx1, lh, (lx1 + lx2) / 2, lh / 2 + 0.05, lz - lw / 2, 0, 0.8, 0.8);
-      pushPanel(M.fence, lx2 - lx1, lh, (lx1 + lx2) / 2, lh / 2 + 0.05, lz + lw / 2, 0, 0.8, 0.8);
-      pushPanel(M.fence, lw, lh, lx2, lh / 2 + 0.05, lz, Math.PI / 2, 0.8, 0.8);
-      pushGround(M.clay, 7.6, 1.7, (lx1 + lx2) / 2, 0.06, lz, 4);
-    }
-    /* open gym: green posts with yellow and green bars, plus a second pull-up station */
-    const gy = 36.5, gx = 64.5;
-    for (const px of [gx - 2.2, gx + 2.2]) {
-      for (const pz of [gy - 1.5, gy + 1.5]) pushBox(M.gymGreen, 0.16, 2.7, 0.16, px, 1.35, pz);
-      pushBox(M.busYellow, 0.14, 0.14, 3.3, px, 2.66, gy);
-      pushBox(M.busYellow, 0.12, 0.12, 3.0, px, 2.0, gy);
-      pushBox(M.gymGreen, 0.12, 0.12, 2.4, px, 1.7, gy);
-      pushBox(M.busYellow, 0.12, 0.12, 3.0, px, 1.35, gy);
-    }
-    pushBox(M.busYellow, 4.6, 0.14, 0.14, gx, 2.66, gy - 1.5);
-    pushBox(M.busYellow, 4.6, 0.14, 0.14, gx, 2.66, gy + 1.5);
-    /* parallel bars station south of the main frame */
-    const sx = 66.2, sz = 30.6;
-    for (const pz of [sz - 1.3, sz + 1.3]) {
-      pushBox(M.gymGreen, 0.16, 2.3, 0.16, sx - 1.1, 1.15, pz);
-      pushBox(M.gymGreen, 0.16, 2.3, 0.16, sx + 1.1, 1.15, pz);
-      pushBox(M.busYellow, 2.5, 0.13, 0.13, sx, 2.3, pz);
-    }
-    pushBox(M.busYellow, 0.14, 0.14, 2.7, sx - 1.1, 1.5, sz);
-    pushBox(M.gymGreen, 0.14, 0.14, 2.7, sx + 1.1, 1.5, sz);
-    /* floodlight poles */
-    for (const f of [[38.6, 60.6, 0.8], [68.4, 25.4, -0.8]]) {
+    (function volleyball() {
+      const b = P.sports.volleyball;
+      withPlanXform(b, () => {
+        pushGround(M.sand, b.w + 2.6, b.d + 2.6, 0, 0.056, 0, 3);
+        pushGround(M.volley, b.w, b.d, 0, 0.068, 0, b.w, b.d);
+        pushBox(M.white, 0.14, 2.7, 0.14, -b.w / 2 + 0.4, 1.35, 0);
+        pushBox(M.white, 0.14, 2.7, 0.14, b.w / 2 - 0.4, 1.35, 0);
+        netPanel(b.w - 0.9, 0.95, 0, 2.05, 0, 0);
+        pushBox(M.white, b.w - 0.85, 0.09, 0.07, 0, 2.55, 0);
+        pushBox(M.gateRed, 0.06, 2.5, 0.06, -b.w / 2 + 0.36, 1.25, 0);
+        pushBox(M.gateRed, 0.06, 2.5, 0.06, b.w / 2 - 0.36, 1.25, 0);
+      });
+    })();
+    (function sandPit() {
+      const b = P.sports.sandPit;
+      withPlanXform(b, () => {
+        pushGround(M.sand, b.w, b.d, 0, 0.06, 0, 2);
+        for (const s of [-1, 1]) {
+          pushBox(M.cream, b.w + 0.3, 0.18, 0.22, 0, 0.09, s * (b.d / 2 + 0.1));
+          pushBox(M.cream, 0.22, 0.18, b.d, s * (b.w / 2 + 0.1), 0.09, 0);
+        }
+      });
+    })();
+    (function longJump() {
+      const b = P.sports.longJump;
+      withPlanXform(b, () => {
+        pushGround(M.sand, b.w, b.d, 0, 0.06, 0, 2);
+        pushBox(M.white, b.w + 0.3, 0.16, 0.2, 0, 0.08, -b.d / 2 - 0.08);
+        pushBox(M.white, b.w + 0.3, 0.16, 0.2, 0, 0.08, b.d / 2 + 0.08);
+        pushBox(M.white, 0.2, 0.16, b.d, -b.w / 2 - 0.08, 0.08, 0);
+        pushBox(M.white, 0.2, 0.16, b.d, b.w / 2 + 0.08, 0.08, 0);
+        pushGround(M.clay, 1.3, 7.2, 0, 0.058, b.d / 2 + 3.7, 4);
+        pushBox(M.white, 1.34, 0.03, 0.22, 0, 0.066, b.d / 2 + 0.35);
+      });
+    })();
+
+    /* --- cricket + football fields (OSM 1051811330 / 1051811331) --- */
+    (function cricketField() {
+      const b = P.sports.cricketField;
+      withPlanXform(b, () => {
+        const w = b.w, d = b.d;
+        pushGround(M.field, w, d, 0, 0.046, 0, 7, 7);
+        /* boundary rope + inner ring */
+        for (const s of [-1, 1]) {
+          pushBox(M.white, w - 0.5, 0.02, 0.14, 0, 0.054, s * (d / 2 - 0.6), { cast: false });
+          pushBox(M.white, 0.14, 0.02, d - 1.2, s * (w / 2 - 0.7), 0.054, 0, { cast: false });
+        }
+        pushGround(M.sand, 10.5, 2.5, 0, 0.06, 0, 5);
+        for (const px of [-4.6, 4.6]) pushBox(M.white, 0.12, 0.02, 2.5, px, 0.072, 0, { cast: false });
+        for (const px of [-5.4, 5.4]) for (const pz of [-0.9, 0, 0.9]) pushBox(M.wood, 0.07, 0.72, 0.07, px, 0.43, pz);
+        pushGeo(M.white, new THREE.RingGeometry(6.4, 6.52, 36).rotateX(-HALF_PI), 0, 0.06, 0, { cast: false });
+      });
+    })();
+    (function footballField() {
+      const b = P.sports.footballField;
+      withPlanXform(b, () => {
+        const w = b.w, d = b.d;
+        pushGround(M.field, w, d, 0, 0.046, 0, 7, 7);
+        for (const s of [-1, 1]) {
+          pushBox(M.white, w, 0.02, 0.14, 0, 0.054, s * (d / 2 - 0.45), { cast: false });
+          pushBox(M.white, 0.14, 0.02, d, s * (w / 2 - 0.45), 0.054, 0, { cast: false });
+        }
+        pushBox(M.white, 0.12, 0.02, d - 0.9, 0, 0.054, 0, { cast: false });
+        pushGeo(M.white, new THREE.RingGeometry(1.35, 1.47, 28).rotateX(-HALF_PI), 0, 0.056, 0, { cast: false });
+        for (const sx of [-1, 1]) {
+          const gx = sx * (w / 2 - 0.45);
+          for (const gz of [-1.25, 1.25]) pushBox(M.white, 0.14, 1.7, 0.14, gx, 0.9, gz);
+          pushBox(M.white, 0.14, 0.14, 2.6, gx, 1.72, 0);
+          pushBox(M.white, 0.02, 0.95, 2.6, gx - sx * 0.15, 1.05, 0, { cast: false });
+        }
+      });
+    })();
+
+    /* --- open gym + parallel bars + floodlights --- */
+    withXform(-73.0, -7.5, 2.478, () => {
+      const gx = 0, gy = 0;
+      for (const px of [gx - 2.2, gx + 2.2]) {
+        for (const pz of [gy - 1.5, gy + 1.5]) pushBox(M.gymGreen, 0.16, 2.7, 0.16, px, 1.35, pz);
+        pushBox(M.busYellow, 0.14, 0.14, 3.3, px, 2.66, gy);
+        pushBox(M.busYellow, 0.12, 0.12, 3.0, px, 2.0, gy);
+        pushBox(M.gymGreen, 0.12, 0.12, 2.4, px, 1.7, gy);
+        pushBox(M.busYellow, 0.12, 0.12, 3.0, px, 1.35, gy);
+      }
+      pushBox(M.busYellow, 4.6, 0.14, 0.14, gx, 2.66, gy - 1.5);
+      pushBox(M.busYellow, 4.6, 0.14, 0.14, gx, 2.66, gy + 1.5);
+      const sx2 = 0, sz2 = -5.2;
+      for (const pz of [sz2 - 1.3, sz2 + 1.3]) {
+        pushBox(M.gymGreen, 0.16, 2.3, 0.16, sx2 - 1.1, 1.15, pz);
+        pushBox(M.gymGreen, 0.16, 2.3, 0.16, sx2 + 1.1, 1.15, pz);
+        pushBox(M.busYellow, 2.5, 0.13, 0.13, sx2, 2.3, pz);
+      }
+    });
+    for (const f of [[-27.5, -47.0, 0.8], [-66.5, -8.5, -0.8], [-48.0, -11.0, 0.4]]) {
       pushBox(M.steel, 0.22, 10.4, 0.22, f[0], 5.2, f[1]);
       pushBox(M.steel, 3.2, 0.22, 0.22, f[0], 10.2, f[1], { ry: f[2] });
-      for (let i = -1; i <= 1; i++) {
-        pushBox(M.lamp, 0.7, 0.34, 0.8, f[0] + Math.cos(f[2]) * i * 1.1, 10.0, f[1] - Math.sin(f[2]) * i * 1.1);
-      }
+      for (let i = -1; i <= 1; i++) pushBox(M.lamp, 0.7, 0.34, 0.8, f[0] + Math.cos(f[2]) * i * 1.1, 10.0, f[1] - Math.sin(f[2]) * i * 1.1);
     }
+    /* exclusion rectangles for trees */
+    excl(P.sports.basketball.c[0], P.sports.basketball.c[1], 19, 13, P.sports.basketball.ry, 1);
+    excl(P.sports.cricketNearGate.c[0], P.sports.cricketNearGate.c[1], 21, 12, P.sports.cricketNearGate.ry, 1);
+    for (const k of ['badminton', 'volleyball', 'sandPit', 'longJump', 'cricketField', 'footballField']) {
+      const s = P.sports[k];
+      excl(s.c[0], s.c[1], s.w, s.d, s.ry, 1.2);
+    }
+    excl(-73.0, -7.5, 12, 12, 2.478, 1);
   })();
 
-  /* ---------- CENTRAL GARDENS: west ring garden + the big east lawn with its palm island ---------- */
+  /* ---------- CENTRAL GARDEN (OSM 1051811310) + running loop (1051811304–1306) ---------- */
   const flowerAnchors = [];
+  const palmSpots = [];
   (function buildGarden() {
-    const benchAt = (x, z, ry) => {
-      pushBox(M.wood, 1.7, 0.14, 0.62, x, 0.62, z, { ry: ry });
-      pushBox(M.dark, 1.4, 0.44, 0.14, x, 0.32, z, { ry: ry });
-    };
-    const planterAt = (x, z, r, seed) => {
-      pushGeo(M.cream, new THREE.CylinderGeometry(r, r + 0.07, 0.46, 16), x, 0.23, z);
-      pushGeo(M.earth, new THREE.CylinderGeometry(r - 0.14, r - 0.14, 0.05, 14), x, 0.475, z, { cast: false });
-      pushGeo(M.hedge, new THREE.SphereGeometry(r * 0.62, 8, 6), x, 0.46 + r * 0.42, z);
-      let s = (seed || 17) * 7919;
-      const next = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-      for (let k = 0; k < 5; k++) {
-        const a = next() * Math.PI * 2, rad = next() * r * 0.62;
-        flowerAnchors.push({ x: x + Math.cos(a) * rad, z: z + Math.sin(a) * rad, y: 0.46 + r * 0.42 + r * 0.5 });
-      }
-    };
-    const paverPath = (x1, z1, x2, z2, wid, y) => {
-      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
-      pushGround(M.paver, len + wid * 0.5, wid, (x1 + x2) / 2, y, (z1 + z2) / 2, 1.6, 1.6, Math.atan2(-dz, dx));
-    };
-    const paverNode = (x, z, r, y) => pushGeo(M.paver, new THREE.CircleGeometry(r, 14).rotateX(-Math.PI / 2), x, y, z);
-
-    /* west garden (between avenue and library path): circular paver ring round a raised palm island */
-    {
-      const cx = -19, cz = 38.6;
-      pushGeo(M.paver, new THREE.RingGeometry(2.4, 4.3, 30).rotateX(-Math.PI / 2), cx, 0.05, cz);
-      pushGeo(M.cream, new THREE.CylinderGeometry(2.3, 2.38, 0.38, 24), cx, 0.22, cz);
-      pushGeo(M.earth, new THREE.CircleGeometry(2.12, 22).rotateX(-Math.PI / 2), cx, 0.412, cz, { cast: false });
-      for (let k = 0; k < 5; k++) {
-        const a = k * 1.257 + 0.4;
-        pushGeo(M.hedge, new THREE.SphereGeometry(0.62, 7, 5), cx + Math.cos(a) * 1.5, 0.78, cz + Math.sin(a) * 1.5);
-      }
-      /* links to avenue footpath, library path and canteen branch */
-      paverPath(-14.75, cz, -11.25, cz, 1.5, 0.047);
-      paverPath(cx, 34.35, cx, 28.95, 1.5, 0.047);
-      paverPath(cx, 42.75, cx, 43.75, 1.6, 0.047);
-      /* benches facing the island */
-      for (const a of [0.45, 2.35, 3.4, 4.15]) {
-        benchAt(cx + Math.cos(a) * 4.95, cz + Math.sin(a) * 4.95, -(a + Math.PI / 2));
-      }
-      /* flanking planters between ring and library path */
-      planterAt(-24.8, 32.9, 0.95, 31);
-      planterAt(-21.5, 31.4, 0.9, 32);
-      planterAt(-16.5, 31.4, 0.9, 33);
+    const g = B.garden;
+    /* OSM footpath / jogging loop around the garden */
+    for (const r of P.running) {
+      const pts = r.pts.map(p => [p[0], p[1]]);
+      stripRoad(pts, 2.0, M.paver, 0.058, 2, 2);
     }
-
-    /* east central garden: the big lawn with circular ring path, palm island and meandering paths */
-    {
-      const cx = 23.5, cz = 36.3;
-      pushGround(M.lawn, 22.4, 15.0, 22.65, 0.038, 36.7, 5, 5);
-      pushGeo(M.paver, new THREE.RingGeometry(4.15, 4.95, 32).rotateX(-Math.PI / 2), cx, 0.056, cz);
-      pushGeo(M.cream, new THREE.CylinderGeometry(3.56, 3.66, 0.4, 28), cx, 0.24, cz);
-      pushGeo(M.earth, new THREE.CircleGeometry(3.4, 26).rotateX(-Math.PI / 2), cx, 0.447, cz, { cast: false });
-      for (let k = 0; k < 6; k++) {
-        const a = k * 1.047 + 0.2;
-        pushGeo(M.hedge, new THREE.SphereGeometry(0.78, 7, 5), cx + Math.cos(a) * 2.55, 0.92, cz + Math.sin(a) * 2.55);
+    withPlanXform(g, (T) => {
+      const toW = (lx, lz) => [T.x + lx * T.c + lz * T.s, T.z - lx * T.s + lz * T.c];
+      const toWS = (ps) => ps.map(p => toW(p[0], p[1]));
+      pushGround(M.lawn, 44.4, 28.8, 0, 0.036, 0, 5, 5);
+      /* tour-style formal garden: a big meandering outer loop path + central palm island */
+      const loopLocal = sampleClosedCurve([
+        [-18.0, -4.0], [-16.5, -9.2], [-9.0, -12.0], [0.0, -12.7], [9.0, -12.0],
+        [16.5, -9.0], [18.6, -3.0], [18.2, 4.2], [13.0, 9.3], [5.0, 12.3],
+        [-4.0, 12.6], [-12.0, 10.8], [-17.4, 6.4], [-19.0, 1.0]
+      ], 6);
+      pushRibbon(M.paver, loopLocal, 1.85, 0.058, 2.2, true);
+      /* circular ring path around a raised palm island */
+      pushGeo(M.paver, new THREE.RingGeometry(4.2, 4.95, 40).rotateX(-HALF_PI), 0, 0.056, 0);
+      pushGeo(M.cream, new THREE.CylinderGeometry(3.3, 3.42, 0.42, 30), 0, 0.25, 0);
+      pushGeo(M.earth, new THREE.CircleGeometry(3.12, 28).rotateX(-HALF_PI), 0, 0.468, 0, { cast: false });
+      for (let k = 0; k < 7; k++) {
+        const a = k * 0.898 + 0.2;
+        pushGeo(M.hedge, new THREE.SphereGeometry(0.7, 7, 5), Math.cos(a) * 2.35, 0.92, Math.sin(a) * 2.35);
       }
-      pushGeo(M.hedge, new THREE.SphereGeometry(1.0, 8, 6), cx, 1.0, cz);
-      /* meandering paver paths: west to the avenue, north-west to the auditorium path, south to the sports branch */
-      paverPath(11.25, cz, 18.65, cz, 1.6, 0.05);
-      paverPath(27.0, 33.05, 33.25, 31.3, 1.5, 0.05);
-      paverPath(22.75, 31.9, 18.0, 29.55, 1.5, 0.05);
-      paverPath(18.0, 29.55, 13.2, 29.55, 1.5, 0.05);
-      paverPath(23.6, 40.95, 27.6, 42.2, 1.5, 0.05);
-      paverPath(27.6, 42.2, 30.65, 43.95, 1.5, 0.05);
-      paverNode(27.6, 42.2, 0.92, 0.0505);
-      paverNode(18.0, 29.55, 0.92, 0.0505);
-      /* benches round the ring */
+      pushGeo(M.hedge, new THREE.SphereGeometry(0.92, 8, 6), 0, 1.0, 0);
+      /* radial spokes ring → outer loop, plus diagonal walkways to the blocks */
+      const spoke = (pts, wid) => pushRibbon(M.paver, pts, wid || 1.7, 0.059, 2.0, false);
+      spoke([[-4.6, 0], [-8.5, 0], [-12.5, 0], [-15.4, 0]]);
+      spoke([[4.6, 0], [8.5, 0], [12.5, 0], [15.4, 0]]);
+      spoke([[0, -4.8], [0, -8.6], [0, -12.2]]);
+      spoke([[0, 4.8], [0, 8.6], [0, 12.0]]);
+      spoke([[-3.4, 3.5], [-7.2, 6.4], [-11.6, 8.6], [-15.2, 9.9]]);
+      spoke([[3.4, 3.5], [7.2, 6.2], [11.8, 8.2], [15.0, 9.4]]);
+      spoke([[-3.4, -3.5], [-7.4, -6.2], [-12.2, -8.2], [-15.2, -9.2]]);
+      spoke([[3.4, -3.5], [7.4, -6.4], [12.0, -8.4], [15.4, -9.6]]);
+      /* small circular path plazas where the spokes meet the outer loop */
+      for (const p of [[-15.4, 0], [15.4, 0], [0, -12.3], [0, 12.0]]) {
+        pushGeo(M.paver, new THREE.CircleGeometry(1.55, 18).rotateX(-HALF_PI), p[0], 0.060, p[1]);
+      }
+      /* raised flower parterres in the four lawn quadrants */
+      for (const [px, pz] of [[-10.4, 6.3], [10.4, 5.9], [-10.4, -6.3], [10.4, -6.4]]) {
+        pushBox(M.cream, 5.4, 0.26, 2.9, px, 0.13, pz);
+        pushBox(M.earth, 5.0, 0.08, 2.5, px, 0.3, pz, { cast: false });
+        pushBox(M.hedge, 4.7, 0.42, 0.42, px, 0.5, pz - 1.05);
+        pushBox(M.hedge, 4.7, 0.42, 0.42, px, 0.5, pz + 1.05);
+        for (let k = 0; k < 9; k++) {
+          const w = toW(px + (k - 4) * 0.52, pz + ((k % 3) - 1) * 0.45);
+          flowerAnchors.push({ x: w[0], z: w[1], y: 0.56, ring: true });
+        }
+      }
+      /* benches facing the ring */
       for (const a of [0.35, 1.9, 2.7, 3.5, 5.95]) {
-        benchAt(cx + Math.cos(a) * 5.75, cz + Math.sin(a) * 5.75, -(a + Math.PI / 2));
+        const bx = Math.cos(a) * 5.65, bz = Math.sin(a) * 5.65, bry = -(a + HALF_PI);
+        pushBox(M.wood, 1.7, 0.14, 0.62, bx, 0.62, bz, { ry: bry });
+        pushBox(M.dark, 1.4, 0.44, 0.14, bx, 0.32, bz, { ry: bry });
       }
-      /* round raised planters with clipped shrubs */
+      /* round raised planters with clipped shrubs and flowers near the corners */
       let pi = 1;
-      for (const p of [[14.2, 31.2, 0.92], [18.0, 42.6, 0.95], [26.4, 30.4, 0.9], [32.2, 35.0, 0.95], [15.6, 40.0, 0.92], [31.2, 40.0, 0.95], [15.2, 42.0, 0.85], [28.2, 30.0, 0.88], [12.8, 33.9, 0.85], [24.2, 30.1, 0.84]]) {
+      const planterAt = (x, z, r, seed) => {
+        pushGeo(M.cream, new THREE.CylinderGeometry(r, r + 0.07, 0.46, 16), x, 0.23, z);
+        pushGeo(M.earth, new THREE.CylinderGeometry(r - 0.14, r - 0.14, 0.05, 14), x, 0.475, z, { cast: false });
+        pushGeo(M.hedge, new THREE.SphereGeometry(r * 0.62, 8, 6), x, 0.46 + r * 0.42, z);
+        let s = (seed || 17) * 7919;
+        const next = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+        for (let k = 0; k < 5; k++) {
+          const a = next() * Math.PI * 2, rad = next() * r * 0.62;
+          const w = toW(x + Math.cos(a) * rad, z + Math.sin(a) * rad);
+          flowerAnchors.push({ x: w[0], z: w[1], y: 0.46 + r * 0.42 + r * 0.5 });
+        }
+      };
+      for (const p of [[-17.4, 10.4, 0.9], [17.4, 9.8, 0.9], [-17.2, -10.6, 0.86], [17.2, -10.4, 0.88], [5.2, 2.6, 0.72], [-5.2, -2.6, 0.72]]) {
         planterAt(p[0], p[1], p[2], 50 + pi++);
       }
+      /* palms on the island and around the garden edge */
+      for (const p of [[-0.8, 0.35, 8.0], [0.6, -0.65, 7.4], [0.75, 0.85, 8.5], [-0.5, -0.9, 7.2], [0.0, 0.1, 9.1]]) {
+        const w = toW(p[0], p[1]);
+        palmSpots.push({ x: w[0], z: w[1], h: p[2] });
+      }
+      for (const p of [[-20.6, -12.6], [20.2, -12.4], [-20.4, 12.4], [20.4, 12.4], [-15.5, 6.0], [15.5, 0]]) {
+        const w = toW(p[0], p[1]);
+        palmSpots.push({ x: w[0], z: w[1], h: rr(8.2, 10.2) });
+      }
+      /* big rain-tree canopies framing the garden corners (like the tour's shaded garden) */
+      for (const p of [[-20.6, -9.2, 8.0, 4.2], [-20.8, 9.4, 7.6, 3.9], [20.4, -9.4, 8.2, 4.3], [20.6, 8.6, 7.8, 4.0], [-13.8, -12.0, 7.4, 3.8], [13.6, -12.2, 7.6, 3.8], [19.6, 0.6, 7.2, 3.8], [-19.6, -1.2, 7.4, 3.8]]) {
+        const w = toW(p[0], p[1]);
+        layoutTrees.push({ x: w[0], z: w[1], h: p[2], r: p[3], tone: layoutTrees.length % 6 });
+      }
+      /* flower bands hugging the ring path and the outer loop */
+      for (let i = 0; i < 46; i++) {
+        const a = rnd() * Math.PI * 2, r = 5.1 + rnd() * 0.6;
+        const w = toW(Math.cos(a) * r, Math.sin(a) * r);
+        flowerAnchors.push({ x: w[0], z: w[1], y: 0.34, ring: true });
+      }
+      for (let i = 0; i < 44; i++) {
+        const a = i * 0.1428 + rnd() * 0.07;
+        const px = Math.cos(a) * (16.2 + rnd() * 1.1), pz = Math.sin(a) * (10.4 + rnd() * 0.9);
+        const w = toW(px, pz);
+        flowerAnchors.push({ x: w[0], z: w[1], y: 0.34, ring: true });
+      }
+      /* hedge strips around the outer lawn corners */
+      for (const s of [-1, 1]) {
+        pushBox(M.hedge, 9.0, 0.6, 0.7, -15.6, 0.34, s * 13.4);
+        pushBox(M.hedge, 9.0, 0.6, 0.7, 15.6, 0.34, s * 13.4);
+      }
+    });
+    excl(g.c[0], g.c[1], g.w, g.d, g.ry, 1.0);
+  })();
+
+  /* ---------- PERIMETER WALL along the OSM boundary ---------- */
+  (function buildPerimeter() {
+    const bp = P.boundary;
+    function wallSeg(x1, z1, x2, z2) {
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+      if (len < 0.5) return;
+      const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2, ry = Math.atan2(-dz, dx);
+      withXform(cx, cz, ry, () => {
+        pushBox(M.cream, len, 2.5, 0.52, 0, 1.25, 0);
+        pushBox(M.cream, len, 0.24, 0.72, 0, 2.62, 0);
+        const n = Math.max(1, Math.round(len / 11));
+        for (let i = 0; i <= n; i++) {
+          const px = -len / 2 + (len * i) / n;
+          if (i === 0 || i === n) continue;
+          pushBox(M.brick, 1.1, 3.15, 1.1, px, 1.57, 0);
+          pushBox(M.white, 1.3, 0.2, 1.3, px, 3.24, 0);
+        }
+      });
+    }
+    for (let i = 0; i < bp.length; i++) {
+      const a = bp[i], b = bp[(i + 1) % bp.length];
+      /* the front edge D→E is the gate side: replaced by the gate walls below */
+      if (i === 3) continue;
+      if (i === 8) {
+        /* west edge I→A: leave an access opening for the sports grounds */
+        const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+        const ux = dx / len, uz = dz / len;
+        const t0 = 12, t1 = 24;
+        wallSeg(a[0], a[1], a[0] + ux * t0, a[1] + uz * t0);
+        wallSeg(a[0] + ux * t1, a[1] + uz * t1, b[0], b[1]);
+        for (const t of [t0, t1]) {
+          const px = a[0] + ux * t, pz = a[1] + uz * t;
+          pushBox(M.brick, 1.35, 3.4, 1.35, px, 1.7, pz);
+          pushBox(M.white, 1.6, 0.24, 1.6, px, 3.52, pz);
+        }
+        continue;
+      }
+      wallSeg(a[0], a[1], b[0], b[1]);
+    }
+    /* connect the wall ends to the gate walls */
+    wallSeg(bp[3][0], bp[3][1], 22.36, 80.0);
+    wallSeg(-22.36, 48.0, bp[4][0], bp[4][1]);
+    /* hedges just inside stretches of the front/side boundary */
+    pushBox(M.hedge, 1.1, 1.0, 32, 47.5, 0.5, -62.0, { ry: -0.807 });
+    /* low hedges + planters along the entry footpaths */
+    for (const lz of [-6.5, -12.5]) {
+      withXform(0, 64, -0.622, () => {
+        pushBox(M.hedge, 1.0, 0.65, 3.0, 6.6, 0.36, lz);
+        pushBox(M.cream, 1.15, 0.26, 3.2, 6.6, 0.13, lz);
+      });
     }
   })();
 
-  /* ---------- PERIMETER WALLS + HEDGES ---------- */
-  (function buildPerimeter() {
-    function wallRun(x1, z1, x2, z2, horizontal) {
-      const len = Math.hypot(x2 - x1, z2 - z1);
-      const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
-      if (horizontal) {
-        pushBox(M.cream, len, 2.6, 0.55, cx, 1.3, cz);
-        pushBox(M.cream, len, 0.24, 0.75, cx, 2.72, cz);
-        for (let x = x1; x <= x2 + 0.01; x += 11) {
-          pushBox(M.brick, 1.2, 3.3, 1.2, x, 1.65, cz);
-          pushBox(M.white, 1.4, 0.22, 1.4, x, 3.4, cz);
-        }
-      } else {
-        pushBox(M.cream, 0.55, 2.6, len, cx, 1.3, cz);
-        pushBox(M.cream, 0.75, 0.24, len, cx, 2.72, cz);
-        for (let z = z1; z <= z2 + 0.01; z += 11) {
-          pushBox(M.brick, 1.2, 3.3, 1.2, cx, 1.65, z);
-          pushBox(M.white, 1.4, 0.22, 1.4, cx, 3.4, z);
-        }
+  /* ---------- STREET FURNITURE: lamps + directory board ---------- */
+  (function buildStreetFurniture() {
+    const lampPositions = [];
+    function lamp(x, z, bannerSide) {
+      pushBox(M.steel, 0.16, 6.4, 0.16, x, 3.2, z);
+      pushBox(M.steel, 0.1, 0.1, 1.0, x, 6.35, z + 0.35);
+      pushBox(M.steel, 0.5, 0.12, 0.5, x, 6.22, z + 0.45);
+      lampPositions.push({ x, y: 6.0, z: z + 0.45 });
+      if (bannerSide) {
+        pushBox(M.blue, 0.08, 2.0, 0.8, x + bannerSide * 0.1, 4.7, z);
+        pushBox(M.white, 0.09, 0.22, 0.8, x + bannerSide * 0.11, 5.42, z);
+        pushBox(M.busYellow, 0.09, 0.2, 0.8, x + bannerSide * 0.11, 4.0, z);
       }
     }
-    wallRun(-74, -76, 74, -76, true);
-    wallRun(-74, -76, -74, 64, false);
-    wallRun(74, -76, 74, 64, false);
-    wallRun(-74, 64, -25, 64, true);
-    wallRun(25, 64, 74, 64, true);
-    /* hedges just inside the front and side walls */
-    pushBox(M.hedge, 46, 1.1, 1.1, -48, 0.55, 62.2);
-    pushBox(M.hedge, 46, 1.1, 1.1, 48, 0.55, 62.2);
-    pushBox(M.hedge, 1.2, 1.1, 128, -72.2, 0.55, -6);
-    pushBox(M.hedge, 1.2, 1.1, 128, 72.2, 0.55, -6);
-    pushBox(M.hedge, 138, 1.1, 1.2, 0, 0.55, -74.2);
-    /* low hedges + planters along the avenue footpaths */
-    for (const z of [48, 36, 12, 0, -14]) {
-      for (const side of [-1, 1]) {
-        pushBox(M.hedge, 1.0, 0.7, 5.2, side * 11.75, 0.38, z);
-        pushBox(M.cream, 1.2, 0.28, 5.4, side * 11.75, 0.14, z);
-      }
+    /* lamps along the entry road, the loop and the main block approaches */
+    for (const p of [[-4.7, -4.8], [5.6, -3.6], [5.6, -11.4], [-4.7, -15.0]]) {
+      const w = xfPoint(0, 64, -0.622, p[0], p[1]);
+      lamp(w[0], w[1], p[0] < 0 ? 1 : -1);
     }
+    for (const p of [[-9.5, 25.5], [8.6, 28.0], [-20.5, 18.5], [20.5, 14.0], [-17.5, -11.5], [17.0, -12.5], [35.0, -33.5], [26.0, -43.0], [43.0, -61.0], [-52.0, 19.0], [56.0, 20.0], [-36.0, -28.0]]) {
+      lamp(p[0], p[1]);
+    }
+    /* white two-panel campus directory signpost right of the entry road */
+    (function directoryBoard() {
+      const px = 8.4, pz = 50.2, ry = -0.94;
+      withXform(px, pz, ry, () => {
+        pushBox(M.dark, 0.16, 4.5, 0.16, -0.9, 2.25, -0.03);
+        pushBox(M.steel, 0.5, 0.14, 0.5, -0.9, 0.07, -0.03);
+        pushBox(M.steel, 2.07, 2.49, 0.08, -1.03, 3.3, -0.06);
+        pushBox(M.steel, 2.07, 1.44, 0.08, 2.12, 3.55, -0.06);
+        addSign('dirL', 2.05, 2.47, -1.03, 3.3, 0.0, 0);
+        addSign('dirR', 2.05, 1.42, 2.12, 3.55, 0.0, 0);
+        addSign('dirL', 2.05, 2.47, -1.03, 3.3, -0.11, Math.PI);
+      });
+    })();
+    const globeGeo = new THREE.SphereGeometry(0.3, 8, 6);
+    instanced(globeGeo, M.lamp, lampPositions, null, false, false);
   })();
 
   /* =====================================================================
      LANDSCAPING — instanced rain trees, royal palms, flowers
      ===================================================================== */
-  const EXCL = [
-    [-15, 15, -36, 134], [-24, 24, -64, -29], [-71, -27, -49, -8],
-    [-63, -26, 1, 29], [27, 71, -45, -6], [29, 71, -1, 30],
-    [-71, -24, 26, 51], [-71, -25, 49, 65], [35, 73, 21, 65],
-    [12, 38, 43, 63], [-72, -21, -74, -53], [31, 72, -73, -51],
-    [-28, -7, 26, 55], [-28, -10, 52, 63],
-    [-27, -18, 14, 30], [11.4, 34.2, 28.8, 44.5]
-  ];
-  function blocked(x, z, pad) {
-    pad = pad || 0;
-    for (const r of EXCL) {
-      if (x > r[0] - pad && x < r[1] + pad && z > r[2] - pad && z < r[3] + pad) return true;
+  function pointInPoly(x, z, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], zi = poly[i][1], xj = poly[j][0], zj = poly[j][1];
+      if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+  function distSeg(px, pz, x1, z1, x2, z2) {
+    const dx = x2 - x1, dz = z2 - z1;
+    const l2 = dx * dx + dz * dz;
+    let t = l2 ? ((px - x1) * dx + (pz - z1) * dz) / l2 : 0;
+    t = clamp(t, 0, 1);
+    return Math.hypot(px - (x1 + dx * t), pz - (z1 + dz * t));
+  }
+  function nearRoad(x, z, pad) {
+    for (const r of P.roads) {
+      const hw = r.width / 2 + pad;
+      for (let i = 0; i < r.pts.length - 1; i++) {
+        if (distSeg(x, z, r.pts[i][0], r.pts[i][1], r.pts[i + 1][0], r.pts[i + 1][1]) < hw) return true;
+      }
     }
     return false;
   }
+  function blocked(x, z, pad) {
+    pad = pad || 0;
+    for (const e of EXCL) {
+      const dx = x - e.cx, dz = z - e.cz;
+      const lx = dx * e.c - dz * e.s, lz = dx * e.s + dz * e.c;
+      if (Math.abs(lx) < e.hw + pad && Math.abs(lz) < e.hd + pad) return true;
+    }
+    return false;
+  }
+  /* keep the landmark camera sightlines clear of big tree canopies */
+  const VIEW_SEGMENTS = STOPS.map(s => [s.pos[0], s.pos[2], s.tgt[0], s.tgt[2]]);
+  VIEW_SEGMENTS.push([-10, 102, 2, 64], [12, 64, 2, 64], [6, 64, 0, 16]);
+  function sightBlocked(x, z, r) {
+    const pad = (r || 4) * 0.8 + 2.1;
+    for (const v of VIEW_SEGMENTS) {
+      if (distSeg(x, z, v[0], v[1], v[2], v[3]) < pad) return true;
+    }
+    return false;
+  }
+  /* gate + entry lanes */
+  EXCL.push({ cx: 0, cz: 64, hw: 29.5, hd: 7, c: Math.cos(-0.622), s: Math.sin(-0.622) });
 
   const treeSpots = [];
-  /* perimeter belt + scattered clusters (seeded, repeatable) */
-  /* roadside rain trees along the approach road outside the gate
-     (east side set back so the gate sign stays readable from the outside view) */
-  for (const side of [-1, 1]) {
-    for (let z = 73; z <= 131; z += 9.2) {
-      if (side < 0 || z >= 99) {
-        treeSpots.push({ x: side * rr(20.8, 23.2), z: z + rr(-1.6, 1.6), h: rr(5.8, 7.8), r: rr(3.4, 4.6), tone: Math.floor(rnd() * 6) });
-      }
-      if (rnd() > 0.35) {
-        const bx = side > 0 && z < 99 ? rr(27, 33) : rr(27, 33);
-        treeSpots.push({ x: side * bx, z: z + rr(-3, 3), h: rr(5.6, 8.0), r: rr(3.4, 4.8), tone: Math.floor(rnd() * 6) });
+  /* deliberate garden canopies collected while the garden was built */
+  for (const t of layoutTrees) if (!sightBlocked(t.x, t.z, t.r)) treeSpots.push(t);
+  /* big rain trees lining the entry avenue (as in the tour's tree-lined drive) */
+  (function avenueTrees() {
+    for (const lz of [-4.2, -10.6, -17.0, -23.4]) {
+      for (const lx of [-7.9, 7.9]) {
+        const w = xfPoint(0, 64, -0.622, lx, lz);
+        if (blocked(w[0], w[1], 1.8) || sightBlocked(w[0], w[1], 4.0)) continue;
+        if (Math.hypot(w[0], w[1] - 64) < 9) continue;
+        let ok = true;
+        for (const t of treeSpots) { const dx = t.x - w[0], dz = t.z - w[1]; if (dx * dx + dz * dz < 30) { ok = false; break; } }
+        if (!ok) continue;
+        treeSpots.push({ x: w[0], z: w[1], h: rr(6.6, 8.2), r: rr(3.6, 4.5), tone: treeSpots.length % 6 });
       }
     }
+  })();
+  /* road-side rain trees along the outside approach road (kept clear of the gate view) */
+  {
+    const x1 = -4.35, z1 = 71.31, x2 = 42.99, z2 = 125.07;
+    const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
+    for (let t = 26; t < len; t += 11.5) {
+      const px = x1 + ux * t, pz = z1 + uz * t;
+      const rx = uz * 10.5, rz = -ux * 10.5;
+      const tx = px + rx + rr(-1.2, 1.2), tz = pz + rz + rr(-1.2, 1.2);
+      if (Math.hypot(tx, tz - 64) < 30 || blocked(tx, tz, 2.5) || sightBlocked(tx, tz, 4.0)) continue;
+      treeSpots.push({ x: tx, z: tz, h: rr(5.8, 7.8), r: rr(3.2, 4.4), tone: Math.floor(rnd() * 6) });
+    }
   }
-  for (let i = 0; i < 3200 && treeSpots.length < 128; i++) {
-    const x = rr(-69, 69), z = rr(-71, 60);
-    if (blocked(x, z, 2.4)) continue;
+  /* tree row just inside the campus boundary wall (frames the campus like the tour aerials) */
+  (function boundaryTrees() {
+    const bp = P.boundary;
+    const cx = 12, cz = -16;
+    for (let i = 0; i < bp.length; i++) {
+      const a = bp[i], b = bp[(i + 1) % bp.length];
+      const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+      if (len < 12) continue;
+      let nx = -dz / len, nz = dx / len;
+      if ((cx - a[0]) * nx + (cz - a[1]) * nz < 0) { nx = -nx; nz = -nz; }
+      const n = Math.max(1, Math.round(len / 11.5));
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n;
+        const off = rr(4.2, 6.4);
+        const tx = a[0] + dx * t + nx * off, tz = a[1] + dz * t + nz * off;
+        if (!pointInPoly(tx, tz, bp)) continue;
+        if (Math.hypot(tx, tz - 64) < 22) continue;
+        if (blocked(tx, tz, 3.0) || nearRoad(tx, tz, 3.2) || sightBlocked(tx, tz, 4.2)) continue;
+        let ok = true;
+        for (const t2 of treeSpots) { const ex = t2.x - tx, ez = t2.z - tz; if (ex * ex + ez * ez < 38) { ok = false; break; } }
+        if (!ok) continue;
+        treeSpots.push({ x: tx, z: tz, h: rr(6.2, 8.4), r: rr(3.6, 4.8), tone: Math.floor(rnd() * 6) });
+      }
+    }
+  })();
+  /* scattered campus trees + outer belt (kept lighter than the formal rows so the grounds stay readable) */
+  let tries = 0;
+  const innerTarget = treeSpots.length + 40;
+  while (treeSpots.length < innerTarget && tries++ < 14000) {
+    const x = rr(-66, 62), z = rr(-106, 86);
+    if (!pointInPoly(x, z, P.boundary)) continue;
+    if (blocked(x, z, 2.6) || nearRoad(x, z, 2.6) || sightBlocked(x, z, 3.6)) continue;
     let ok = true;
-    for (const t of treeSpots) {
-      const dx = t.x - x, dz = t.z - z;
-      if (dx * dx + dz * dz < 21) { ok = false; break; }
-    }
+    for (const t of treeSpots) { const dx = t.x - x, dz = t.z - z; if (dx * dx + dz * dz < 44) { ok = false; break; } }
     if (!ok) continue;
-    /* keep the avenue corridor open besides the palms */
-    if (Math.abs(x) < 17.5 && z > -32 && z < 66) continue;
-    treeSpots.push({ x, z, h: rr(5.2, 8.2), r: rr(3.0, 4.8), tone: Math.floor(rnd() * 6) });
+    treeSpots.push({ x, z, h: rr(5.4, 8.0), r: rr(3.2, 4.4), tone: Math.floor(rnd() * 6) });
   }
-  /* a few deliberate shade trees inside the campus lawns */
-  for (const p of [[-17.5, 18, 6.8, 4.0], [17, 32, 6.4, 3.8], [32.4, 42.6, 6.2, 3.4], [-67, 8, 7.0, 4.2], [67, -2, 7.3, 4.4], [-68, -54, 6.2, 3.6], [68, -50, 6.4, 3.8], [-24, -52, 6.6, 3.8], [24, -44, 6.2, 3.6], [-17.0, 51.2, 7.0, 3.8], [17.3, 21.6, 7.0, 4.0]]) {
-    treeSpots.push({ x: p[0], z: p[1], h: p[2], r: p[3], tone: treeSpots.length % 6 });
+  tries = 0;
+  const outerTarget = treeSpots.length + 80;
+  while (treeSpots.length < outerTarget && tries++ < 12000) {
+    const x = rr(-100, 92), z = rr(-132, 122);
+    if (pointInPoly(x, z, P.boundary)) continue;
+    if (blocked(x, z, 3.0) || nearRoad(x, z, 2.8) || sightBlocked(x, z, 3.8)) continue;
+    let ok = true;
+    for (const t of treeSpots) { const dx = t.x - x, dz = t.z - z; if (dx * dx + dz * dz < 92) { ok = false; break; } }
+    if (!ok) continue;
+    treeSpots.push({ x, z, h: rr(5.2, 8.0), r: rr(3.2, 4.5), tone: Math.floor(rnd() * 6) });
+  }
+  /* deliberate shade trees near paths and lawns */
+  for (const p of [[-22.5, 16.0, 7.4, 4.4], [17.2, 7.5, 6.9, 4.0], [-35.0, -29.5, 6.6, 3.9], [23.0, 47.0, 6.8, 4.0], [-55.0, 24.5, 7.0, 4.2], [47.0, 15.0, 6.7, 4.0], [-9.0, -16.5, 6.4, 3.5], [33.0, -22.0, 6.6, 3.7]]) {
+    if (!blocked(p[0], p[1], 1.5) && !nearRoad(p[0], p[1], 1.6) && !sightBlocked(p[0], p[1], p[3])) {
+      let clear = true;
+      for (const t of treeSpots) { const dx = t.x - p[0], dz = t.z - p[1]; if (dx * dx + dz * dz < 24) { clear = false; break; } }
+      if (clear) treeSpots.push({ x: p[0], z: p[1], h: p[2], r: p[3], tone: treeSpots.length % 6 });
+    }
   }
 
   const leafPalette = ['#3f7a2e', '#4d8a37', '#356b28', '#5a9640', '#2f6024', '#6d9a3c'];
   (function buildTrees() {
     const trunkGeo = new THREE.CylinderGeometry(0.3, 0.5, 1, 6);
     const parts = [];
-    const blobs = [[0, 0, 0, 1], [0.78, -0.24, 0.2, 0.72], [-0.72, -0.2, -0.24, 0.68], [0.08, 0.48, -0.08, 0.64]];
+    const blobs = [[0, 0, 0, 1.0], [0.82, -0.22, 0.24, 0.74], [-0.78, -0.18, -0.26, 0.7], [0.1, 0.5, -0.06, 0.66], [-0.16, -0.46, 0.42, 0.62]];
     for (const b of blobs) {
-      const g = new THREE.SphereGeometry(1, 7, 5);
+      const g = new THREE.SphereGeometry(1, 8, 6);
       g.scale(b[3], b[3] * 0.82, b[3]);
       g.translate(b[0], b[1], b[2]);
       parts.push(g);
     }
     const canopyGeo = mergeGeometries(parts, false);
-    /* baked ambient shading on the canopy: darker underside, sunlit crown (multiplies instance tint) */
     {
       const cp = canopyGeo.attributes.position;
       const shade = new Float32Array(cp.count * 3);
@@ -2533,42 +3272,45 @@
     for (const t of treeSpots) {
       trunkT.push({ x: t.x, y: t.h / 2, z: t.z, sx: 1, sy: t.h, sz: 1 });
       canopyT.push({ x: t.x, y: t.h + t.r * 0.42, z: t.z, sx: t.r, sy: t.r, sz: t.r, ry: rnd() * 6.28 });
-      colors.push(leafPalette[t.tone]);
+      colors.push(leafPalette[t.tone % leafPalette.length]);
     }
     instanced(trunkGeo, M.trunk, trunkT, null, true, false);
     instanced(canopyGeo, M.leaf, canopyT, colors, true, false);
   })();
 
-  /* royal palms */
-  const palmSpots = [];
-  for (let z = 56; z >= -24; z -= 8) {
-    palmSpots.push({ x: 12.5, z, h: rr(8.6, 10.4) });
-    if (z < 34 || z > 48) palmSpots.push({ x: -12.5, z, h: rr(8.6, 10.4) });
-  }
-  for (const p of [
-    [-17.2, -33.4], [-12.0, -32.6], [12.0, -32.6], [17.2, -33.4],
-    [-61, 19], [-26.5, 11], [36.4, 29.2], [62.8, 29.2],
-    [-52, -27], [-45.5, -16.5], [-62.5, -55.6], [-39.5, -55.6],
-    [41, -55.2], [61.8, -55.2], [-59.6, 43.6], [-24.4, 31.2],
-    [-24.6, 35.6], [-24.8, 46.4], [40.2, 44.2], [-66.5, 26.5],
-    [67.5, 30.5], [-68.5, 57.2], [8.5, 44.5]
-  ]) {
-    palmSpots.push({ x: p[0], z: p[1], h: rr(8.4, 10.6) });
-  }
-  /* garden-island palms: west ring garden and the east central garden */
-  for (const p of [
-    [-20.0, 38.9, 8.0], [-18.3, 37.7, 7.4], [-18.2, 39.9, 8.4],
-    [22.2, 36.7, 7.2], [23.7, 34.9, 7.8], [25.0, 36.9, 7.0], [23.2, 37.8, 8.1], [23.6, 36.4, 6.6]
-  ]) {
-    palmSpots.push({ x: p[0], z: p[1], h: p[2] });
-  }
-  /* dense royal-palm grove behind the I ❤ ACE letters */
-  for (const p of [
-    [17.8, 47.2, 8.4], [20.3, 46.9, 9.3], [22.9, 47.3, 8.2], [25.5, 46.8, 9.5],
-    [28.1, 47.2, 8.5], [30.7, 46.9, 9.1], [33.2, 47.3, 8.3]
-  ]) {
-    palmSpots.push({ x: p[0], z: p[1], h: p[2] });
-  }
+  /* royal palms: avenue, lawn grove, garden edges, block forecourts */
+  (function placePalms() {
+    for (const p of layoutPalms) palmSpots.push(p);
+    /* entry avenue */
+    for (const p of [[5.9, -4.4], [5.9, -8.2], [-6.3, -11.4], [-6.3, -15.0]]) {
+      const w = xfPoint(0, 64, -0.622, p[0], p[1]);
+      palmSpots.push({ x: w[0], z: w[1], h: rr(8.8, 10.4) });
+    }
+    /* dense royal-palm grove behind the I ❤ ACE letters */
+    for (const p of [[-3.1, -2.35, 8.4], [-2.0, -2.55, 9.2], [-0.9, -2.3, 8.2], [0.2, -2.6, 9.4], [1.3, -2.35, 8.5], [2.4, -2.5, 9.1], [3.3, -2.3, 8.3]]) {
+      const w = xfPoint(LOVE.x, LOVE.z, LOVE.ry, p[0], p[1]);
+      palmSpots.push({ x: w[0], z: w[1], h: p[2] });
+    }
+    /* around the main blocks (local frame → world) */
+    const addAt = (b, pts) => {
+      for (const p of pts) {
+        const w = xfPoint(b.c[0], b.c[1], b.ry, p[0], p[1]);
+        if (!blocked(w[0], w[1], 0.5) && !nearRoad(w[0], w[1], 0.6)) palmSpots.push({ x: w[0], z: w[1], h: rr(8.4, 10.4) });
+      }
+    };
+    addAt(B.mallikarjuna, [[-14.2, 10.4], [-9.8, 10.4], [9.8, 10.4], [14.2, 10.4], [17.0, 3.6], [-17.0, 3.6]]);
+    addAt(B.sathyam, [[-14.2, 13.4], [2.4, 1.6], [-11.8, -12.2], [12.8, -12.0]]);
+    addAt(B.block2, [[-12.4, 12.6], [12.2, 12.4], [-16.6, 4.8], [16.6, 4.6], [-11.2, -12.0], [11.4, -11.8]]);
+    addAt(B.auditorium, [[-9.0, 6.4], [9.0, 6.2], [-6.8, -6.2], [6.8, -6.2]]);
+    addAt(B.boyshostel, [[-5.4, 5.2], [5.4, 5.2], [5.8, -4.2]]);
+    addAt(B.girlshostel, [[-5.4, 5.2], [5.4, 5.0], [-5.2, -4.8]]);
+    addAt(B.externalResidential, [[-8.8, 9.2], [8.8, 9.0]]);
+    addAt(B.parking, [[-17.6, 12.6], [17.6, 12.2], [17.4, -12.2]]);
+    for (const p of [[-45.0, 25.5], [56.0, 46.0], [36.5, 43.0], [-56.5, 24.0], [42.0, -46.0], [-37.0, -63.0]]) {
+      if (!blocked(p[0], p[1], 0.6) && !nearRoad(p[0], p[1], 0.8)) palmSpots.push({ x: p[0], z: p[1], h: rr(8.2, 10.2) });
+    }
+  })();
+
   (function buildPalms() {
     const trunkGeo = new THREE.CylinderGeometry(0.16, 0.3, 1, 6);
     const fronds = [];
@@ -2595,25 +3337,36 @@
   (function buildFlowers() {
     const spots = [];
     const cols = ['#e0568a', '#f08a2e', '#f2c53d', '#e34b3e', '#f5f0e2', '#c94b9a'];
-    const add = (x, z, y) => spots.push({ x: x + rr(-0.5, 0.5), z: z + rr(-0.7, 0.7), y: y === undefined ? 0.42 : y, c: cols[Math.floor(rnd() * cols.length)], s: rr(0.75, 1.25) });
-    const addRing = (cx, cz, count, r0, r1, y) => {
-      for (let i = 0; i < count; i++) {
-        const a = rnd() * Math.PI * 2, r = r0 + rnd() * (r1 - r0);
-        spots.push({ x: cx + Math.cos(a) * r + rr(-0.1, 0.1), z: cz + Math.sin(a) * r + rr(-0.1, 0.1), y: y, c: cols[Math.floor(rnd() * cols.length)], s: rr(0.5, 0.82) });
-      }
-    };
-    for (let z = 58; z >= -30; z -= 2.2) { add(-7.3, z); add(7.3, z); }
-    /* flower bands hugging the two circular garden paths */
-    addRing(-19, 38.6, 48, 4.45, 5.35, 0.34);
-    addRing(23.5, 36.3, 64, 5.12, 5.52, 0.34);
-    /* flowers on the raised garden planters */
-    for (const f of flowerAnchors) spots.push({ x: f.x, z: f.z, y: f.y, c: cols[Math.floor(rnd() * cols.length)], s: rr(0.42, 0.68) });
-    for (let x = 14.5; x <= 35.5; x += 1.4) { add(x, 60.4); add(x, 48.2); }
-    for (let i = 0; i < 22; i++) { add(rr(-30, 30), rr(-32, -28.6)); }
-    for (let i = 0; i < 14; i++) { add(rr(-60, -28), rr(25.2, 26.2)); }
-    for (let i = 0; i < 14; i++) { add(rr(34, 66), rr(24.6, 25.8)); }
-    for (let i = 0; i < 14; i++) { add(rr(-24, -10), rr(62.4, 63.2)); }
-    for (let i = 0; i < 14; i++) { add(rr(10, 24), rr(62.4, 63.2)); }
+    const add = (x, z, y) => spots.push({ x: x + rr(-0.45, 0.45), z: z + rr(-0.6, 0.6), y: y === undefined ? 0.42 : y, c: cols[Math.floor(rnd() * cols.length)], s: rr(0.75, 1.25) });
+    for (const f of flowerAnchors) {
+      spots.push({ x: f.x, z: f.z, y: f.y || 0.38, c: cols[Math.floor(rnd() * cols.length)], s: f.ring ? rr(0.5, 0.8) : rr(0.42, 0.68) });
+    }
+    /* I ❤ ACE border */
+    for (let lx = -4.1; lx <= 4.1; lx += 0.8) {
+      for (const lz of [3.25, -3.05]) add(...xfPoint(LOVE.x, LOVE.z, LOVE.ry, lx + rr(-0.15, 0.15), lz), 0.36);
+    }
+    /* garden corner beds + entry footpath beds */
+    for (const p of [[-19.8, 11.8], [19.8, 11.8], [-19.6, -11.2], [19.8, -11.0]]) {
+      const w = xfPoint(B.garden.c[0], B.garden.c[1], B.garden.ry, p[0], p[1]);
+      for (let i = 0; i < 6; i++) add(w[0] + rr(-1.2, 1.2), w[1] + rr(-1.2, 1.2), 0.36);
+    }
+    for (const p of [[-6.6, -2.6], [-6.6, -8.8], [-6.6, -13.0], [6.2, -12.4]]) {
+      const w = xfPoint(0, 64, -0.622, p[0], p[1] + rr(-1.2, 1.2));
+      add(w[0], w[1], 0.36);
+    }
+    /* Sathyam + Mallikarjuna forecourts */
+    for (let x = -10.5; x <= 11.5; x += 1.4) {
+      const w = xfPoint(B.sathyam.c[0], B.sathyam.c[1], B.sathyam.ry, x, 15.8);
+      add(w[0], w[1], 0.36);
+    }
+    for (let x = -12.0; x <= 12.0; x += 1.5) {
+      const w = xfPoint(B.mallikarjuna.c[0], B.mallikarjuna.c[1], B.mallikarjuna.ry, x, 12.0);
+      add(w[0], w[1], 0.36);
+    }
+    for (let x = -10.0; x <= 10.0; x += 1.5) {
+      const w = xfPoint(B.block2.c[0], B.block2.c[1], B.block2.ry, x, 14.2);
+      add(w[0], w[1], 0.36);
+    }
     const geo = new THREE.OctahedronGeometry(0.38, 0);
     geo.scale(1, 0.85, 1);
     const t = spots.map(s => ({ x: s.x, y: s.y, z: s.z, sx: s.s, sy: s.s, sz: s.s, ry: rnd() * 6.28 }));
@@ -2780,15 +3533,13 @@
     night = !!isNight;
     if (night) {
       if (scene.fog) { scene.fog.color.setHex(0x0b1322); scene.fog.near = 110; scene.fog.far = 390; }
-      skyMat.map = skyNightTex; skyMat.needsUpdate = true;
+      skyUniforms.uNight.value = 1;
       hemi.color.setHex(0x4a6696); hemi.groundColor.setHex(0x1e2838); hemi.intensity = 0.86;
       sunLight.color.setHex(0x9fb6e8); sunLight.intensity = 0.9;
       sunLight.position.set(62, 98, -48);
       fillLight.color.setHex(0xff9a5c); fillLight.intensity = 0.3;
       fillLight.position.set(-70, 42, 80);
       for (const m of FACADE_MATS) m.emissiveIntensity = 0.5;
-      M.glassDark.emissiveIntensity = 1.25;
-      M.glassTeal.emissiveIntensity = 0.85;
       M.lamp.emissiveIntensity = 2.7;
       M.lamp.color.setHex(0xffe2a8);
       M.court.color.setHex(0x8a7f80);
@@ -2798,15 +3549,13 @@
       renderer.toneMappingExposure = 1.08;
     } else {
       if (scene.fog) { scene.fog.color.setHex(0xf1d7b4); scene.fog.near = 175; scene.fog.far = 470; }
-      skyMat.map = skyDayTex; skyMat.needsUpdate = true;
+      skyUniforms.uNight.value = 0;
       hemi.color.setHex(0xdceeff); hemi.groundColor.setHex(0x9a8258); hemi.intensity = 0.95;
       sunLight.color.setHex(0xffeac8); sunLight.intensity = 2.5;
       sunLight.position.set(-80, 110, 74);
       fillLight.color.setHex(0xffd8b8); fillLight.intensity = 0.42;
       fillLight.position.set(90, 48, -50);
       for (const m of FACADE_MATS) m.emissiveIntensity = 0;
-      M.glassDark.emissiveIntensity = 0.15;
-      M.glassTeal.emissiveIntensity = 0.25;
       M.lamp.emissiveIntensity = 0.25;
       M.lamp.color.setHex(0xfff0d0);
       M.court.color.setHex(0xffffff);
@@ -2856,7 +3605,7 @@
   controls.rotateSpeed = 0.55;
   controls.zoomSpeed = 0.75;
   controls.autoRotateSpeed = 0.55;
-  controls.target.set(0, 6.4, 66);
+  controls.target.set(0, 6.8, 64);
   canvas.style.touchAction = 'pan-y';
   canvas.tabIndex = 0;
 
@@ -2954,14 +3703,14 @@
   }
 
   /* ---------- flight paths ---------- */
-  const OUTSIDE_POS = V3(0, 8.6, 122);
-  const OUTSIDE_TGT = V3(0, 6.4, 66);
+  const OUTSIDE_POS = V3(-12, 10, 104);
+  const OUTSIDE_TGT = V3(2, 6.5, 64);
   const ENTER_POS = new THREE.CatmullRomCurve3([
-    V3(0, 9.4, 128), V3(0, 9.2, 104), V3(0, 8.6, 86), V3(0, 6.9, 71),
-    V3(0, 6.4, 55), V3(0, 8.2, 40), V3(0, 11.8, 20), V3(0, 14.0, 8)
+    V3(22, 10.5, 110), V3(10, 9.6, 93), V3(-4, 8.6, 72), V3(0, 6.4, 63.6),
+    V3(5.8, 8, 56), V3(9.6, 10, 50.6), V3(4, 15, 29)
   ], false, 'catmullrom', 0.5);
   const ENTER_TGT = new THREE.CatmullRomCurve3([
-    V3(0, 6.4, 64), V3(0, 7.4, 46), V3(0, 9.2, 16), V3(0, 11.8, -42)
+    V3(0, 6.8, 64), V3(0, 7.6, 48), V3(0, 9.2, 20), V3(0, 10, -20)
   ], false, 'catmullrom', 0.5);
   const ENTER_FOV = 52;
 
@@ -3004,8 +3753,8 @@
     activeView = '';
     mode = 'overview';
     orbitWanted = opts.orbit !== false && !reduced;
-    const target = V3(0, 3, -5);
-    const off = V3(96, 82, 126).multiplyScalar(overviewScale());
+    const target = V3(2, 2, -12);
+    const off = V3(67, 82, 154).multiplyScalar(overviewScale());
     const endPos = target.clone().add(off);
     setStatus(reduced ? 'Complete overview · static frame' : 'Pulling back to the complete overview…');
     updateUI();
@@ -3108,6 +3857,7 @@
   }
   function step(dt, tSec) {
     clock += dt;
+    shaderTime.value += dt;
     for (const c of clouds) {
       c.position.x += c.userData.speed * dt * 1.6;
       if (c.position.x > 250) c.position.x = -250;
@@ -3289,7 +4039,7 @@
   resize();
   camera.position.copy(OUTSIDE_POS);
   controls.target.copy(OUTSIDE_TGT);
-  camera.fov = fovFit(44);
+  camera.fov = fovFit(50);
   camera.updateProjectionMatrix();
   camera.lookAt(OUTSIDE_TGT);
   controls.update();

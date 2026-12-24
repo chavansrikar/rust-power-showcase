@@ -1,0 +1,71 @@
+name: 🐞 Bug report
+description: Report something broken or a regression
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please do **not** paste secrets, `.env` values, or copyrighted tour frames/screenshots you don't own.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected instead.
+      placeholder: "Example: Clicking 'Complete overview' leaves the camera at the gate on mobile Safari."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the live site (or local docs/ server)
+        2. Go to '...'
+        3. Click '...'
+        4. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Campus 3D (ACE Ghatkesar)
+        - Learn Rust / Ownership 3D
+        - Ferris reactor hero
+        - Live Lab (Snake / Maze / Stuffing / WASM demos)
+        - Systems / OSI packet journey
+        - Studio / Code harness / Why Rust / Docs
+        - Native Rust CLI or server
+        - Docs / build / CI
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser / OS / device
+      placeholder: "Chrome 131 on Windows 11 desktop; iPhone 14 Safari"
+  - type: dropdown
+    id: motion
+    attributes:
+      label: Reduced motion setting
+      options:
+        - "Off (default animations)"
+        - "On (prefers-reduced-motion: reduce)"
+        - "Not sure"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Console errors or screenshots (optional)
+      description: Copy any console output; drag in screenshots if helpful.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues to avoid duplicates.
+          required: true
+        - label: I am not reporting a private security vulnerability here (see SECURITY.md).
+          required: true
