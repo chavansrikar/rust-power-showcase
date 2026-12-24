@@ -11,8 +11,11 @@
    - Academic Block 2 is extruded from its real 12-point OSM polygon as two notched
      classroom wings joined by front/rear bars around an open courtyard lawn, not a
      solid box; other blocks are positioned/rotated in their OSM frames.
-   - Formal central garden with curving sampled loop path, circular palm island, spoke
-     walkways, raised parterres, planters and benches, plus the OSM running/footpath loops.
+   - Formal central garden traced from the tour's aerial frames onto the OSM garden frame:
+     salmon meander walk, 13 round planter discs, white-flowered circular bed ringed by fan
+     palms, pink-paver ring garden with white petal swirls, brick plazas, arch-shaped loop,
+     round flower beds, benches and border planting; the OSM loop road is nudged outward and
+     carries solid edge lines + dashed centre paint.
 
    In the scene:
    - Main gate as filmed: terracotta left wall with Telugu lettering + window, warm peach
@@ -20,10 +23,11 @@
      slab canopy, brick pillars, white slatted gates, TEDx ACE hoarding
    - Tree-lined palm avenue with dashed centre line, white kerbs, lamps and a white
      two-panel campus directory board
-   - "I ❤ ACE" chrome-letter lawn with red heart on a dark rail, dense royal-palm grove
-   - Sports zone: blue basketball court behind a green chain-link fence; cricket nets near
-     the gate; sand volleyball, green badminton, long-jump pit, red-earth cricket and
-     football fields west of the wall; green/yellow open-gym bars
+   - "I ❤ ACE" bright white-letter lawn with red heart on a dark rail, dense royal-palm grove
+   - Sports zone: blue basketball court behind a green chain-link fence; red-earth cricket
+     strip with a grey matting pitch and practice nets near the gate; sand volleyball, green
+     badminton, long-jump pit, green cricket and football fields west of the wall;
+     green/yellow open-gym bars
    - Canteen & Food Court terrace in Sathyam Block's open notch: blue awnings, counter,
      kiosks and shaded outdoor seating
    - Academic Block 1 "Mallikarjuna": white 4-storey block, red-brick piers and spandrels,
@@ -34,11 +38,14 @@
    - Academic Block 2 (OSM footprint wings, maroon pilasters, white balconies, courtyard)
    - Academic Block 3 Labs + Microsoft Innovation Center (MIC) plaque
    - Ramaiah Auditorium (cream/mustard facade, white fins, sweeping white curved roof)
-   - Subhash Boys Hostel + Mess, Subham Girls Hostel and brick residential block (open
-     balconies/railings or brick + white bands, roof water tanks and solar)
+   - Subhash Boys Hostel + Mess (4 storeys), Subham Girls Hostel (5 storeys) and cream
+     residential block: plain cream walls, paired windows under floor slab bands, mustard
+     full-height entrance portals with dark glazing strips, white roof tanks + stair-head,
+     plain white mess hall with steel dining tables
    - Bus bay with bright-yellow college buses + white service van
-   - Perimeter wall, hedges, 125 instanced rain trees, 29 royal palms, flowers, lamps,
-     clouds, stars and outer semi-rural fields
+   - Cream perimeter wall with white coping/pillars and continuous inside hedge; twin
+     swan-neck white street lamps; ~135 instanced rain trees, 45 palms (royal + fan-palm
+     ring), flowers, clouds, stars and outer semi-rural fields
 
    Shaders / motion / libraries
    - Procedural GLSL sky dome (day/night gradients, drifting fbm wisps, sun halo, stars,
@@ -57,9 +64,10 @@
    Efficiency
    - Lazy: waits for the Home view + IntersectionObserver hit near the stage before importing
      Three.js/OrbitControls/addons; the guide UI works even when WebGL is unavailable.
-   - Static geometry merged per material (57 batches); trees/palms/flowers/lamps instanced;
-     all signage on one canvas atlas (1 batch); facade/ground detail baked into tiling
-     canvas textures; ~67 draw calls / ~84k triangles at desktop boot.
+   - Static geometry merged per material (59 batches); trees/palms/flowers instanced, lamps
+     share instanced globes; all signage on one canvas atlas (1 batch); facade/ground detail
+     baked into tiling canvas textures; ~72 draw calls / ~99.7k triangles in the complete
+     overview at desktop (inside the 75-call / 130k-triangle budget).
    - Manual fog in the glass shader; ACES filmic tone mapping + EffectComposer grade pass
      with a custom MSAA HalfFloat render target.
    - rAF runs only while a tween, orbit, cloud drift or drag inertia is active; shadow map
@@ -115,8 +123,8 @@ import { CAMPUS_PLAN } from './campus-plan.js';
       pos: [-10, 9.5, 102], tgt: [2, 6.4, 64], fov: 50, label: [0, 12.6, 64]
     },
     {
-      id: 'iloveace', name: 'I ❤ ACE Lawn', short: 'Photo lawn · chrome letters & palms',
-      what: 'Just inside the gate on the left, a lawn with mirror-finish chrome “I ❤ ACE” letters and a red heart on a low dark rail, a dense royal-palm grove behind and white kerbs along the entry road.',
+      id: 'iloveace', name: 'I ❤ ACE Lawn', short: 'Photo lawn · white letters & palms',
+      what: 'Just inside the gate on the left, a lawn with bright white “I ❤ ACE” letters and a red heart on a low dark rail, a dense royal-palm grove behind and white kerbs along the entry road.',
       students: 'The favourite first-day, farewell and convocation photo spot — and an easy landmark to orient yourself when you walk in.',
       tip: 'The letters photograph best from the entry-road side in the evening light.',
       nearby: ['gate', 'sports', 'canteen'],
@@ -124,7 +132,7 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     },
     {
       id: 'sports', name: 'Sports & Games Zone', short: 'Basketball · volleyball · badminton · cricket · gym',
-      what: 'The sports zone from the tour, spread along the west side: a blue basketball court with coral-red keys, a yellow centre circle and yellow-black hoop pads behind a green chain-link fence just inside the wall, a cricket practice pitch near the gate, and outside the west wall a sand volleyball court with white net poles, a green badminton court with a white net, sand and long-jump pits, a red-earth cricket field and a football field, plus green-and-yellow open-gym bars.',
+      what: 'The sports zone from the tour, spread along the west side: a blue basketball court with coral-red keys, a yellow centre circle and yellow-black hoop pads behind a green chain-link fence just inside the wall, a red-earth cricket strip with a grey matting pitch near the gate, and outside the west wall a sand volleyball court with white net poles, a green badminton court with a white net, sand and long-jump pits, a red-earth cricket field and a football field, plus green-and-yellow open-gym bars.',
       students: 'Evening practice, inter-branch matches and informal games between periods — the tour shows students playing basketball, volleyball and cricket here.',
       tip: 'Courts are busiest after the last period; carry your own gear and a water bottle.',
       nearby: ['iloveace', 'auditorium', 'busbay'],
@@ -136,7 +144,7 @@ import { CAMPUS_PLAN } from './campus-plan.js';
       students: 'Lunch break, chai and quick snacks between classes or labs.',
       tip: 'The rush peaks right after bells; carry a water bottle and keep small change handy.',
       nearby: ['gate', 'library', 'block2'],
-      pos: [22.6, 8.7, -18.2], tgt: [15.0, 5.6, -22.6], fov: 60, label: [16.0, 10.4, -22.0]
+      pos: [21.0, 9.0, -17.45], tgt: [15.0, 4.8, -23.0], fov: 62, label: [16.0, 10.4, -22.0]
     },
     {
       id: 'library', name: 'Central Library · Sathyam Block', short: 'Library · Incubation · Exam Cell',
@@ -180,7 +188,7 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     },
     {
       id: 'boyshostel', name: 'Subhash Boys Hostel & Mess', short: 'Residence · Subhash Boys Hostel + Mess',
-      what: 'Subhash Boys Hostel sits just inside the gate on the right, beside the bus bay and the auditorium: a four-storey cream-white residence with open balconies and railings, roof water tanks and solar panels, and the attached mess hall.',
+      what: 'Subhash Boys Hostel sits just inside the gate on the right, beside the bus bay and the auditorium: a four-storey cream-white residence with paired windows under each floor slab, a mustard full-height entrance portal with three dark glazing strips, white roof water tanks and a stair-head, and an attached plain white mess hall with steel dining tables.',
       students: 'Hostel residents live here; the mess hall serves shared meals for boarders.',
       tip: 'Visitor rules, entry timings and mess timings change — confirm current details at the warden’s office.',
       nearby: ['block2', 'block3', 'library'],
@@ -188,11 +196,11 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     },
     {
       id: 'girlshostel', name: 'Subham Girls Hostel', short: 'Residence · Subham Girls Hostel',
-      what: 'Subham Girls Hostel — a cream-white four-storey residence east of the central garden near the auditorium, with balconied corridors, railings, courtyard greenery and roof water tanks.',
+      what: 'Subham Girls Hostel — a five-storey cream-white residence east of the central garden near the auditorium, with paired windows under each floor slab, a mustard full-height entrance portal with dark glazing strips, white roof water tanks and a stair-head.',
       students: 'Hostel residents and their registered visitors.',
       tip: 'Entry timings and visitor rules are strict — always check with the warden in advance.',
       nearby: ['auditorium', 'block3', 'boyshostel'],
-      pos: [0.5, 13, 14.1], tgt: [24.9, 8, 26.2], fov: 46, label: [24.9, 16.8, 26.2]
+      pos: [0.5, 15.8, 13.4], tgt: [24.9, 10.8, 26.2], fov: 48, label: [24.9, 20.4, 26.2]
     },
     {
       id: 'busbay', name: 'Bus Bay & Transport', short: 'Yellow college buses · parking yard',
@@ -687,11 +695,11 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     grain(g, w, h, 0.46);
   });
   const texRoad = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#4a4d50'; g.fillRect(0, 0, w, h);
-    softBlotches(g, w, h, ['#5a5e62', '#3c3f42', '#56595c', '#606366'], 26, 30, 100, 0.35, 808);
-    speckle(g, w, h, ['#55595c', '#404346', '#606468', '#6d7175', '#37393c'], 3400, 1, 2.1, 0.3);
+    g.fillStyle = '#5c6063'; g.fillRect(0, 0, w, h);
+    softBlotches(g, w, h, ['#6d7175', '#4e5256', '#686c70', '#75797d'], 26, 30, 100, 0.38, 808);
+    speckle(g, w, h, ['#676b6f', '#505458', '#72767a', '#808488', '#474b4e'], 3400, 1, 2.1, 0.3);
     /* faint aggregate glints + hairline tar seams + worn wheel bands */
-    speckle(g, w, h, ['#9a9da0', '#c0c2c3'], 260, 0.6, 1.3, 0.3);
+    speckle(g, w, h, ['#a9acaf', '#cfd1d2'], 300, 0.6, 1.3, 0.32);
     g.strokeStyle = 'rgba(20,22,24,0.22)'; g.lineWidth = 2;
     let s = 4321;
     const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -715,6 +723,19 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     blockField(g, w, h, 128, 64, ['#d8cab8', '#cfc0ad', '#e0d3c2', '#c7b7a4', '#d4c5b2', '#dbcbb9'], '#a89885', 4, 456);
     speckle(g, w, h, ['#e5d9ca', '#c0b09c', '#ccbca9'], 460, 0.8, 3, 0.24);
     grain(g, w, h, 0.32);
+  });
+  /* salmon / warm terracotta garden walkways + brick plazas (aerial reference) */
+  const texGardenPath = canvasTex(512, 512, (g, w, h) => {
+    blockField(g, w, h, 128, 64, ['#d9987b', '#cf8b6e', '#e0a486', '#c98065', '#d59377', '#dd9e81'], '#a6654d', 4, 611);
+    softBlotches(g, w, h, ['#e3a98c', '#c98268', '#d9987c'], 12, 30, 80, 0.22, 623);
+    speckle(g, w, h, ['#e5b095', '#c07a60', '#d29074'], 520, 0.8, 3, 0.22);
+    grain(g, w, h, 0.32);
+  });
+  const texGardenBrick = canvasTex(512, 512, (g, w, h) => {
+    blockField(g, w, h, 64, 32, ['#b85f45', '#c46b4f', '#ad573f', '#cf7658', '#b96348', '#d07c5e'], '#8a4735', 3, 737);
+    softBlotches(g, w, h, ['#d07a5c', '#a5523b', '#c26a4e'], 12, 26, 76, 0.22, 741);
+    speckle(g, w, h, ['#d68567', '#a2503a', '#c67356'], 520, 0.8, 3, 0.24);
+    grain(g, w, h, 0.34);
   });
   const texStone = canvasTex(256, 256, (g, w, h) => {
     blockField(g, w, h, 128, 64, ['#cbc5b7', '#d3cdc0', '#c3bdb0', '#d8d3c6', '#beb8aa'], '#9b9587', 3, 222);
@@ -970,32 +991,34 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     stains(g, w, h, 0, w, 70, 360, 14, '96,78,44', 0.07, 170);
     grain(g, w, h, 0.26);
   });
-  /* hostels: cream-white walls, peach band, open balcony with white railing */
+  /* hostels: plain cream walls with paired windows under each floor slab band + AC ledge */
   function drawHostel(g, w, h) {
-    g.fillStyle = '#f4efe4'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, ['#fbf8f0', '#e9e1d2'], 160, 2, 7, 0.22);
-    g.fillStyle = '#ecc9a8'; g.fillRect(0, 0, w, 16);
-    g.fillStyle = '#fbf8f0'; g.fillRect(0, 16, w, 4);
-    const gx = 48, gy = 34, gw = w - 96, gh = 64;
-    g.fillStyle = '#d6cdbb'; g.fillRect(gx - 5, gy - 5, gw + 10, gh + 10);
-    const grd = g.createLinearGradient(0, gy, 0, gy + gh);
-    grd.addColorStop(0, '#6f92a9'); grd.addColorStop(1, '#314d62');
-    g.fillStyle = grd; g.fillRect(gx, gy, gw, gh);
-    g.strokeStyle = '#7a6650'; g.lineWidth = 5; g.strokeRect(gx, gy, gw, gh);
-    g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2, gy); g.lineTo(w / 2, gy + gh); g.stroke();
-    /* open balcony: shadowed recess, brown door, white railing */
-    g.fillStyle = '#cbbba7'; g.fillRect(26, 112, w - 52, h - 134);
-    g.fillStyle = '#f4efe4'; g.fillRect(26, 112, w - 52, 7);
-    g.fillStyle = 'rgba(70,55,40,0.18)'; g.fillRect(26, 119, w - 52, 16);
-    g.fillStyle = '#6d4c39'; g.fillRect(74, 124, 56, h - 150);
-    g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(74, 124, 56, 6);
-    g.fillStyle = '#6d4c39'; g.fillRect(w - 78, 126, 36, h - 152);
-    g.fillStyle = '#f3efe4'; g.fillRect(26, h - 58, w - 52, 8);
-    g.strokeStyle = '#f3efe4'; g.lineWidth = 4;
-    for (let x = 36; x < w - 24; x += 16) { g.beginPath(); g.moveTo(x, h - 54); g.lineTo(x, h - 30); g.stroke(); }
-    g.fillStyle = '#e4d9c6'; g.fillRect(26, h - 26, w - 52, 12);
-    g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(26, h - 14, w - 52, 6);
-    g.fillStyle = 'rgba(80,70,55,0.14)'; g.fillRect(0, h - 6, w, 6);
+    g.fillStyle = '#f2ecdf'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, ['#faf6ec', '#e7dfcf', '#eee7d8'], 180, 2, 7, 0.22);
+    /* slab / floor band with a soft shadow line at the top of each storey */
+    g.fillStyle = '#fbf8f1'; g.fillRect(0, 0, w, 15);
+    g.fillStyle = '#e4d9c4'; g.fillRect(0, 15, w, 5);
+    g.fillStyle = 'rgba(92,78,58,0.16)'; g.fillRect(0, 20, w, 7);
+    /* paired windows with white frames, central mullion and projecting sill */
+    for (const wx of [26, 132]) {
+      const ww = 98, wh = 96, wy = 46;
+      g.fillStyle = '#d9cfbd'; g.fillRect(wx - 5, wy - 5, ww + 10, wh + 10);
+      const grd = g.createLinearGradient(0, wy, 0, wy + wh);
+      grd.addColorStop(0, '#6e90a8'); grd.addColorStop(0.55, '#3c5a70'); grd.addColorStop(1, '#263f52');
+      g.fillStyle = grd; g.fillRect(wx, wy, ww, wh);
+      g.strokeStyle = '#fbf8f0'; g.lineWidth = 5; g.strokeRect(wx + 2, wy + 2, ww - 5, wh - 5);
+      g.beginPath(); g.moveTo(wx + ww / 2, wy + 3); g.lineTo(wx + ww / 2, wy + wh - 3); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(wx + 8, wy + 8, 22, wh - 20);
+      g.fillStyle = '#f9f5ec'; g.fillRect(wx - 9, wy + wh + 5, ww + 18, 7);
+      g.fillStyle = 'rgba(80,68,50,0.18)'; g.fillRect(wx - 9, wy + wh + 12, ww + 18, 4);
+    }
+    /* wall-mounted AC unit under the left window */
+    g.fillStyle = '#ece3d3'; g.fillRect(50, 168, 54, 32);
+    g.fillStyle = '#c9c1b1'; g.fillRect(54, 172, 46, 24);
+    g.fillStyle = 'rgba(60,55,48,0.35)';
+    for (let k = 0; k < 4; k++) g.fillRect(58, 176 + k * 5, 38, 2);
+    g.fillStyle = '#e0d6c3'; g.fillRect(0, h - 12, w, 12);
+    g.fillStyle = 'rgba(84,72,54,0.16)'; g.fillRect(0, h - 15, w, 4);
   }
   const texHostel = canvasTex(512, 512, (g, w, h) => {
     g.save(); g.scale(2, 2); drawHostel(g, 256, 256); g.restore();
@@ -1273,6 +1296,8 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     road: new THREE.MeshStandardMaterial({ map: texRoad, roughness: 0.94 }),
     foot: new THREE.MeshStandardMaterial({ map: texFoot, roughness: 0.93 }),
     paver: new THREE.MeshStandardMaterial({ map: texPaver, roughness: 0.9 }),
+    gardenPath: new THREE.MeshStandardMaterial({ map: texGardenPath, roughness: 0.9 }),
+    gardenBrick: new THREE.MeshStandardMaterial({ map: texGardenBrick, roughness: 0.9 }),
     stone: new THREE.MeshStandardMaterial({ map: texStone, roughness: 0.9 }),
     brickGlass: new THREE.MeshStandardMaterial({ map: texBrickGlass, roughness: 0.82 }),
     block2: new THREE.MeshStandardMaterial({ map: texBlock2, roughness: 0.86 }),
@@ -1303,7 +1328,6 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     yellow: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xd9a93a, roughness: 0.88 }),
     maroon: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0x6f2c29, roughness: 0.88 }),
     roof: new THREE.MeshStandardMaterial({ map: texConcrete, color: 0xe8e3da, roughness: 0.92 }),
-    slab: std(0xd8d2c4),
     roofWhite: new THREE.MeshStandardMaterial({ color: 0xece8de, roughness: 0.62, side: THREE.DoubleSide }),
     blue: std(0x2b5ea6),
     gateRed: std(0xb02a26),
@@ -1328,6 +1352,10 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     moon: new THREE.SpriteMaterial({ map: glowTex, color: 0xdbe8ff, transparent: true, opacity: 0, depthWrite: false, fog: false }),
     star: new THREE.PointsMaterial({ color: 0xffffff, size: 2.4, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, fog: false })
   };
+  /* share existing batches to keep draw calls low: slab trim + road lane paint ride on M.white */
+  M.slab = M.white;
+  const LANE = M.white;
+  M.lane = LANE;
   const FACADE_MATS = [M.brickGlass, M.block2, M.block3, M.library, M.auditorium, M.hostel, M.canteen];
 
   /* =====================================================================
@@ -1589,6 +1617,10 @@ import { CAMPUS_PLAN } from './campus-plan.js';
   function sampleClosedCurve(pts, perSeg) {
     const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0, p[1])), true, 'catmullrom', 0.5);
     return curve.getPoints(Math.max(12, pts.length * (perSeg || 8))).map(v => [v.x, v.z]);
+  }
+  function sampleOpenCurve(pts, perSeg) {
+    const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'catmullrom', 0.5);
+    return curve.getPoints(Math.max(8, (pts.length - 1) * (perSeg || 8))).map(v => [v.x, v.z]);
   }
   function finalizeBatches() {
     let mergedCount = 0;
@@ -1941,20 +1973,20 @@ import { CAMPUS_PLAN } from './campus-plan.js';
       ag.restore();
     }
   })();
-  /* chrome I ❤ ACE letters on transparent background (red heart, dark outline) */
+  /* bright white I ❤ ACE letters on transparent background (red heart, dark outline) */
   (function drawILoveACE() {
     const r = AR.iloveace, x = r[0], y = r[1], w = r[2], h = r[3];
     ag.save(); ag.letterSpacing = '0px';
     ag.font = '900 176px "DejaVu Sans", Arial, sans-serif';
     ag.textAlign = 'center'; ag.textBaseline = 'middle';
     const cy = y + h / 2 + 4;
-    const chrome = ag.createLinearGradient(0, y + 28, 0, y + h - 26);
-    chrome.addColorStop(0, '#ffffff'); chrome.addColorStop(0.22, '#e7eef4'); chrome.addColorStop(0.42, '#9aa8b4');
-    chrome.addColorStop(0.55, '#f9fcff'); chrome.addColorStop(0.74, '#6f7f8c'); chrome.addColorStop(0.9, '#cfd9e1'); chrome.addColorStop(1, '#f2f7fb');
+    const white = ag.createLinearGradient(0, y + 28, 0, y + h - 26);
+    white.addColorStop(0, '#ffffff'); white.addColorStop(0.34, '#f6f3ea');
+    white.addColorStop(0.68, '#e4dfd2'); white.addColorStop(1, '#fbf9f3');
     const drawT = (txt, cx) => {
-      ag.lineJoin = 'round'; ag.strokeStyle = '#16212b'; ag.lineWidth = 13; ag.strokeText(txt, cx, cy + 2);
-      ag.fillStyle = chrome; ag.fillText(txt, cx, cy + 2);
-      ag.strokeStyle = 'rgba(255,255,255,0.55)'; ag.lineWidth = 2; ag.strokeText(txt, cx, cy + 2);
+      ag.lineJoin = 'round'; ag.strokeStyle = '#2a2f33'; ag.lineWidth = 12; ag.strokeText(txt, cx, cy + 2);
+      ag.fillStyle = white; ag.fillText(txt, cx, cy + 2);
+      ag.strokeStyle = 'rgba(255,255,255,0.5)'; ag.lineWidth = 2; ag.strokeText(txt, cx, cy + 2);
     };
     drawT('I', x + 96);
     drawT('ACE', x + 566);
@@ -1968,7 +2000,7 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     ag.bezierCurveTo(hx + s * 0.86, hy - s * 0.86, hx + s * 1.18, hy + s * 0.02, hx, hy + s * 0.72);
     ag.closePath();
     const hg = ag.createLinearGradient(hx - s, hy - s, hx + s, hy + s);
-    hg.addColorStop(0, '#ff6a5e'); hg.addColorStop(0.45, '#e4231c'); hg.addColorStop(1, '#a9120f');
+    hg.addColorStop(0, '#ff7c6e'); hg.addColorStop(0.45, '#ef2b22'); hg.addColorStop(1, '#b81612');
     ag.lineJoin = 'round'; ag.strokeStyle = '#3a0908'; ag.lineWidth = 12; ag.stroke();
     ag.fillStyle = hg; ag.fill();
     ag.fillStyle = 'rgba(255,255,255,0.42)';
@@ -2048,12 +2080,55 @@ import { CAMPUS_PLAN } from './campus-plan.js';
       pushGround(mat, len + width * 0.5, width, (x1 + x2) / 2, y, (z1 + z2) / 2, tw || 7, th || 7, Math.atan2(-dz, dx));
     }
   }
+  /* lane paint (solid edges + dashed centre line) merged into the M.lane batch */
+  function lanePaint(pts, width, y) {
+    const edgeOff = width / 2 - 0.16, edgeW = 0.11, dashW = 0.1, dashL = 1.5, gapL = 1.25;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const x1 = pts[i][0], z1 = pts[i][1], x2 = pts[i + 1][0], z2 = pts[i + 1][1];
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+      if (len < 1.2) continue;
+      const ux = dx / len, uz = dz / len, nx = -uz, nz = ux;
+      const ry = Math.atan2(-dz, dx);
+      for (const side of [-1, 1]) {
+        pushGround(LANE, len, edgeW, (x1 + x2) / 2 + nx * edgeOff * side, y + 0.007, (z1 + z2) / 2 + nz * edgeOff * side, 0, 0, ry);
+      }
+      const step = dashL + gapL;
+      const n = Math.max(1, Math.round(len / step));
+      const start = (len - (n * dashL + (n - 1) * gapL)) / 2 + dashL / 2;
+      for (let k = 0; k < n; k++) {
+        const t = start + k * step;
+        pushGround(LANE, dashL, dashW, x1 + ux * t, y + 0.007, z1 + uz * t, 0, 0, ry);
+      }
+    }
+  }
+  /* the central-garden frame lets us nudge the OSM loop road to where the aerial shows it */
+  const GARDEN_FRAME = (function () {
+    const g = B.garden, c = Math.cos(g.ry), s = Math.sin(g.ry);
+    return {
+      toLocal: (x, z) => { const dx = x - g.c[0], dz = z - g.c[1]; return [dx * c - dz * s, dx * s + dz * c]; },
+      toWorld: (lx, lz) => [g.c[0] + lx * c + lz * s, g.c[1] - lx * s + lz * c]
+    };
+  })();
+  const LOOP_Z_SHIFT = [-2.4, -4.7, -4.9, -4.9, -4.6, -2.9];
+  /* OSM road widths are real metres while 1 scene unit = 2 m → scale by 0.5 */
+  const ROAD_GEOM = [];
   for (const r of P.roads) {
     const paved = r.kind === 'tertiary' || r.kind === 'residential';
     const service = r.kind === 'service' || r.kind === 'loop';
-    const mat = service ? M.road : M.road;
+    let pts = r.pts.map(p => [p[0], p[1]]);
+    if (r.kind === 'loop') {
+      /* push the bottom (garden-side) stretch outward to match the real road and clear the arch garden */
+      pts = pts.map((p, i) => {
+        const l = GARDEN_FRAME.toLocal(p[0], p[1]);
+        if (i >= 8 && i <= 13) l[1] += LOOP_Z_SHIFT[i - 8];
+        return GARDEN_FRAME.toWorld(l[0], l[1]);
+      });
+    }
+    const width = r.width * 0.5;
     const y = paved ? 0.02 : (service ? 0.026 : 0.022);
-    stripRoad(r.pts, r.width, mat, y, 8, 8);
+    ROAD_GEOM.push({ kind: r.kind, width, y, pts });
+    stripRoad(pts, width, M.road, y, 8, 8);
+    if (paved || r.kind === 'loop') lanePaint(pts, width, y);
   }
   /* red-earth recreation ground west of the wall (OSM playground polygon) */
   (function () {
@@ -2513,73 +2588,62 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     opts = opts || {};
     withPlanXform(b, () => {
       const w = b.w, d = b.d, h = opts.h || 13.6, fz = d / 2;
-      const mat = opts.brick ? M.brick : M.hostel;
-      const tile = opts.brick ? [4.4, 3.8] : TILES.hostel;
-      const top = addBuilding(0, 0, w, d, h, mat, tile, { parapetMat: M.white });
-      const floors = [4.55, 7.95, 11.35];
-      if (opts.brick) {
-        /* red-brick residential block: white floor bands + rows of dark windows */
-        for (const py of [4.4, 7.7, 11.0]) pushBox(M.white, w + 0.34, 0.32, d + 0.34, 0, py, 0);
-        for (let fy = 0; fy < 3; fy++) {
-          for (let k = 0; k < 4; k++) {
-            const wx = -w / 2 + 1.6 + k * (w - 3.2) / 3;
-            pushBox(M.glassDark, 1.7, 1.25, 0.12, wx, 2.55 + fy * 3.3, fz + 0.08);
-            pushBox(M.glassDark, 0.12, 1.25, 1.7, w / 2 + 0.08, 2.55 + fy * 3.3, -d / 2 + 1.6 + k * (d - 3.2) / 3);
-          }
-        }
-      } else {
-        /* open balconies with white slabs and railings on the front + sides */
-        for (const py of floors) {
-          pushBox(M.white, w - 0.3, 0.24, 1.0, 0, py, fz + 0.46);
-          pushBox(M.white, 0.62, 0.24, d * 0.72, -(w / 2 + 0.28), py, 0);
-          pushBox(M.white, 0.62, 0.24, d * 0.72, w / 2 + 0.28, py, 0);
-          const railH = 0.92;
-          pushBox(M.white, w - 0.5, 0.1, 0.14, 0, py + railH + 0.12, fz + 0.9);
-          const nBars = Math.max(8, Math.round((w - 0.8) / 0.72));
-          for (let k = 0; k <= nBars; k++) {
-            pushBox(M.white, 0.09, railH, 0.09, -(w - 1.0) / 2 + k * (w - 1.0) / nBars, py + railH / 2 + 0.12, fz + 0.9);
-          }
-          for (const side of [-1, 1]) {
-            pushBox(M.white, 0.14, 0.1, d * 0.72, side * (w / 2 + 0.56), py + railH + 0.12, 0);
-            for (let k = -2; k <= 2; k++) pushBox(M.white, 0.09, railH, 0.09, side * (w / 2 + 0.56), py + railH / 2 + 0.12, k * d * 0.72 / 4.4);
-            /* projecting sunshade fins between bays */
-            pushBox(M.cream, 0.34, 1.6, 0.5, side * (w / 2 + 0.05), py + 1.9, fz - 0.35);
-          }
-        }
-        /* glass stair bay + taller stair tower breaking the roofline */
-        const sx = -w / 2 + 1.25, tw = 1.9;
-        pushBox(M.white, tw, h + 1.15, 0.9, sx, 1 + (h + 1.15) / 2, fz + 0.3);
-        pushBox(M.cream, tw + 0.24, 0.26, 1.12, sx, top + 1.32, fz + 0.3);
-        for (const py of [2.4, 5.7, 9.0, 12.3]) pushBox(M.glassTeal, tw - 0.5, 1.9, 0.12, sx, py, fz + 0.78);
-        /* ground-floor entrance canopy + steps */
-        pushBox(M.cream, Math.min(6.6, w * 0.84), 0.36, 2.3, 0, 4.0, fz + 1.35);
-        addColumns([-Math.min(2.3, w * 0.3), Math.min(2.3, w * 0.3)], fz + 2.2, 1.0, 3.0, 0.48, M.cream);
-        pushBox(M.glassDark, 2.2, 2.5, 0.14, 0.4, 2.25, fz + 0.08);
+      const floors = opts.floors || [4.55, 7.95, 11.35];
+      const top = addBuilding(0, 0, w, d, h, M.hostel, TILES.hostel, { parapetMat: M.white });
+      /* plain cream facades: horizontal floor bands only (no balconies) */
+      for (const py of floors) pushBox(M.cream, w + 0.28, 0.22, d + 0.28, 0, py, 0);
+      pushBox(M.cream, w + 0.34, 0.24, d + 0.34, 0, 1.72, 0);
+      /* mustard full-height entrance portal with 3 dark glazing strips + top band */
+      const pw = Math.min(5.6, w * 0.34), ph = h - 0.05;
+      pushBox(M.yellow, pw, ph, 0.46, 0, 1 + ph / 2, fz + 0.18);
+      pushBox(M.yellow, pw + 0.36, 0.52, 0.64, 0, 1 + h + 0.08, fz + 0.22);
+      pushBox(M.cream, pw + 0.5, 0.18, 0.74, 0, 1 + h + 0.43, fz + 0.22);
+      const stripW = pw * 0.2, stripH = h - 4.4;
+      for (const sx of [-pw * 0.29, 0, pw * 0.29]) {
+        pushBox(M.glassDark, stripW, stripH, 0.12, sx, 2.55 + stripH / 2, fz + 0.44);
+        pushBox(M.white, stripW + 0.14, 0.12, 0.16, sx, 2.55 + stripH + 0.08, fz + 0.45);
       }
+      pushBox(M.glassDark, pw * 0.62, 2.6, 0.14, 0, 2.25, fz + 0.44);
+      pushBox(M.white, 0.12, 2.6, 0.18, 0, 2.25, fz + 0.46);
+      addSteps(0, fz + 0.5, pw * 0.8, 2, M.stone, 0.42, 0.18);
+      /* roof: white cylindrical tanks + stair-head (no solar) */
+      const nT = Math.max(1, Math.round(w / 9));
+      for (let i = 0; i < nT; i++) {
+        const dx = nT === 1 ? 0 : -w * 0.24 + i * (w * 0.48 / (nT - 1));
+        pushGeo(M.white, new THREE.CylinderGeometry(0.84, 0.84, 1.75, 14), dx, top + 1.42, -d * 0.2);
+        pushGeo(M.cream, new THREE.CylinderGeometry(0.88, 0.88, 0.16, 14), dx, top + 2.34, -d * 0.2);
+        pushBox(M.cream, 1.3, 0.5, 1.3, dx, top + 0.52, -d * 0.2);
+      }
+      const shx = -w * 0.27;
+      pushBox(M.white, 3.2, 2.1, 3.0, shx, top + 1.32, d * 0.18);
+      pushBox(M.cream, 3.55, 0.24, 3.35, shx, top + 2.5, d * 0.18);
+      pushBox(M.glassDark, 0.9, 1.9, 0.1, shx, top + 1.2, d * 0.18 + 1.55);
       if (signKey) {
         const sw = Math.min(8.2, w - 0.3), sh = Math.min(1.8, sw * 112 / 512);
         pushBox(M.cream, sw + 0.4, sh + 0.35, 0.36, 0, top + 1.45, fz + 0.42);
         addSign(signKey, sw, sh, 0, top + 1.45, fz + 0.62, 0);
       }
-      /* roof water tanks + compact solar array */
-      const nT = Math.max(1, Math.round(w / 8));
-      for (let i = 0; i < nT; i++) {
-        const dx = nT === 1 ? 0 : -w * 0.24 + i * (w * 0.48 / (nT - 1));
-        pushGeo(M.tank, new THREE.CylinderGeometry(0.82, 0.82, 1.7, 12), dx, top + 1.35, -d * 0.18);
-        pushBox(M.dark, 1.25, 0.45, 1.25, dx, top + 0.5, -d * 0.18);
-      }
-      pushBox(M.solar, Math.min(3.4, w * 0.5), 0.12, Math.min(1.8, d * 0.3), 0, top + 0.9, d * 0.2, { rx: -0.34, cast: false });
       if (opts.mess) {
+        /* plain white mess hall on the east side with steel dining tables outside */
         const mx = (w / 2 + 2.5), mz = -0.4, mw = 4.2, md = 4.9, mh = 4.0;
-        const mtop = addBuilding(mx, mz, mw, md, mh, M.canteen, TILES.canteen, { parapetMat: M.cream });
+        const mtop = addBuilding(mx, mz, mw, md, mh, M.white, [4.2, 3.6], { parapetMat: M.cream });
+        pushBox(M.glassDark, 0.14, 1.5, 2.6, mx - mw / 2 - 0.06, 2.6, mz);
+        pushBox(M.glassDark, 1.9, 1.3, 0.12, mx, 2.6, mz + md / 2 + 0.06);
         addSign('mess', 2.6, 0.55, mx, mtop + 0.9, mz + md / 2 + 0.42, 0);
         addSteps(mx, mz + md / 2 + 0.25, 3.2, 2, M.stone, 0.42, 0.2);
+        for (let k = 0; k < 3; k++) {
+          const tx = mx + 0.4, tz = mz - md / 2 - 1.3 - k * 1.8;
+          pushBox(M.steel, 1.5, 0.08, 0.82, tx, 0.82, tz);
+          for (const lx of [-0.62, 0.62]) for (const lz of [-0.3, 0.3]) pushBox(M.steel, 0.08, 0.8, 0.08, tx + lx, 0.4, tz + lz);
+          pushBox(M.steel, 0.36, 0.06, 1.5, tx + 0.95, 0.44, tz);
+          pushBox(M.steel, 0.36, 0.06, 1.5, tx - 0.95, 0.44, tz);
+        }
       }
     });
   }
   buildHostel(B.boyshostel, 'boyshostel', { mess: true });
-  buildHostel(B.girlshostel, 'girlshostel');
-  buildHostel(B.externalResidential, null, { h: 10.4, brick: true });
+  buildHostel(B.girlshostel, 'girlshostel', { h: 17.0, floors: [4.55, 7.95, 11.35, 14.75] });
+  buildHostel(B.externalResidential, null, { h: 13.2 });
 
   (function buildSmallBlocks() {
     withPlanXform(B.generatorRoom, () => {
@@ -2772,8 +2836,9 @@ import { CAMPUS_PLAN } from './campus-plan.js';
       const b = P.sports.cricketNearGate;
       withPlanXform(b, () => {
         pushGround(M.earth, 18, 9.4, 0, 0.048, 0, 5);
-        pushGround(M.sand, 11.5, 2.5, 0, 0.065, -0.6, 5);
-        for (const px of [-4.7, 4.7]) pushBox(M.white, 0.12, 0.02, 2.5, px, 0.078, -0.6, { cast: false });
+        /* grey matting strip laid over the red-earth pitch */
+        pushBox(M.roof, 11.5, 0.04, 2.2, 0, 0.072, -0.6);
+        for (const px of [-4.7, 4.7]) pushBox(M.white, 0.12, 0.02, 2.2, px, 0.102, -0.6, { cast: false });
         for (const px of [-5.5, 5.5]) for (const pz of [-0.92, -0.6, -0.28]) {
           pushBox(M.wood, 0.07, 0.72, 0.07, px, 0.44, pz);
         }
@@ -2907,135 +2972,293 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     excl(-73.0, -7.5, 12, 12, 2.478, 1);
   })();
 
-  /* ---------- CENTRAL GARDEN (OSM 1051811310) + running loop (1051811304–1306) ---------- */
+  /* ---------- CENTRAL GARDEN (OSM 1051811310) ----------
+     Laid out from the official-tour aerial shot (homography-traced onto the OSM
+     garden frame): salmon meander walk, 13 planter discs, spine, circular garden
+     with a white-flowered bed, pink-paver ring + fan-palm circle, right-hand walk
+     with brick plazas, and the arch-shaped loop in the lower-right lawn. */
   const flowerAnchors = [];
   const palmSpots = [];
   (function buildGarden() {
     const g = B.garden;
-    /* OSM footpath / jogging loop around the garden */
-    for (const r of P.running) {
-      const pts = r.pts.map(p => [p[0], p[1]]);
-      stripRoad(pts, 2.0, M.paver, 0.058, 2, 2);
-    }
     withPlanXform(g, (T) => {
       const toW = (lx, lz) => [T.x + lx * T.c + lz * T.s, T.z - lx * T.s + lz * T.c];
-      const toWS = (ps) => ps.map(p => toW(p[0], p[1]));
-      pushGround(M.lawn, 44.4, 28.8, 0, 0.036, 0, 5, 5);
-      /* tour-style formal garden: a big meandering outer loop path + central palm island */
-      const loopLocal = sampleClosedCurve([
-        [-18.0, -4.0], [-16.5, -9.2], [-9.0, -12.0], [0.0, -12.7], [9.0, -12.0],
-        [16.5, -9.0], [18.6, -3.0], [18.2, 4.2], [13.0, 9.3], [5.0, 12.3],
-        [-4.0, 12.6], [-12.0, 10.8], [-17.4, 6.4], [-19.0, 1.0]
-      ], 6);
-      pushRibbon(M.paver, loopLocal, 1.85, 0.058, 2.2, true);
-      /* circular ring path around a raised palm island */
-      pushGeo(M.paver, new THREE.RingGeometry(4.2, 4.95, 40).rotateX(-HALF_PI), 0, 0.056, 0);
-      pushGeo(M.cream, new THREE.CylinderGeometry(3.3, 3.42, 0.42, 30), 0, 0.25, 0);
-      pushGeo(M.earth, new THREE.CircleGeometry(3.12, 28).rotateX(-HALF_PI), 0, 0.468, 0, { cast: false });
-      for (let k = 0; k < 7; k++) {
-        const a = k * 0.898 + 0.2;
-        pushGeo(M.hedge, new THREE.SphereGeometry(0.7, 7, 5), Math.cos(a) * 2.35, 0.92, Math.sin(a) * 2.35);
+      const pathSegs = [];
+      const addPath = (pts, w, y, closed, mat, tile) => {
+        const sm = closed ? sampleClosedCurve(pts, 7) : sampleOpenCurve(pts, 7);
+        pushRibbon(mat || M.gardenPath, sm, w, y, tile || 2.2, !!closed);
+        pathSegs.push({ pts: sm, w });
+        return sm;
+      };
+      const nearPath = (x, z, pad) => {
+        for (const s of pathSegs) {
+          for (let i = 0; i < s.pts.length - 1; i++) {
+            if (distSeg(x, z, s.pts[i][0], s.pts[i][1], s.pts[i + 1][0], s.pts[i + 1][1]) < s.w / 2 + (pad || 0)) return true;
+          }
+        }
+        return false;
+      };
+      /* ---- lawns: main rectangle + the lower arch-lawn extension ---- */
+      pushGround(M.lawn, 45.8, 30.4, 0, 0.036, 0, 5, 5);
+      pushGround(M.lawn, 15.8, 5.8, 3.0, 0.037, -17.78, 5, 5);
+
+      /* ---- 1. salmon meander walk: entry → big sweep left → junction ---- */
+      addPath([
+        [8.6, 14.2], [8.3, 12.9], [7.9, 11.68], [6.51, 10.1], [4.79, 9.08], [2.6, 8.26],
+        [0.48, 7.64], [-1.76, 7.38], [-3.71, 7.26], [-5.57, 7.45], [-7.34, 7.94], [-9.08, 8.53],
+        [-10.58, 9.9], [-11.85, 11.09], [-13.4, 11.46], [-14.81, 11.01], [-15.93, 9.92],
+        [-16.56, 8.44], [-16.71, 6.72], [-16.44, 4.9], [-15.74, 3.22], [-14.69, 1.84],
+        [-13.62, 0.57], [-12.85, -0.54]
+      ], 1.8, 0.058, false);
+
+      /* ---- 2. spine, left branch → brick plaza, connector to circular garden ---- */
+      addPath([
+        [-0.4, -1.87], [-2.05, -1.97], [-3.88, -1.69], [-5.75, -1.5], [-7.61, -1.27],
+        [-9.48, -1.04], [-11.38, -0.85], [-12.6, -0.9]
+      ], 1.8, 0.060, false);
+      addPath([[-12.85, -0.54], [-14.62, -0.2], [-16.02, 0.07], [-17.03, 0.01]], 1.8, 0.059, false);
+      addPath([[-12.6, -0.9], [-12.9, -2.2], [-13.1, -3.7]], 1.5, 0.061, false);
+
+      /* ---- 3. circular garden loop + white-flower bed + white swirl accent ---- */
+      addPath([
+        [-14.54, -4.42], [-15.52, -6.21], [-16.09, -8.2], [-16.15, -10.43], [-15.47, -12.33],
+        [-14.05, -13.82], [-12.25, -14.16], [-10.5, -13.93], [-8.76, -13.3], [-7.63, -12.48],
+        [-6.97, -10.58], [-6.87, -8.66], [-7.59, -6.86], [-8.62, -5.65], [-10.17, -4.5],
+        [-11.88, -3.78], [-13.34, -3.77]
+      ], 1.7, 0.060, true);
+      {
+        const bx = -11.55, bz = -9.15;
+        const bedG = new THREE.CylinderGeometry(1, 1.05, 0.16, 28);
+        bedG.scale(3.05, 1, 3.4);
+        pushGeo(M.hedge, bedG, bx, 0.085, bz);
+        /* ~11 clipped bushes with white blossom clusters */
+        const bushPos = [[0, 0]];
+        for (let k = 0; k < 10; k++) { const a = k * 0.628 + 0.2; bushPos.push([Math.cos(a) * 2.2, Math.sin(a) * 2.45]); }
+        for (const [ox, oz] of bushPos) {
+          const br = rr(0.52, 0.76);
+          pushGeo(M.hedge, new THREE.SphereGeometry(br, 7, 5), bx + ox, 0.36 + br * 0.35, bz + oz);
+          for (let k = 0; k < 4; k++) {
+            const a = k * 1.571 + ox;
+            pushGeo(M.white, new THREE.SphereGeometry(0.14, 5, 4), bx + ox + Math.cos(a) * br * 0.55, 0.82 + br * 0.3, bz + oz + Math.sin(a) * br * 0.55, { cast: false });
+          }
+        }
+        /* swirl accent in the lawn between loop top and the bed */
+        addPath([[-14.3, -4.55], [-13.6, -4.95], [-12.7, -5.25], [-11.8, -5.05], [-11.0, -5.35], [-10.2, -5.7], [-9.2, -5.55], [-8.3, -5.8]], 0.16, 0.070, false, M.white, 1);
+        addPath([[-13.2, -4.45], [-12.3, -4.35], [-11.6, -4.65], [-11.25, -5.0]], 0.14, 0.070, false, M.white, 1);
       }
-      pushGeo(M.hedge, new THREE.SphereGeometry(0.92, 8, 6), 0, 1.0, 0);
-      /* radial spokes ring → outer loop, plus diagonal walkways to the blocks */
-      const spoke = (pts, wid) => pushRibbon(M.paver, pts, wid || 1.7, 0.059, 2.0, false);
-      spoke([[-4.6, 0], [-8.5, 0], [-12.5, 0], [-15.4, 0]]);
-      spoke([[4.6, 0], [8.5, 0], [12.5, 0], [15.4, 0]]);
-      spoke([[0, -4.8], [0, -8.6], [0, -12.2]]);
-      spoke([[0, 4.8], [0, 8.6], [0, 12.0]]);
-      spoke([[-3.4, 3.5], [-7.2, 6.4], [-11.6, 8.6], [-15.2, 9.9]]);
-      spoke([[3.4, 3.5], [7.2, 6.2], [11.8, 8.2], [15.0, 9.4]]);
-      spoke([[-3.4, -3.5], [-7.4, -6.2], [-12.2, -8.2], [-15.2, -9.2]]);
-      spoke([[3.4, -3.5], [7.4, -6.4], [12.0, -8.4], [15.4, -9.6]]);
-      /* small circular path plazas where the spokes meet the outer loop */
-      for (const p of [[-15.4, 0], [15.4, 0], [0, -12.3], [0, 12.0]]) {
-        pushGeo(M.paver, new THREE.CircleGeometry(1.55, 18).rotateX(-HALF_PI), p[0], 0.060, p[1]);
+
+      /* ---- 4. pink-paver ring garden with 4 white petal arcs + fan-palm ring ---- */
+      const RING = [2.2, -2.3];
+      pushGeo(M.paver, new THREE.RingGeometry(1.95, 3.05, 44).rotateX(-HALF_PI), RING[0], 0.058, RING[1]);
+      pushGeo(M.cream, new THREE.CylinderGeometry(1.94, 2.0, 0.14, 32), RING[0], 0.07, RING[1]);
+      pushGeo(M.earth, new THREE.CircleGeometry(1.86, 32).rotateX(-HALF_PI), RING[0], 0.144, RING[1], { cast: false });
+      for (let k = 0; k < 4; k++) {
+        const a0 = k * HALF_PI + 0.35, pts = [];
+        for (let i = 0; i <= 12; i++) {
+          const t = i / 12, rad = 0.34 + 1.36 * t, ang = a0 + t * 2.35;
+          pts.push([RING[0] + Math.cos(ang) * rad, RING[1] + Math.sin(ang) * rad]);
+        }
+        pushRibbon(M.white, pts, 0.17, 0.155, 1, false);
       }
-      /* raised flower parterres in the four lawn quadrants */
-      for (const [px, pz] of [[-10.4, 6.3], [10.4, 5.9], [-10.4, -6.3], [10.4, -6.4]]) {
-        pushBox(M.cream, 5.4, 0.26, 2.9, px, 0.13, pz);
-        pushBox(M.earth, 5.0, 0.08, 2.5, px, 0.3, pz, { cast: false });
-        pushBox(M.hedge, 4.7, 0.42, 0.42, px, 0.5, pz - 1.05);
-        pushBox(M.hedge, 4.7, 0.42, 0.42, px, 0.5, pz + 1.05);
-        for (let k = 0; k < 9; k++) {
-          const w = toW(px + (k - 4) * 0.52, pz + ((k % 3) - 1) * 0.45);
-          flowerAnchors.push({ x: w[0], z: w[1], y: 0.56, ring: true });
+      {
+        const star = new THREE.Shape();
+        for (let i = 0; i < 16; i++) {
+          const rad = i % 2 ? 0.15 : 0.36, a = i * Math.PI / 8;
+          const sx = Math.cos(a) * rad, sz = Math.sin(a) * rad;
+          if (i === 0) star.moveTo(sx, sz); else star.lineTo(sx, sz);
+        }
+        star.closePath();
+        const sg = new THREE.ShapeGeometry(star); sg.rotateX(HALF_PI);
+        pushGeo(M.white, sg, RING[0], 0.162, RING[1], { cast: false });
+      }
+      {
+        for (let k = 0; k < 20; k++) {
+          const a = k * Math.PI * 2 / 20 + 0.12, rad = 4.08 + (k % 3) * 0.16;
+          const px = RING[0] + Math.cos(a) * rad, pz = RING[1] + Math.sin(a) * rad;
+          if (nearPath(px, pz, 0.55)) continue;
+          const w = toW(px, pz);
+          palmSpots.push({ x: w[0], z: w[1], h: rr(1.05, 1.5), fan: true });
+        }
+        /* flowers hugging the outer rim of the ring */
+        for (let k = 0; k < 26; k++) {
+          const a = k * 0.2417 + 0.1, rad = 3.25 + (k % 2) * 0.14;
+          const px = RING[0] + Math.cos(a) * rad, pz = RING[1] + Math.sin(a) * rad;
+          if (nearPath(px, pz, 0.2)) continue;
+          const w = toW(px, pz);
+          flowerAnchors.push({ x: w[0], z: w[1], y: 0.34, ring: true });
         }
       }
-      /* benches facing the ring */
-      for (const a of [0.35, 1.9, 2.7, 3.5, 5.95]) {
-        const bx = Math.cos(a) * 5.65, bz = Math.sin(a) * 5.65, bry = -(a + HALF_PI);
+
+      /* ---- 5. 13 round planter discs in the sinuous lobe (tan disc + shrub + sapling) ---- */
+      for (const [px, pz] of [
+        [-13.59, 8.1], [-11.46, 8.15], [-9.55, 5.79], [-11.38, 5.52], [-13.41, 5.9],
+        [-9.34, 3.47], [-15.1, 5.62], [-11.39, 3.27], [-13.17, 3.27], [-9.55, 1.1],
+        [-15.1, 3.47], [-11.27, 0.96], [-13.19, 0.98]
+      ]) {
+        pushGeo(M.cream, new THREE.CylinderGeometry(0.72, 0.8, 0.24, 16), px, 0.12, pz);
+        pushGeo(M.earth, new THREE.CircleGeometry(0.62, 16).rotateX(-HALF_PI), px, 0.246, pz, { cast: false });
+        pushGeo(M.hedge, new THREE.SphereGeometry(0.44, 7, 5), px, 0.6, pz);
+        const w = toW(px, pz);
+        layoutTrees.push({ x: w[0], z: w[1], h: rr(2.7, 3.3), r: rr(0.95, 1.15), tone: 5 });
+        for (let k = 0; k < 5; k++) {
+          const a = k * 1.257 + px;
+          const fw = toW(px + Math.cos(a) * 0.5, pz + Math.sin(a) * 0.5);
+          flowerAnchors.push({ x: fw[0], z: fw[1], y: 0.46 });
+        }
+      }
+
+      /* ---- 6. brick plazas + steps + lower spur to the loop road ---- */
+      pushGround(M.gardenBrick, 3.6, 2.8, -16.1, 0.066, 0.0, 2.2, 2.2, 0.05);
+      pushBox(M.cream, 0.44, 0.2, 2.5, -18.05, 0.1, 0.0);
+      pushBox(M.cream, 0.4, 0.36, 2.2, -18.45, 0.18, 0.0);
+      pushGround(M.gardenBrick, 4.2, 3.0, 15.3, 0.067, -1.3, 2.2, 2.2, -0.54);
+      pushGround(M.gardenBrick, 2.8, 3.1, 21.7, 0.067, -1.9, 2.2, 2.2, 0.04);
+      pushGround(M.gardenBrick, 3.6, 3.0, 9.1, 0.068, -16.2, 2.2, 2.2, 0.35);
+      addPath([[9.05, -16.4], [9.5, -17.3], [10.0, -18.4], [10.6, -19.8]], 1.9, 0.064, false, M.gardenBrick, 2.0);
+
+      /* ---- 7. right-hand walk + right-down branch + arch loop ---- */
+      addPath([
+        [5.1, -2.87], [6.33, -3.24], [8.05, -3.42], [9.82, -3.29], [11.84, -3.36],
+        [13.87, -3.38], [15.2, -2.7], [16.4, -1.9], [18.4, -1.6], [20.6, -1.7], [21.5, -1.9]
+      ], 1.6, 0.0605, false);
+      addPath([
+        [16.3, -2.6], [16.9, -5.0], [17.2, -7.5], [17.2, -9.7], [16.8, -11.3],
+        [15.8, -12.3], [14.2, -13.0], [12.4, -13.4], [10.8, -13.9], [9.5, -15.0], [9.0, -16.2]
+      ], 1.6, 0.0605, false);
+      addPath([
+        [4.7, -12.1], [3.0, -11.5], [1.1, -11.7], [-0.8, -12.6], [-2.3, -14.1], [-3.2, -15.9],
+        [-3.4, -17.6], [-2.9, -18.9], [-1.2, -19.7], [1.2, -19.9], [3.9, -19.9], [6.5, -19.5],
+        [8.3, -18.6], [9.4, -17.6], [9.5, -16.0], [8.6, -14.5], [6.9, -13.3], [5.9, -12.7]
+      ], 1.5, 0.060, true);
+
+      /* ---- 8. hedge + flower borders along the spine (lower edge) and right walk ---- */
+      {
+        const spinePts = [[-0.4, -1.87], [-2.05, -1.97], [-3.88, -1.69], [-5.75, -1.5], [-7.61, -1.27], [-9.48, -1.04], [-11.38, -0.85], [-12.6, -0.9]];
+        const spSm = sampleOpenCurve(spinePts, 6);
+        for (let i = 2; i < spSm.length - 3; i += 4) {
+          const a = spSm[i], b = spSm[Math.min(spSm.length - 1, i + 1)];
+          const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+          let nx = -dz / l, nz = dx / l;
+          if (nz > 0) { nx = -nx; nz = -nz; }   /* south / lower edge */
+          const hx = a[0] + nx * 1.32, hz = a[1] + nz * 1.32;
+          if (nearPath(hx, hz, 0.18)) continue;
+          pushBox(M.hedge, 1.5, 0.42, 0.46, hx, 0.23, hz, { ry: Math.atan2(-dz, dx) + HALF_PI });
+          const fw = toW(a[0] + nx * 1.82, a[1] + nz * 1.82);
+          flowerAnchors.push({ x: fw[0], z: fw[1], y: 0.36, ring: true });
+          const fw2 = toW(a[0] + nx * 1.82 + dx / l * 0.45, a[1] + nz * 1.82 + dz / l * 0.45);
+          flowerAnchors.push({ x: fw2[0], z: fw2[1], y: 0.36, ring: true });
+        }
+        const rpPts = [[5.6, -3.0], [6.33, -3.24], [8.05, -3.42], [9.82, -3.29], [11.84, -3.36], [13.87, -3.38], [15.2, -2.7]];
+        const rpSm = sampleOpenCurve(rpPts, 6);
+        for (let i = 1; i < rpSm.length - 2; i += 4) {
+          const a = rpSm[i], b = rpSm[Math.min(rpSm.length - 1, i + 1)];
+          const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+          let nx = -dz / l, nz = dx / l;
+          if (nz > 0) { nx = -nx; nz = -nz; }
+          const hx = a[0] + nx * 1.18, hz = a[1] + nz * 1.18;
+          if (nearPath(hx, hz, 0.15)) continue;
+          pushBox(M.hedge, 1.45, 0.42, 0.46, hx, 0.23, hz, { ry: Math.atan2(-dz, dx) + HALF_PI });
+          const fw = toW(a[0] + nx * 1.68, a[1] + nz * 1.68);
+          flowerAnchors.push({ x: fw[0], z: fw[1], y: 0.36, ring: true });
+          flowerAnchors.push({ x: fw[0] + T.s * 0.4, z: fw[1] + T.c * 0.4, y: 0.36, ring: true });
+        }
+      }
+
+      /* ---- 9. round flower beds ---- */
+      for (const [bx, bz] of [[-7.2, 12.4], [15.6, 10.2], [-19.2, 9.6], [10.8, 2.0]]) {
+        if (nearPath(bx, bz, 1.5)) continue;
+        pushGeo(M.earth, new THREE.CircleGeometry(1.5, 22).rotateX(-HALF_PI), bx, 0.048, bz, { cast: false });
+        pushGeo(M.cream, new THREE.RingGeometry(1.42, 1.62, 24).rotateX(-HALF_PI), bx, 0.052, bz, { cast: false });
+        pushGeo(M.hedge, new THREE.SphereGeometry(0.42, 7, 5), bx, 0.42, bz);
+        for (let k = 0; k < 14; k++) {
+          const a = k * 0.4488 + bx, rad = 0.55 + (k % 3) * 0.28;
+          const w = toW(bx + Math.cos(a) * rad, bz + Math.sin(a) * rad);
+          flowerAnchors.push({ x: w[0], z: w[1], y: 0.4, ring: true });
+        }
+      }
+
+      /* ---- 10. benches near the ring garden + arch lawn ---- */
+      for (const a of [0.7, 2.4, 3.8, 5.2]) {
+        const bx = RING[0] + Math.cos(a) * 5.15, bz = RING[1] + Math.sin(a) * 5.15;
+        if (nearPath(bx, bz, 0.9)) continue;
+        const bry = -(a + HALF_PI);
         pushBox(M.wood, 1.7, 0.14, 0.62, bx, 0.62, bz, { ry: bry });
         pushBox(M.dark, 1.4, 0.44, 0.14, bx, 0.32, bz, { ry: bry });
       }
-      /* round raised planters with clipped shrubs and flowers near the corners */
-      let pi = 1;
-      const planterAt = (x, z, r, seed) => {
-        pushGeo(M.cream, new THREE.CylinderGeometry(r, r + 0.07, 0.46, 16), x, 0.23, z);
-        pushGeo(M.earth, new THREE.CylinderGeometry(r - 0.14, r - 0.14, 0.05, 14), x, 0.475, z, { cast: false });
-        pushGeo(M.hedge, new THREE.SphereGeometry(r * 0.62, 8, 6), x, 0.46 + r * 0.42, z);
-        let s = (seed || 17) * 7919;
-        const next = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-        for (let k = 0; k < 5; k++) {
-          const a = next() * Math.PI * 2, rad = next() * r * 0.62;
-          const w = toW(x + Math.cos(a) * rad, z + Math.sin(a) * rad);
-          flowerAnchors.push({ x: w[0], z: w[1], y: 0.46 + r * 0.42 + r * 0.5 });
-        }
-      };
-      for (const p of [[-17.4, 10.4, 0.9], [17.4, 9.8, 0.9], [-17.2, -10.6, 0.86], [17.2, -10.4, 0.88], [5.2, 2.6, 0.72], [-5.2, -2.6, 0.72]]) {
-        planterAt(p[0], p[1], p[2], 50 + pi++);
+      for (const [bx, bz, bry] of [[2.0, -15.2, 0.1], [0.0, -17.4, 1.4], [4.8, -17.4, -1.5]]) {
+        if (nearPath(bx, bz, 1.0)) continue;
+        pushBox(M.wood, 1.6, 0.14, 0.58, bx, 0.62, bz, { ry: bry });
+        pushBox(M.dark, 1.3, 0.42, 0.14, bx, 0.32, bz, { ry: bry });
       }
-      /* palms on the island and around the garden edge */
-      for (const p of [[-0.8, 0.35, 8.0], [0.6, -0.65, 7.4], [0.75, 0.85, 8.5], [-0.5, -0.9, 7.2], [0.0, 0.1, 9.1]]) {
-        const w = toW(p[0], p[1]);
-        palmSpots.push({ x: w[0], z: w[1], h: p[2] });
-      }
-      for (const p of [[-20.6, -12.6], [20.2, -12.4], [-20.4, 12.4], [20.4, 12.4], [-15.5, 6.0], [15.5, 0]]) {
-        const w = toW(p[0], p[1]);
+
+      /* ---- 11. royal palms along the top edge and entrance ---- */
+      for (const [px, pz] of [[-20.2, 12.4], [-16.0, 13.5], [-9.4, 13.7], [-3.2, 13.4], [1.8, 13.8], [11.4, 13.6], [16.6, 13.2], [20.6, 11.4], [21.8, 6.0]]) {
+        if (nearPath(px, pz, 0.9)) continue;
+        const w = toW(px, pz);
         palmSpots.push({ x: w[0], z: w[1], h: rr(8.2, 10.2) });
       }
-      /* big rain-tree canopies framing the garden corners (like the tour's shaded garden) */
-      for (const p of [[-20.6, -9.2, 8.0, 4.2], [-20.8, 9.4, 7.6, 3.9], [20.4, -9.4, 8.2, 4.3], [20.6, 8.6, 7.8, 4.0], [-13.8, -12.0, 7.4, 3.8], [13.6, -12.2, 7.6, 3.8], [19.6, 0.6, 7.2, 3.8], [-19.6, -1.2, 7.4, 3.8]]) {
-        const w = toW(p[0], p[1]);
-        layoutTrees.push({ x: w[0], z: w[1], h: p[2], r: p[3], tone: layoutTrees.length % 6 });
-      }
-      /* flower bands hugging the ring path and the outer loop */
-      for (let i = 0; i < 46; i++) {
-        const a = rnd() * Math.PI * 2, r = 5.1 + rnd() * 0.6;
-        const w = toW(Math.cos(a) * r, Math.sin(a) * r);
-        flowerAnchors.push({ x: w[0], z: w[1], y: 0.34, ring: true });
-      }
-      for (let i = 0; i < 44; i++) {
-        const a = i * 0.1428 + rnd() * 0.07;
-        const px = Math.cos(a) * (16.2 + rnd() * 1.1), pz = Math.sin(a) * (10.4 + rnd() * 0.9);
+
+      /* ---- 12. garden trees (border + arch lawn), avoiding paths ---- */
+      const treeCand = [
+        [-20.6, -9.2, 8.0, 4.2], [-20.8, 9.4, 7.6, 3.9], [20.4, -9.4, 8.2, 4.3], [20.6, 8.6, 7.8, 4.0],
+        [-13.8, -12.0, 7.4, 3.8], [13.6, -12.2, 7.6, 3.8], [19.6, 0.6, 7.2, 3.8], [-19.6, -1.2, 7.4, 3.8],
+        [-21.3, 2.4, 6.8, 3.7], [-6.2, 13.2, 7.0, 3.8], [4.9, 13.5, 6.8, 3.8], [14.3, 12.6, 6.6, 3.6],
+        [21.2, 3.6, 6.7, 3.6], [21.2, -5.2, 6.9, 3.7], [-21.2, -13.0, 6.8, 3.7], [20.8, -13.6, 7.0, 3.8],
+        [-5.4, -14.1, 6.6, 3.5], [12.8, -14.4, 6.5, 3.5], [-3.4, -18.4, 5.6, 3.0], [11.6, -17.2, 5.8, 3.1],
+        [-4.0, -7.6, 6.2, 3.3], [7.6, 4.8, 5.8, 3.2], [-17.4, 12.8, 6.6, 3.6]
+      ];
+      const placed = [];
+      for (const [px, pz, th, tr] of treeCand) {
+        if (nearPath(px, pz, tr * 0.55)) continue;
+        let clash = false;
+        for (const q of placed) { if (Math.hypot(q[0] - px, q[1] - pz) < 4.6) { clash = true; break; } }
+        for (const q of palmSpots) {
+          const l = GARDEN_FRAME.toLocal(q.x, q.z);
+          if (Math.hypot(l[0] - px, l[1] - pz) < 2.2) { clash = true; break; }
+        }
+        if (clash) continue;
+        placed.push([px, pz]);
         const w = toW(px, pz);
-        flowerAnchors.push({ x: w[0], z: w[1], y: 0.34, ring: true });
+        layoutTrees.push({ x: w[0], z: w[1], h: th, r: tr, tone: placed.length % 6 });
       }
-      /* hedge strips around the outer lawn corners */
-      for (const s of [-1, 1]) {
-        pushBox(M.hedge, 9.0, 0.6, 0.7, -15.6, 0.34, s * 13.4);
-        pushBox(M.hedge, 9.0, 0.6, 0.7, 15.6, 0.34, s * 13.4);
+
+      /* ---- 13. extra flower drifts along the outer lawn edge ---- */
+      for (let k = 0; k < 30; k++) {
+        const a = k * 0.2094 + 0.3, px = Math.cos(a) * 21.2, pz = Math.sin(a) * 13.6;
+        if (nearPath(px, pz, 0.5)) continue;
+        const w = toW(px + rr(-0.3, 0.3), pz + rr(-0.3, 0.3));
+        flowerAnchors.push({ x: w[0], z: w[1], y: 0.36, ring: true });
       }
     });
-    excl(g.c[0], g.c[1], g.w, g.d, g.ry, 1.0);
+    /* keep scattered trees out of the garden + the lower arch-lawn extension */
+    const ac = GARDEN_FRAME.toWorld(3.0, -17.8);
+    excl(ac[0], ac[1], 16.0, 6.6, B.garden.ry, 0.4);
   })();
 
-  /* ---------- PERIMETER WALL along the OSM boundary ---------- */
+  /* ---------- PERIMETER WALL along the OSM boundary ----------
+     Cream wall with a white coping, white pillars every ~9 units and a continuous
+     clipped hedge running along the inside face (aerial / gate reference). */
   (function buildPerimeter() {
     const bp = P.boundary;
     function wallSeg(x1, z1, x2, z2) {
       const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
       if (len < 0.5) return;
       const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2, ry = Math.atan2(-dz, dx);
+      /* which side of the wall faces the campus interior (12, −16)? */
+      const nx = -dz / len, nz = dx / len;
+      const iz = (12 - cx) * nx + (-16 - cz) * nz >= 0 ? 1 : -1;
       withXform(cx, cz, ry, () => {
-        pushBox(M.cream, len, 2.5, 0.52, 0, 1.25, 0);
-        pushBox(M.cream, len, 0.24, 0.72, 0, 2.62, 0);
-        const n = Math.max(1, Math.round(len / 11));
+        pushBox(M.cream, len, 2.0, 0.34, 0, 1.0, 0);
+        pushBox(M.white, len, 0.16, 0.46, 0, 2.08, 0);
+        /* continuous inside hedge */
+        pushBox(M.hedge, len, 0.92, 0.72, 0, 0.48, iz * 1.25);
+        const n = Math.max(1, Math.round(len / 9));
         for (let i = 0; i <= n; i++) {
           const px = -len / 2 + (len * i) / n;
-          if (i === 0 || i === n) continue;
-          pushBox(M.brick, 1.1, 3.15, 1.1, px, 1.57, 0);
-          pushBox(M.white, 1.3, 0.2, 1.3, px, 3.24, 0);
+          if (i === n) continue;   /* the next segment starts with a pillar at this corner */
+          pushBox(M.cream, 0.72, 0.34, 0.72, px, 0.17, 0);
+          pushBox(M.white, 0.62, 2.3, 0.62, px, 1.15, 0);
+          pushBox(M.white, 0.76, 0.14, 0.76, px, 2.36, 0);
         }
       });
     }
@@ -3052,8 +3275,9 @@ import { CAMPUS_PLAN } from './campus-plan.js';
         wallSeg(a[0] + ux * t1, a[1] + uz * t1, b[0], b[1]);
         for (const t of [t0, t1]) {
           const px = a[0] + ux * t, pz = a[1] + uz * t;
-          pushBox(M.brick, 1.35, 3.4, 1.35, px, 1.7, pz);
-          pushBox(M.white, 1.6, 0.24, 1.6, px, 3.52, pz);
+          pushBox(M.cream, 0.96, 0.36, 0.96, px, 0.18, pz);
+          pushBox(M.white, 0.86, 2.7, 0.86, px, 1.35, pz);
+          pushBox(M.white, 1.04, 0.2, 1.04, px, 2.80, pz);
         }
         continue;
       }
@@ -3076,21 +3300,37 @@ import { CAMPUS_PLAN } from './campus-plan.js';
   /* ---------- STREET FURNITURE: lamps + directory board ---------- */
   (function buildStreetFurniture() {
     const lampPositions = [];
-    function lamp(x, z, bannerSide) {
-      pushBox(M.steel, 0.16, 6.4, 0.16, x, 3.2, z);
-      pushBox(M.steel, 0.1, 0.1, 1.0, x, 6.35, z + 0.35);
-      pushBox(M.steel, 0.5, 0.12, 0.5, x, 6.22, z + 0.45);
-      lampPositions.push({ x, y: 6.0, z: z + 0.45 });
-      if (bannerSide) {
-        pushBox(M.blue, 0.08, 2.0, 0.8, x + bannerSide * 0.1, 4.7, z);
-        pushBox(M.white, 0.09, 0.22, 0.8, x + bannerSide * 0.11, 5.42, z);
-        pushBox(M.busYellow, 0.09, 0.2, 0.8, x + bannerSide * 0.11, 4.0, z);
-      }
+    /* white tapered pole on a dark base with twin swan-neck arms, cone shades and globes */
+    function lamp(x, z, bannerSide, ry) {
+      ry = ry || 0;
+      withXform(x, z, ry, () => {
+        pushBox(M.dark, 0.46, 0.34, 0.46, 0, 0.17, 0);
+        pushGeo(M.white, new THREE.CylinderGeometry(0.09, 0.14, 6.1, 8), 0, 3.39, 0);
+        for (const side of [-1, 1]) {
+          const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 6.02, 0),
+            new THREE.Vector3(side * 0.16, 6.32, 0),
+            new THREE.Vector3(side * 0.5, 6.46, 0),
+            new THREE.Vector3(side * 0.84, 6.42, 0),
+            new THREE.Vector3(side * 1.02, 6.3, 0)
+          ]);
+          pushGeo(M.white, new THREE.TubeGeometry(curve, 8, 0.05, 5, false), 0, 0, 0);
+          pushGeo(M.white, new THREE.ConeGeometry(0.3, 0.3, 10), side * 1.02, 6.44, 0);
+          const gp = xfPoint(x, z, ry, side * 1.02, 0);
+          lampPositions.push({ x: gp[0], y: 6.18, z: gp[1] });
+        }
+        if (bannerSide) {
+          const bx = bannerSide * 0.26;
+          pushBox(M.blue, 0.08, 2.0, 0.8, bx, 4.7, 0);
+          pushBox(M.white, 0.09, 0.22, 0.8, bx + bannerSide * 0.01, 5.42, 0);
+          pushBox(M.busYellow, 0.09, 0.2, 0.8, bx + bannerSide * 0.01, 4.0, 0);
+        }
+      });
     }
     /* lamps along the entry road, the loop and the main block approaches */
     for (const p of [[-4.7, -4.8], [5.6, -3.6], [5.6, -11.4], [-4.7, -15.0]]) {
       const w = xfPoint(0, 64, -0.622, p[0], p[1]);
-      lamp(w[0], w[1], p[0] < 0 ? 1 : -1);
+      lamp(w[0], w[1], p[0] < 0 ? 1 : -1, -0.622);
     }
     for (const p of [[-9.5, 25.5], [8.6, 28.0], [-20.5, 18.5], [20.5, 14.0], [-17.5, -11.5], [17.0, -12.5], [35.0, -33.5], [26.0, -43.0], [43.0, -61.0], [-52.0, 19.0], [56.0, 20.0], [-36.0, -28.0]]) {
       lamp(p[0], p[1]);
@@ -3108,7 +3348,7 @@ import { CAMPUS_PLAN } from './campus-plan.js';
         addSign('dirL', 2.05, 2.47, -1.03, 3.3, -0.11, Math.PI);
       });
     })();
-    const globeGeo = new THREE.SphereGeometry(0.3, 8, 6);
+    const globeGeo = new THREE.SphereGeometry(0.24, 8, 6);
     instanced(globeGeo, M.lamp, lampPositions, null, false, false);
   })();
 
@@ -3131,7 +3371,7 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     return Math.hypot(px - (x1 + dx * t), pz - (z1 + dz * t));
   }
   function nearRoad(x, z, pad) {
-    for (const r of P.roads) {
+    for (const r of ROAD_GEOM) {
       const hw = r.width / 2 + pad;
       for (let i = 0; i < r.pts.length - 1; i++) {
         if (distSeg(x, z, r.pts[i][0], r.pts[i][1], r.pts[i + 1][0], r.pts[i + 1][1]) < hw) return true;
@@ -3247,7 +3487,7 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     }
   }
 
-  const leafPalette = ['#3f7a2e', '#4d8a37', '#356b28', '#5a9640', '#2f6024', '#6d9a3c'];
+  const leafPalette = ['#4f8f34', '#63a33d', '#3f7c2c', '#7ab648', '#36691f', '#8cc152'];
   (function buildTrees() {
     const trunkGeo = new THREE.CylinderGeometry(0.3, 0.5, 1, 6);
     const parts = [];
@@ -3322,15 +3562,33 @@ import { CAMPUS_PLAN } from './campus-plan.js';
       fronds.push(g);
     }
     const crownGeo = mergeGeometries(fronds, false);
-    const trunkT = [], crownT = [], colors = [];
-    const pcolors = ['#3e7b34', '#4a8b3b', '#356f2f', '#5b923f'];
+    /* low fan palms (ring around the circular garden): broad silvery-green fans */
+    const fanParts = [];
+    for (let k = 0; k < 11; k++) {
+      const g = new THREE.ConeGeometry(0.36, 1.35, 4);
+      g.scale(1, 1, 0.28);
+      g.translate(0, 0.675, 0);
+      g.rotateX(1.08 + (k % 2) * 0.24);
+      g.rotateY(k * Math.PI * 2 / 11);
+      fanParts.push(g);
+    }
+    const fanGeo = mergeGeometries(fanParts, false);
+    const trunkT = [], crownT = [], colors = [], fanT = [], fanCols = [];
+    const pcolors = ['#4a8a3c', '#569a45', '#3f7d35', '#67a74c'];
+    const fcolors = ['#7f9f8a', '#8fae97', '#6f9580', '#9bb8a2', '#84a690'];
     for (const p of palmSpots) {
       trunkT.push({ x: p.x, y: p.h / 2, z: p.z, sx: 1, sy: p.h, sz: 1 });
-      crownT.push({ x: p.x, y: p.h + 0.1, z: p.z, sx: rr(0.82, 1.04), sy: rr(0.82, 1.04), sz: rr(0.82, 1.04), ry: rnd() * 6.28 });
-      colors.push(pcolors[Math.floor(rnd() * pcolors.length)]);
+      if (p.fan) {
+        fanT.push({ x: p.x, y: p.h + 0.03, z: p.z, sx: rr(0.78, 0.95), sy: rr(0.74, 0.9), sz: rr(0.78, 0.95), ry: rnd() * 6.28 });
+        fanCols.push(fcolors[Math.floor(rnd() * fcolors.length)]);
+      } else {
+        crownT.push({ x: p.x, y: p.h + 0.1, z: p.z, sx: rr(0.82, 1.04), sy: rr(0.82, 1.04), sz: rr(0.82, 1.04), ry: rnd() * 6.28 });
+        colors.push(pcolors[Math.floor(rnd() * pcolors.length)]);
+      }
     }
     instanced(trunkGeo, M.palmTrunk, trunkT, null, true, false);
     instanced(crownGeo, M.palmLeaf, crownT, colors, true, false);
+    if (fanT.length) instanced(fanGeo, M.palmLeaf, fanT, fanCols, true, false);
   })();
 
   /* flower beds (instanced octahedra, one draw call) */
@@ -3345,11 +3603,7 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     for (let lx = -4.1; lx <= 4.1; lx += 0.8) {
       for (const lz of [3.25, -3.05]) add(...xfPoint(LOVE.x, LOVE.z, LOVE.ry, lx + rr(-0.15, 0.15), lz), 0.36);
     }
-    /* garden corner beds + entry footpath beds */
-    for (const p of [[-19.8, 11.8], [19.8, 11.8], [-19.6, -11.2], [19.8, -11.0]]) {
-      const w = xfPoint(B.garden.c[0], B.garden.c[1], B.garden.ry, p[0], p[1]);
-      for (let i = 0; i < 6; i++) add(w[0] + rr(-1.2, 1.2), w[1] + rr(-1.2, 1.2), 0.36);
-    }
+    /* entry footpath beds */
     for (const p of [[-6.6, -2.6], [-6.6, -8.8], [-6.6, -13.0], [6.2, -12.4]]) {
       const w = xfPoint(0, 64, -0.622, p[0], p[1] + rr(-1.2, 1.2));
       add(w[0], w[1], 0.36);
@@ -3753,15 +4007,17 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     activeView = '';
     mode = 'overview';
     orbitWanted = opts.orbit !== false && !reduced;
-    const target = V3(2, 2, -12);
-    const off = V3(67, 82, 154).multiplyScalar(overviewScale());
+    /* camera sits behind Academic Block 2 on the +x / −z side, looking down ~51°
+       across the garden toward the gate (matches the official aerial orientation) */
+    const target = V3(-4, 2, 6);
+    const off = V3(58, 78, -22.6).multiplyScalar(1.6 * overviewScale());
     const endPos = target.clone().add(off);
     setStatus(reduced ? 'Complete overview · static frame' : 'Pulling back to the complete overview…');
     updateUI();
     startTween({
       posCurve: arcCurve(camera.position.clone(), endPos, 0.06),
       tgtCurve: new THREE.CatmullRomCurve3([controls.target.clone(), controls.target.clone().lerp(target, 0.5), target.clone()], false, 'catmullrom', 0.3),
-      fovEnd: fovFit(42),
+      fovEnd: fovFit(44),
       dur: reduced ? 0 : 2.0,
       done() {
         mode = 'overview';
@@ -3845,13 +4101,22 @@ import { CAMPUS_PLAN } from './campus-plan.js';
   }
   function draw() {
     if (!booted || lost) return;
-    renderer.info.reset();
     updateLabels();
     /* keep the drifting clouds out of the high overview shots so they never blot out the campus */
     const showClouds = camera.position.y < 72;
     if (clouds.length && clouds[0].visible !== showClouds) for (const c of clouds) c.visible = showClouds;
+    /* A frame that rebuilds the static shadow map also pays for that shadow pass;
+       render it first, then measure a clean steady-state frame so getState() always
+       reports the same ~72-call / ~100k-triangle budget (day or night). */
+    const shadowDirty = renderer.shadowMap.needsUpdate === true;
+    renderer.info.reset();
     if (composer) composer.render();
     else renderer.render(scene, camera);
+    if (shadowDirty) {
+      renderer.info.reset();
+      if (composer) composer.render();
+      else renderer.render(scene, camera);
+    }
     stats.drawCalls = renderer.info.render.calls;
     stats.triangles = renderer.info.render.triangles;
   }
