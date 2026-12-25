@@ -91,18 +91,22 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
   ODbL; no map tiles or runtime network requests). Footprint polygons drive
   the real geometry — Academic Block 2 is extruded from its 12-point OSM
   polygon via `pushPolyPrism` as notched twin wings around an open courtyard,
-  and road corridors/widths are projected from OSM ways (with solid edge lines
-  and a dashed centre line; the loop road is nudged outward to clear the garden
-  extension); the central garden is traced from the tour's aerial frames onto
-  the OSM garden frame. The model is still procedural and stylized:
+  and OSM roads are rebuilt as continuous mitered ribbons (track ways dropped,
+  loop road nudged to clear the garden) with raised kerbs, junction/dead-end
+  pads, solid edge lines and dashed centre paint; the central garden is traced
+  from the tour's aerial frames and fitted inside the surveyed OSM garden
+  polygon. The model is still procedural and stylized:
   terracotta/peach gate walls with Telugu lettering, bronze crest and “ACE
   Engineering College · UGC AUTONOMOUS” + white slab canopy + brick pillars +
   white slatted gates; palm-lined avenue with white directory board; bright
   white I ❤ ACE lawn + royal-palm grove; formal central garden with a salmon
-  meander walk, spine/branch, circular loop around a white-flowered bed,
+  meander walk, spine/branches, circular loop around a white-flowered bed,
   pink-paver ring garden with white petal swirls and a fan-palm ring, 13 round
-  planter discs, brick plazas, right-hand walk + arch-shaped loop, round flower
-  beds, benches, border hedges/flowers and border trees; sports zone (blue/
+  planter discs, white-edged brick plazas, compressed arch-shaped loop,
+  lower-right brick plaza + spur, round flower beds, benches, border
+  hedges/flowers and a perimeter tree belt; rebuilt parking yard (light stone
+  surface, white kerbs/bay lines, three planted centre islands with hedge +
+  small tree, refined cars with glasshouses/bumpers/hubcaps); sports zone (blue/
   coral/yellow basketball court behind a chain-link fence, red-earth cricket
   strip with grey matting pitch and practice nets, sand volleyball court, green
   badminton court with net, long-jump pit + clay runway, open gym + parallel
@@ -120,32 +124,43 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
   wall with white coping, white pillars and a continuous inside hedge; twin
   swan-neck street lamps; semi-rural patchwork fields outside the walls;
   tree-lined boundary row and avenue canopies keeping landmark sightlines
-  clear (`sightBlocked`); instanced trees/palms/flowers/lamp globes, clouds
-  hidden in high overview shots, sun/moon, stars. **Shaders:** a procedural GLSL sky dome (`skyShaderMat`, shared
+  clear (`sightBlocked(x,z,r,topY)` is height-aware); 153 instanced trees in
+  two organic 7-lobe canopy variants (dapple foliage map, vertex shading,
+  natural green palette) + 45 palms, flowers and lamp globes, clouds hidden in
+  high overview shots, sun/moon and stars; clean daylight palette (blue sky
+  dome `0x2b73c9 → 0x8fc4ee → 0xdce9f3`, pale horizon fog 185–480, neutral
+  sun/fill/hemisphere lights, desaturated brick/terracotta/peach/cream/maroon
+  materials, fresher emerald grass/lawn/field textures). **Shaders:** a procedural GLSL sky dome (`skyShaderMat`, shared
   `skyUniforms`/`shaderTime`: day/night linear-space gradients, slow fbm wisps,
   sun halo, twinkling stars, moon glow) replaces the old sky textures; a
   fresnel reflective glass `ShaderMaterial` (`makeGlassMat` for
   glassTeal/glassDark: sky reflection, sun glint, diagonal sheen, mullion grid,
   per-pane warm night lights, manual fog) is shared by towers and windows;
-  `shaderTime.value` advances only with active campus frames and
-  `skyUniforms.uNight` follows `rustrush:theme`. Static geometry is merged per
-  material (59 batches), all signage is packed on one 2048×1280 canvas atlas
-  (1 batch), ground and facade materials are baked into 512 px tiling canvas
-  textures with grain, blotches, stains and red-brick/terracotta block fields,
-  tree canopies carry baked vertex shading, and vegetation is instanced (~135
-  rain trees, 45 palms including the fan-palm ring, flowers, lamp globes);
-  ~72 draw calls / ~99.7k triangles in the complete overview at desktop.
+  `GLASS_MATS` keeps glass fog/sky uniforms synced with `scene.fog` in
+  `applyTheme()`; `shaderTime.value` advances only with active campus frames
+  and `skyUniforms.uNight` follows `rustrush:theme`. Static geometry is merged
+  per material (58 batches via a shadow-flag policy that folds lamps/lights,
+  trim and ground beds into shared buckets), all signage is packed on one
+  2048×1280 canvas atlas (1 batch), ground and facade materials are baked into
+  512 px tiling canvas textures with grain, blotches, stains and
+  red-brick/terracotta block fields, tree canopies carry dapple foliage maps
+  and baked vertex shading, and vegetation is instanced (153 trees, 45 palms
+  including the fan-palm ring, flowers, lamp globes); 69 draw calls at boot and
+  ~71 draw calls / ~111k triangles in the complete overview at desktop.
   Rendering uses ACES filmic tone mapping plus an
   `EffectComposer` chain (`RenderPass → OutputPass → ShaderPass(GradeShader)`)
-  with a custom HalfFloat MSAA target (4× desktop / 0 mobile) for split toning,
-  contrast, saturation, lift and vignette. **GSAP** (vendored) adds a small
+  with a custom HalfFloat MSAA target (4× desktop / 0 mobile) for neutral day
+  grading and a lifted blue-hour night split-tone, contrast, saturation, lift
+  and vignette. **GSAP** (vendored) adds a small
   guide-card entrance stagger (IntersectionObserver-triggered once) and a
   detail-panel cross-fade via a guarded `gsapFromTo` helper with
   `clearProps:'all'`, skipped under reduced motion. Wires camera modes (Enter
   campus glide, Complete overview auto-orbit framed from behind Block 2 across
   the garden toward the gate, 12 stop viewpoints), drag/pinch/
-  keyboard orbit, nearest-first decluttered projected labels, day/night themes
-  via `rustrush:theme`, reduced-motion snaps/static frames, WebGL fallback and
+  keyboard orbit, nearest-first decluttered projected labels (vertical nudging
+  on narrow stages, CSS-hidden labels skipped), day/night themes via
+  `rustrush:theme`, reduced-motion snaps/static frames, WebGL fallback (the
+  card says “3D campus needs WebGL”; status reads “3D unavailable”) and
   rAF gating (runs only during tweens, auto-orbit, drag inertia or cloud
   drift). Shadow map renders once per theme; DPR caps 1.6 desktop / 1.35
   mobile with adaptive downscale. Explicitly a stylized illustration, not an

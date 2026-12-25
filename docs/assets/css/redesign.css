@@ -2533,7 +2533,7 @@ body.night .campusShell { background: var(--rr-panel); }
   overflow: hidden;
   isolation: isolate;
   border: 1px solid var(--rr-line);
-  background: linear-gradient(180deg, #8FC7F0 0%, #CFE7F7 42%, #F8E3C2 82%, #E7C89B 100%);
+  background: linear-gradient(180deg, #7fb6e8 0%, #b9d9f2 42%, #dce9f3 82%, #cbd9e2 100%);
 }
 body.night .campusStage {
   background: linear-gradient(180deg, #071021 0%, #0D1E3A 46%, #1B2E4F 78%, #2A3B58 100%);
@@ -2565,9 +2565,9 @@ body.night .campusStage {
   pointer-events: none;
 }
 .campusTop .live-pill {
-  color: #5A2C12;
-  background: rgba(255, 250, 240, .82);
-  border-color: rgba(60, 35, 15, .14);
+  color: #26425A;
+  background: rgba(255, 255, 255, .84);
+  border-color: rgba(30, 60, 90, .14);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
@@ -2579,9 +2579,9 @@ body.night .campusTop .live-pill {
 }
 .campusBadge {
   padding: 5px 8px;
-  color: #4B3624;
-  background: rgba(255, 250, 240, .82);
-  border: 1px solid rgba(60, 35, 15, .14);
+  color: #2C4257;
+  background: rgba(255, 255, 255, .84);
+  border: 1px solid rgba(30, 60, 90, .14);
   border-radius: 6px;
   font-family: var(--rr-font-mono);
   font-size: 8.5px;
@@ -2615,9 +2615,9 @@ body.night .campusBadge {
   align-items: center;
   gap: 5px;
   padding: 4px 8px 4px 7px;
-  color: #FFF2E4;
-  background: rgba(20, 12, 8, .82);
-  border: 1px solid rgba(255, 255, 255, .16);
+  color: #F2F7FC;
+  background: rgba(16, 28, 40, .82);
+  border: 1px solid rgba(255, 255, 255, .18);
   border-radius: 6px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
   font-family: var(--rr-font-mono);
@@ -2654,9 +2654,9 @@ body.night .campusLabel {
   gap: 7px;
   width: min(260px, calc(100% - 32px));
   padding: 10px 14px;
-  color: #FFF4EB;
-  background: rgba(20, 12, 8, .84);
-  border: 1px solid rgba(255, 255, 255, .16);
+  color: #F2F7FC;
+  background: rgba(16, 28, 40, .84);
+  border: 1px solid rgba(255, 255, 255, .18);
   border-radius: 12px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, .28);
   font-family: var(--rr-font-mono);
@@ -2693,9 +2693,9 @@ body.night .campusLabel {
   top: 50%;
   z-index: 5;
   padding: 10px 15px;
-  color: #4B3624;
-  background: rgba(255, 250, 240, .86);
-  border: 1px solid rgba(60, 35, 15, .14);
+  color: #2C4257;
+  background: rgba(255, 255, 255, .88);
+  border: 1px solid rgba(30, 60, 90, .14);
   border-radius: 999px;
   font-family: var(--rr-font-mono);
   font-size: 10px;
@@ -2716,7 +2716,7 @@ body.night .campusLoading { color: #C7DBF7; background: rgba(10, 20, 38, .78); b
   align-items: center;
   justify-content: center;
   padding: 36px;
-  color: #4B3624;
+  color: #26425A;
   text-align: center;
   background: radial-gradient(circle at 50% 40%, rgba(255, 90, 31, .16), transparent 65%);
 }
@@ -2739,7 +2739,7 @@ body.night .campusLoading { color: #C7DBF7; background: rgba(10, 20, 38, .78); b
   z-index: 3;
   max-width: calc(100% - 24px);
   margin: 0;
-  color: rgba(58, 34, 16, .72);
+  color: rgba(26, 46, 66, .74);
   font-family: var(--rr-font-mono);
   font-size: 8.5px;
   font-weight: 600;
@@ -2808,24 +2808,26 @@ body.night .campusHint { color: rgba(203, 222, 247, .62); }
   .campusStage { height: clamp(320px, 76vw, 460px); border-radius: 14px; }
   .campusControls { padding: 12px 2px 0; }
   .campusModes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-  .campusModes button.campusBtn { width: 100%; min-width: 0; justify-content: center; padding: 9px 8px; font-size: 12px; }
+  .campusModes button.campusBtn { width: 100%; min-width: 0; min-height: 44px; justify-content: center; padding: 9px 8px; font-size: 12px; }
   .campusViews { gap: 6px; }
-  .campusViews .campusChip { min-height: 34px; padding: 6px 9px; font-size: 11px; }
+  .campusViews .campusChip { min-height: 38px; padding: 7px 11px; font-size: 11.5px; }
+  .campusTourBar .campusTourBtn { min-height: 42px; }
   .campusShell .campusNote { font-size: 11px; }
 }
 @media (max-width: 520px) {
   .campusTop { top: 9px; left: 9px; right: 9px; gap: 4px; }
   .campusTop .live-pill { font-size: 8px; padding: 4px 6px; }
   .campusBadge { font-size: 7.5px; padding: 4px 6px; letter-spacing: .09em; }
-  .campusLabel { font-size: 7px; padding: 2px 4px; gap: 3px; letter-spacing: 0; }
+  .campusLabel { font-size: 7.5px; padding: 2.5px 5px; gap: 3px; letter-spacing: 0; }
   .campusLabel[data-landmark="canteen"],
-  .campusLabel[data-landmark="hostels"] { display: none; }
+  .campusLabel[data-landmark="boyshostel"],
+  .campusLabel[data-landmark="girlshostel"] { display: none; }
   .campusShell .campusHint { left: 9px; bottom: 8px; font-size: 7.5px; line-height: 1.25; }
   .campusEntering { bottom: 30px; }
   .campusShell .campusStatus { margin: 10px 2px 0; font-size: 11.5px; }
   .campusControls { gap: 8px; }
   .campusViews { gap: 5px; }
-  .campusViews .campusChip { min-height: 32px; padding: 5px 8px; font-size: 10.5px; }
+  .campusViews .campusChip { min-height: 36px; padding: 6px 9px; font-size: 10.5px; }
 }
 @media (max-width: 360px) {
   .campusModes button.campusBtn { font-size: 11px; padding: 8px 5px; }
@@ -3024,13 +3026,6 @@ body.night .campusGuideDetail { background: rgba(12, 22, 40, .55); }
   .campusTourBar { width: 100%; }
 }
 @media (max-width: 520px) {
-  .campusLabel[data-landmark="iloveace"],
-  .campusLabel[data-landmark="sports"],
-  .campusLabel[data-landmark="canteen"],
-  .campusLabel[data-landmark="block3"],
-  .campusLabel[data-landmark="boyshostel"],
-  .campusLabel[data-landmark="girlshostel"],
-  .campusLabel[data-landmark="busbay"] { display: none; }
   .campusGuideDetail { padding: 12px; }
   .campusDetailRow { grid-template-columns: 78px minmax(0, 1fr); gap: 7px; }
   .campusTourBar .campusTourBtn { flex: 1 1 auto; padding: 8px 9px; font-size: 11.5px; }

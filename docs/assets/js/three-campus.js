@@ -11,11 +11,14 @@
    - Academic Block 2 is extruded from its real 12-point OSM polygon as two notched
      classroom wings joined by front/rear bars around an open courtyard lawn, not a
      solid box; other blocks are positioned/rotated in their OSM frames.
-   - Formal central garden traced from the tour's aerial frames onto the OSM garden frame:
-     salmon meander walk, 13 round planter discs, white-flowered circular bed ringed by fan
-     palms, pink-paver ring garden with white petal swirls, brick plazas, arch-shaped loop,
-     round flower beds, benches and border planting; the OSM loop road is nudged outward and
-     carries solid edge lines + dashed centre paint.
+   - Formal central garden traced from the tour's aerial frames and fitted inside the surveyed
+     OSM garden polygon: salmon meander walk, 13 round planter discs, white-flowered circular
+     bed ringed by fan palms, pink-paver ring garden with white petal swirls, brick plazas with
+     white edging, a compressed arch-shaped loop, a lower-right brick plaza + spur and a
+     perimeter tree belt. Roads are continuous mitered ribbons from OSM ways with raised kerbs,
+     junction/dead-end pads and solid edge lines + dashed centre paint (track ways dropped).
+   - Parking yard rebuilt with a light stone surface, white kerbs/bay lines, three planted
+     centre islands (hedge + small tree) and refined cars.
 
    In the scene:
    - Main gate as filmed: terracotta left wall with Telugu lettering + window, warm peach
@@ -44,13 +47,18 @@
      plain white mess hall with steel dining tables
    - Bus bay with bright-yellow college buses + white service van
    - Cream perimeter wall with white coping/pillars and continuous inside hedge; twin
-     swan-neck white street lamps; ~135 instanced rain trees, 45 palms (royal + fan-palm
-     ring), flowers, clouds, stars and outer semi-rural fields
+     swan-neck white street lamps; 153 instanced trees (two organic canopy variants built
+     from seven displaced lobes, dapple foliage map, vertex shading + natural green palette),
+     45 palms (royal + fan-palm ring), flowers, clouds, stars and outer semi-rural fields
 
    Shaders / motion / libraries
+   - Clean daylight palette: blue sky dome (0x2b73c9 -> 0x8fc4ee -> 0xdce9f3 horizon),
+     pale horizon fog (185-480), neutral sun/fill/hemisphere lights, desaturated brick/
+     terracotta/peach/cream/maroon materials and fresher emerald grass/lawn/field textures.
    - Procedural GLSL sky dome (day/night gradients, drifting fbm wisps, sun halo, stars,
      moon glow) and a fresnel reflective glass ShaderMaterial (mullion grid + warm night
-     cells) sharing uTime/uNight/uSunDir uniforms.
+     cells) sharing uTime/uNight/uSunDir uniforms; GLASS_MATS keeps glass fogColor/fogNear/
+     fogFar/uSky in sync with scene.fog in applyTheme(). Night grade is a readable blue-hour.
    - Lenis (see docs/assets/js/vendor/lenis.min.js) provides optional page smooth scroll
      and GSAP (vendored) runs small guide-card/detail transitions; both are skipped under
      prefers-reduced-motion. The WebGL loop stays independent and rAF-gated.
@@ -58,18 +66,21 @@
    Camera & guide
    - Enter campus glide, Complete overview + slow orbit, 12 landmark viewpoints
    - Student Complete Guide with clickable cards, detail panel, prev/next guided tour
-   - Projected HTML labels with overlap culling, day/night themes, reduced-motion static
-     frames, WebGL fallback (guide keeps working without 3D)
+   - Projected HTML labels with nearest-first overlap culling and vertical nudging on tight
+     mobile stages (responsive CSS-hidden labels excluded), day/night themes, reduced-motion
+     static frames, WebGL fallback (guide keeps working without 3D)
 
    Efficiency
    - Lazy: waits for the Home view + IntersectionObserver hit near the stage before importing
      Three.js/OrbitControls/addons; the guide UI works even when WebGL is unavailable.
-   - Static geometry merged per material (59 batches); trees/palms/flowers instanced, lamps
-     share instanced globes; all signage on one canvas atlas (1 batch); facade/ground detail
-     baked into tiling canvas textures; ~72 draw calls / ~99.7k triangles in the complete
-     overview at desktop (inside the 75-call / 130k-triangle budget).
-   - Manual fog in the glass shader; ACES filmic tone mapping + EffectComposer grade pass
-     with a custom MSAA HalfFloat render target.
+   - Static geometry merged per material (58 batches, with a shadow-flag policy that folds
+     lamps/lights, trim and ground beds into single buckets); trees/palms/flowers instanced,
+     lamps share instanced globes; all signage on one canvas atlas (1 batch); facade/ground
+     detail baked into tiling canvas textures; 69 draw calls at boot / ~71 draw calls and
+     ~111k triangles in the complete overview at desktop (inside the 75-call / 130k-triangle
+     budget).
+   - Shared manual fog in the glass shader; ACES filmic tone mapping + EffectComposer grade
+     pass with a custom MSAA HalfFloat render target.
    - rAF runs only while a tween, orbit, cloud drift or drag inertia is active; shadow map
      is rendered once per theme; DPR is capped and steps down if frames run slow.
 */
@@ -438,7 +449,7 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     if (fallback) fallback.hidden = false;
     if (loadingEl) loadingEl.hidden = true;
     if (enteringEl) enteringEl.hidden = true;
-    setStatus('3D needs WebGL — the Student Complete Guide still works below');
+    setStatus('3D unavailable · WebGL could not start, but the Student Complete Guide still works below');
     renderGuide();
     console.warn('[campus]', why);
     window.RustCampus = stubAPI(true);
@@ -671,33 +682,41 @@ import { CAMPUS_PLAN } from './campus-plan.js';
   }
 
   const texGrass = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#5f8b3f'; g.fillRect(0, 0, w, h);
-    softBlotches(g, w, h, ['#6f9b48', '#537c34', '#7ca550', '#4a742e', '#8b914c'], 30, 28, 105, 0.55, 77);
-    speckle(g, w, h, ['#537c33', '#75a04b', '#486f2e', '#86ad58', '#3f6428'], 2400, 1, 3.2, 0.42);
-    speckle(g, w, h, ['#a5a063', '#b6ab6d'], 130, 1, 2.2, 0.3);
-    grain(g, w, h, 0.42);
+    g.fillStyle = '#5d8b49'; g.fillRect(0, 0, w, h);
+    softBlotches(g, w, h, ['#6b9b54', '#517f3f', '#76a65d', '#4a7839', '#6d9757'], 30, 28, 105, 0.55, 77);
+    speckle(g, w, h, ['#528140', '#72a35a', '#48753b', '#82b068', '#426e36'], 2400, 1, 3.2, 0.42);
+    speckle(g, w, h, ['#99a06c', '#aaa876'], 80, 1, 2.2, 0.26);
+    grain(g, w, h, 0.36);
   });
   const texLawn = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#6da346'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#69a050'; g.fillRect(0, 0, w, h);
     for (let x = 0; x < w; x += 32) {
-      g.fillStyle = (x / 32) % 2 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.045)';
+      g.fillStyle = (x / 32) % 2 ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.04)';
       g.fillRect(x, 0, 32, h);
     }
-    softBlotches(g, w, h, ['#7cb350', '#5f943b', '#89bc5e'], 10, 18, 55, 0.4, 311);
-    speckle(g, w, h, ['#7ab250', '#63963f', '#82b85a', '#588a38'], 780, 1, 2.4, 0.34);
-    grain(g, w, h, 0.3);
+    softBlotches(g, w, h, ['#77ae5c', '#5c9246', '#83b969'], 10, 18, 55, 0.4, 311);
+    speckle(g, w, h, ['#77ad5c', '#609549', '#7fb466', '#568b40'], 780, 1, 2.4, 0.34);
+    grain(g, w, h, 0.26);
+  });
+  /* neutral, high-contrast foliage dapple map: multiplied by vertex + instance greens */
+  const texFoliage = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#cfd3c6'; g.fillRect(0, 0, w, h);
+    softBlotches(g, w, h, ['#e9ebe0', '#aeb5a2', '#909b85', '#f4f5ec', '#7f8b74', '#bcc4b0'], 46, 14, 56, 0.62, 921);
+    speckle(g, w, h, ['#6f7c64', '#f6f6ee', '#9aa68d', '#dfe4d4', '#5f6c55', '#c4cdb8'], 1700, 1.2, 4.0, 0.55);
+    speckle(g, w, h, ['#4f5c46', '#eef0e4'], 320, 1.5, 3.2, 0.4);
+    grain(g, w, h, 0.34);
   });
   const texEarth = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#a65b3c'; g.fillRect(0, 0, w, h);
-    softBlotches(g, w, h, ['#b96e4b', '#8f4c2e', '#c27d58', '#7f4228', '#caa07c'], 34, 22, 90, 0.5, 515);
-    speckle(g, w, h, ['#93502f', '#ba6c49', '#c47c58', '#8a482b', '#d6a37e', '#6f3a22'], 2100, 1, 4.2, 0.38);
-    speckle(g, w, h, ['#5f6870', '#8b8f8f', '#b9b2a6'], 110, 1, 2.6, 0.4);
-    grain(g, w, h, 0.46);
+    g.fillStyle = '#9c6c55'; g.fillRect(0, 0, w, h);
+    softBlotches(g, w, h, ['#aa7a61', '#8c5c46', '#b5876d', '#82533f', '#bd947c'], 34, 22, 90, 0.46, 515);
+    speckle(g, w, h, ['#91614b', '#ab7b62', '#b68a70', '#865843', '#c29a82', '#754b38'], 2100, 1, 4.2, 0.34);
+    speckle(g, w, h, ['#6c7378', '#969a98', '#bdb7ac'], 100, 1, 2.6, 0.34);
+    grain(g, w, h, 0.36);
   });
   const texRoad = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#5c6063'; g.fillRect(0, 0, w, h);
-    softBlotches(g, w, h, ['#6d7175', '#4e5256', '#686c70', '#75797d'], 26, 30, 100, 0.38, 808);
-    speckle(g, w, h, ['#676b6f', '#505458', '#72767a', '#808488', '#474b4e'], 3400, 1, 2.1, 0.3);
+    g.fillStyle = '#62666a'; g.fillRect(0, 0, w, h);
+    softBlotches(g, w, h, ['#6e7276', '#575b5f', '#696d71', '#75797c'], 26, 30, 100, 0.36, 808);
+    speckle(g, w, h, ['#6a6e72', '#565a5e', '#74787c', '#7f8386', '#4f5357'], 3400, 1, 2.1, 0.28);
     /* faint aggregate glints + hairline tar seams + worn wheel bands */
     speckle(g, w, h, ['#a9acaf', '#cfd1d2'], 300, 0.6, 1.3, 0.32);
     g.strokeStyle = 'rgba(20,22,24,0.22)'; g.lineWidth = 2;
@@ -715,27 +734,27 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     grain(g, w, h, 0.4);
   });
   const texFoot = canvasTex(512, 512, (g, w, h) => {
-    blockField(g, w, h, 64, 32, ['#a85a45', '#b0624c', '#9d5140', '#b56a53', '#a25643', '#bd7259'], '#7d4032', 3, 123);
-    speckle(g, w, h, ['#b96c54', '#964c3a', '#c07860', '#d09a7d'], 520, 0.8, 3, 0.24);
-    grain(g, w, h, 0.36);
+    blockField(g, w, h, 64, 32, ['#a96c5c', '#b27665', '#9f6354', '#b77e6c', '#a5695a', '#bc8472'], '#815244', 3, 123);
+    speckle(g, w, h, ['#b97f6e', '#975e4f', '#c18a77', '#cfa28e'], 520, 0.8, 3, 0.22);
+    grain(g, w, h, 0.32);
   });
   const texPaver = canvasTex(512, 512, (g, w, h) => {
-    blockField(g, w, h, 128, 64, ['#d8cab8', '#cfc0ad', '#e0d3c2', '#c7b7a4', '#d4c5b2', '#dbcbb9'], '#a89885', 4, 456);
-    speckle(g, w, h, ['#e5d9ca', '#c0b09c', '#ccbca9'], 460, 0.8, 3, 0.24);
+    blockField(g, w, h, 128, 64, ['#d8cec0', '#d0c5b6', '#dfd5c7', '#c9beae', '#d4c9ba', '#dbd1c3'], '#a89e8f', 4, 456);
+    speckle(g, w, h, ['#e3dacc', '#c2b7a7', '#cec3b4'], 460, 0.8, 3, 0.22);
     grain(g, w, h, 0.32);
   });
   /* salmon / warm terracotta garden walkways + brick plazas (aerial reference) */
   const texGardenPath = canvasTex(512, 512, (g, w, h) => {
-    blockField(g, w, h, 128, 64, ['#d9987b', '#cf8b6e', '#e0a486', '#c98065', '#d59377', '#dd9e81'], '#a6654d', 4, 611);
-    softBlotches(g, w, h, ['#e3a98c', '#c98268', '#d9987c'], 12, 30, 80, 0.22, 623);
-    speckle(g, w, h, ['#e5b095', '#c07a60', '#d29074'], 520, 0.8, 3, 0.22);
-    grain(g, w, h, 0.32);
+    blockField(g, w, h, 128, 64, ['#dca58c', '#d49a80', '#e3b098', '#ce9077', '#d8a087', '#e0aa92'], '#ad7763', 4, 611);
+    softBlotches(g, w, h, ['#e5b39c', '#cf947c', '#daa188'], 12, 30, 80, 0.2, 623);
+    speckle(g, w, h, ['#e6b7a0', '#c5856d', '#d59a82'], 520, 0.8, 3, 0.2);
+    grain(g, w, h, 0.28);
   });
   const texGardenBrick = canvasTex(512, 512, (g, w, h) => {
-    blockField(g, w, h, 64, 32, ['#b85f45', '#c46b4f', '#ad573f', '#cf7658', '#b96348', '#d07c5e'], '#8a4735', 3, 737);
-    softBlotches(g, w, h, ['#d07a5c', '#a5523b', '#c26a4e'], 12, 26, 76, 0.22, 741);
-    speckle(g, w, h, ['#d68567', '#a2503a', '#c67356'], 520, 0.8, 3, 0.24);
-    grain(g, w, h, 0.34);
+    blockField(g, w, h, 64, 32, ['#b47764', '#bd806c', '#aa6e5c', '#c48974', '#b07462', '#c08570'], '#8b5a4b', 3, 737);
+    softBlotches(g, w, h, ['#c68a76', '#a56c5a', '#b97d69'], 12, 26, 76, 0.2, 741);
+    speckle(g, w, h, ['#ca917d', '#9f6655', '#bd816d'], 520, 0.8, 3, 0.22);
+    grain(g, w, h, 0.3);
   });
   const texStone = canvasTex(256, 256, (g, w, h) => {
     blockField(g, w, h, 128, 64, ['#cbc5b7', '#d3cdc0', '#c3bdb0', '#d8d3c6', '#beb8aa'], '#9b9587', 3, 222);
@@ -753,14 +772,14 @@ import { CAMPUS_PLAN } from './campus-plan.js';
   });
   /* patchwork fields / scrub around the campus, as in the tour's aerials */
   const texField = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#839a54'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#7f9a5c'; g.fillRect(0, 0, w, h);
     for (let y = 0; y < h; y += 16) {
-      g.fillStyle = (y / 16) % 2 ? 'rgba(255,255,255,0.055)' : 'rgba(30,50,15,0.07)';
+      g.fillStyle = (y / 16) % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(30,48,20,0.065)';
       g.fillRect(0, y, w, 16);
     }
-    softBlotches(g, w, h, ['#95ab62', '#6f8746', '#a3995b', '#7a9550'], 12, 22, 70, 0.4, 606);
-    speckle(g, w, h, ['#9db56a', '#6d8a45', '#b0a56a', '#5d7a3b'], 900, 1, 3, 0.3);
-    grain(g, w, h, 0.36);
+    softBlotches(g, w, h, ['#8da668', '#6e884e', '#989b6a', '#769158'], 12, 22, 70, 0.38, 606);
+    speckle(g, w, h, ['#97b072', '#6d8a4c', '#a7a274', '#5f7b42'], 900, 1, 3, 0.28);
+    grain(g, w, h, 0.3);
   });
   /* green badminton court with white lines */
   const texBadminton = canvasTex(256, 512, (g, w, h) => {
@@ -800,44 +819,44 @@ import { CAMPUS_PLAN } from './campus-plan.js';
   };
   /* subtle stucco/plaster noise (used with material colour) */
   const texPlaster = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#f7f4ed'; g.fillRect(0, 0, w, h);
-    softBlotches(g, w, h, ['#fdfbf6', '#ece8df', '#f2eee5', '#e6e1d6'], 14, 20, 60, 0.4, 121);
-    speckle(g, w, h, ['#ece8df', '#fdfbf6', '#e4dfd4'], 420, 1, 4, 0.28);
-    stains(g, w, h, 0, w, 0, 10, 8, '120,104,82', 0.05, 70);
-    g.strokeStyle = 'rgba(120,105,85,0.045)'; g.lineWidth = 3;
+    g.fillStyle = '#f8f6f1'; g.fillRect(0, 0, w, h);
+    softBlotches(g, w, h, ['#fcfbf8', '#efebe4', '#f4f1ea', '#ebe6dd'], 12, 20, 60, 0.28, 121);
+    speckle(g, w, h, ['#efebe4', '#fcfbf8', '#eae5dc'], 320, 1, 4, 0.18);
+    stains(g, w, h, 0, w, 0, 10, 8, '120,110,96', 0.03, 70);
+    g.strokeStyle = 'rgba(120,110,96,0.03)'; g.lineWidth = 3;
     for (let y = 8; y < h; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 3); g.stroke(); }
-    grain(g, w, h, 0.26);
+    grain(g, w, h, 0.16);
   });
   /* white + grey stone + teal glass bays of Academic Block 1 "Mallikarjuna" */
   function drawBrickGlass(g, w, h) {
-    g.fillStyle = '#f3efe6'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, ['#faf7f0', '#e9e4d9'], 130, 2, 6, 0.22);
+    g.fillStyle = '#f4f2ec'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, ['#faf8f3', '#eae6dd'], 130, 2, 6, 0.2);
     /* terracotta red-brick pier on the left of the bay (white + brick tour facade) */
-    g.fillStyle = '#a8483a'; g.fillRect(0, 0, 40, h);
-    g.fillStyle = 'rgba(255,205,175,0.12)'; g.fillRect(0, 0, 40, h);
-    speckle(g, w, h, ['#b45343', '#93392e', '#c0604d', '#8a3429'], 90, 2, 5, 0.3);
-    g.strokeStyle = 'rgba(58,20,14,0.30)'; g.lineWidth = 2;
+    g.fillStyle = '#9c5a4b'; g.fillRect(0, 0, 40, h);
+    g.fillStyle = 'rgba(255,220,200,0.09)'; g.fillRect(0, 0, 40, h);
+    speckle(g, w, h, ['#a96858', '#8a4d41', '#b47463', '#7f453a'], 90, 2, 5, 0.26);
+    g.strokeStyle = 'rgba(62,32,26,0.26)'; g.lineWidth = 2;
     for (let y = 0; y <= h; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(40, y); g.stroke(); }
     for (let y = 0, r = 0; y < h; y += 16, r++) {
       for (let x = (r % 2) * 10; x < 40; x += 20) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 16); g.stroke(); }
     }
-    g.fillStyle = '#f6f1e7'; g.fillRect(38, 0, 5, h);
+    g.fillStyle = '#f7f4ee'; g.fillRect(38, 0, 5, h);
     /* brick spandrel band beneath the window */
-    g.fillStyle = '#a8483a'; g.fillRect(40, h - 38, w - 40, 38);
-    g.strokeStyle = 'rgba(58,20,14,0.26)'; g.lineWidth = 2;
+    g.fillStyle = '#9c5a4b'; g.fillRect(40, h - 38, w - 40, 38);
+    g.strokeStyle = 'rgba(62,32,26,0.22)'; g.lineWidth = 2;
     for (let x = 40; x <= w; x += 22) { g.beginPath(); g.moveTo(x, h - 38); g.lineTo(x, h); g.stroke(); }
     for (const yy of [h - 25, h - 13]) { g.beginPath(); g.moveTo(40, yy); g.lineTo(w, yy); g.stroke(); }
-    /* peach parapet band at the top of the floor */
-    g.fillStyle = '#e3a777'; g.fillRect(0, 0, w, 20);
-    g.fillStyle = '#f7f3ea'; g.fillRect(0, 20, w, 5);
-    g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(0, 25, w, 4);
+    /* soft peach parapet band at the top of the floor */
+    g.fillStyle = '#dcb69e'; g.fillRect(0, 0, w, 20);
+    g.fillStyle = '#f7f4ee'; g.fillRect(0, 20, w, 5);
+    g.fillStyle = 'rgba(0,0,0,0.09)'; g.fillRect(0, 25, w, 4);
     /* window: white surround + two-pane blue-teal glass */
     const gx = 62, gy = 54, gw = 164, gh = 140;
-    g.fillStyle = '#d8d2c5'; g.fillRect(gx - 6, gy - 6, gw + 12, gh + 12);
+    g.fillStyle = '#dcd8cf'; g.fillRect(gx - 6, gy - 6, gw + 12, gh + 12);
     const grd = g.createLinearGradient(0, gy, 0, gy + gh);
-    grd.addColorStop(0, '#8cc0d4'); grd.addColorStop(0.45, '#43819b'); grd.addColorStop(1, '#25546c');
+    grd.addColorStop(0, '#9bc3d2'); grd.addColorStop(0.45, '#578ba0'); grd.addColorStop(1, '#316478');
     g.fillStyle = grd; g.fillRect(gx, gy, gw, gh);
-    g.strokeStyle = '#e9e4d7'; g.lineWidth = 6; g.strokeRect(gx, gy, gw, gh);
+    g.strokeStyle = '#edebe4'; g.lineWidth = 6; g.strokeRect(gx, gy, gw, gh);
     g.lineWidth = 4; g.beginPath();
     g.moveTo(gx + gw / 2, gy); g.lineTo(gx + gw / 2, gy + gh);
     g.stroke();
@@ -858,24 +877,24 @@ import { CAMPUS_PLAN } from './campus-plan.js';
   });
   /* cream courtyard wing: maroon pilaster, peach band, open balcony + railing */
   function drawBlock2(g, w, h) {
-    g.fillStyle = '#f0e9da'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, ['#f8f2e6', '#e6ddca'], 150, 2, 6, 0.2);
-    g.fillStyle = '#76392d'; g.fillRect(0, 0, 32, h);
-    g.fillStyle = 'rgba(255,255,255,0.26)'; g.fillRect(28, 0, 4, h);
-    g.fillStyle = '#ecc7a5'; g.fillRect(0, 0, w, 16);
-    g.fillStyle = '#f8f4ea'; g.fillRect(0, 16, w, 4);
+    g.fillStyle = '#f1ece2'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, ['#f9f6ef', '#e7e0d3'], 150, 2, 6, 0.2);
+    g.fillStyle = '#754b44'; g.fillRect(0, 0, 32, h);
+    g.fillStyle = 'rgba(255,255,255,0.24)'; g.fillRect(28, 0, 4, h);
+    g.fillStyle = '#e0c4ad'; g.fillRect(0, 0, w, 16);
+    g.fillStyle = '#f8f5ee'; g.fillRect(0, 16, w, 4);
     /* window */
     const gx = 62, gy = 38, gw = w - 106, gh = 78;
     const grd = g.createLinearGradient(0, gy, 0, gy + gh);
-    grd.addColorStop(0, '#6f97b0'); grd.addColorStop(1, '#33536a');
-    g.fillStyle = '#d9d2c4'; g.fillRect(gx - 5, gy - 5, gw + 10, gh + 10);
+    grd.addColorStop(0, '#7d9cb2'); grd.addColorStop(1, '#3d5c72');
+    g.fillStyle = '#ded9cd'; g.fillRect(gx - 5, gy - 5, gw + 10, gh + 10);
     g.fillStyle = grd; g.fillRect(gx, gy, gw, gh);
     g.strokeStyle = '#f4efe2'; g.lineWidth = 4; g.strokeRect(gx, gy, gw, gh);
     g.lineWidth = 3; g.beginPath(); g.moveTo(gx + gw / 2, gy); g.lineTo(gx + gw / 2, gy + gh); g.stroke();
     g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(gx - 6, gy + gh + 5, gw + 12, 5);
     /* open corridor recess with door + white railing */
-    g.fillStyle = '#b8a795'; g.fillRect(24, 132, w - 34, h - 150);
-    g.fillStyle = '#6c4a37'; g.fillRect(88, 138, 54, h - 160);
+    g.fillStyle = '#b9ada0'; g.fillRect(24, 132, w - 34, h - 150);
+    g.fillStyle = '#6f5444'; g.fillRect(88, 138, 54, h - 160);
     g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(88, 138, 54, 6);
     g.fillStyle = '#f2eee3'; g.fillRect(24, h - 46, w - 34, 7);
     g.strokeStyle = '#f2eee3'; g.lineWidth = 4;
@@ -892,14 +911,14 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     grain(g, w, h, 0.24);
   });
   function drawBlock3(g, w, h) {
-    g.fillStyle = '#f0e9db'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, ['#f8f2e6', '#e2d8c2'], 140, 2, 6, 0.2);
-    g.fillStyle = '#2f7f8f'; g.fillRect(0, 0, w, 16);
-    g.fillStyle = '#dfd6c4'; g.fillRect(0, h - 26, w, 26);
+    g.fillStyle = '#f2ede3'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, ['#f9f6ef', '#e5ded0'], 140, 2, 6, 0.2);
+    g.fillStyle = '#3f7d8a'; g.fillRect(0, 0, w, 16);
+    g.fillStyle = '#e2dace'; g.fillRect(0, h - 26, w, 26);
     const gy = 52, gh = h - 106;
     const grd = g.createLinearGradient(0, gy, 0, gy + gh);
-    grd.addColorStop(0, '#62a5c8'); grd.addColorStop(0.5, '#3a7ba0'); grd.addColorStop(1, '#235271');
-    g.fillStyle = '#d9d2c2'; g.fillRect(14, gy - 6, w - 28, gh + 12);
+    grd.addColorStop(0, '#76aac7'); grd.addColorStop(0.5, '#4a83a3'); grd.addColorStop(1, '#2d5c78');
+    g.fillStyle = '#ded8cc'; g.fillRect(14, gy - 6, w - 28, gh + 12);
     g.fillStyle = grd; g.fillRect(20, gy, w - 40, gh);
     g.strokeStyle = '#f3efe2'; g.lineWidth = 5;
     g.strokeRect(20, gy, w - 40, gh);
@@ -919,14 +938,14 @@ import { CAMPUS_PLAN } from './campus-plan.js';
   });
   /* Sathyam Block bays: white walls, grey stone piers, 3-pane teal glass */
   function drawLibrary(g, w, h) {
-    g.fillStyle = '#f3f0e7'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, ['#faf7f0', '#e8e3d8'], 130, 2, 6, 0.2);
-    g.fillStyle = '#dcd6c8'; g.fillRect(0, 0, w, 12);
+    g.fillStyle = '#f4f2eb'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, ['#faf8f3', '#eae5dc'], 130, 2, 6, 0.2);
+    g.fillStyle = '#dedad0'; g.fillRect(0, 0, w, 12);
     /* terracotta red-brick cladding strips framing the window (left and right) */
     for (const sx of [0, 210]) {
-      g.fillStyle = '#a8483a'; g.fillRect(sx, 12, 46, h - 12);
-      g.fillStyle = 'rgba(255,205,175,0.12)'; g.fillRect(sx, 12, 46, h - 12);
-      g.strokeStyle = 'rgba(58,20,14,0.28)'; g.lineWidth = 2;
+      g.fillStyle = '#9c5a4b'; g.fillRect(sx, 12, 46, h - 12);
+      g.fillStyle = 'rgba(255,220,200,0.09)'; g.fillRect(sx, 12, 46, h - 12);
+      g.strokeStyle = 'rgba(62,32,26,0.24)'; g.lineWidth = 2;
       for (let y = 12, r = 0; y <= h; y += 16, r++) {
         g.beginPath(); g.moveTo(sx, y); g.lineTo(sx + 46, y); g.stroke();
         for (let x = sx + (r % 2) * 11; x < sx + 46; x += 22) {
@@ -934,14 +953,14 @@ import { CAMPUS_PLAN } from './campus-plan.js';
         }
       }
     }
-    speckle(g, w, h, ['#b45343', '#93392e', '#c0604d'], 70, 2, 5, 0.24);
+    speckle(g, w, h, ['#a96858', '#8a4d41', '#b47463'], 70, 2, 5, 0.22);
     /* 3-pane teal glass window */
     const gx = 68, gy = 44, gw = 132, gh = 154;
-    g.fillStyle = '#cfc9bd'; g.fillRect(gx - 6, gy - 6, gw + 12, gh + 12);
+    g.fillStyle = '#d3cec4'; g.fillRect(gx - 6, gy - 6, gw + 12, gh + 12);
     const grd = g.createLinearGradient(0, gy, 0, gy + gh);
-    grd.addColorStop(0, '#a2cfdd'); grd.addColorStop(0.4, '#4a91aa'); grd.addColorStop(0.75, '#2c6e88'); grd.addColorStop(1, '#1d4f65');
+    grd.addColorStop(0, '#a9cfdb'); grd.addColorStop(0.4, '#5a97ad'); grd.addColorStop(0.75, '#3a7a92'); grd.addColorStop(1, '#2b6178');
     g.fillStyle = grd; g.fillRect(gx, gy, gw, gh);
-    g.strokeStyle = '#f0ece0'; g.lineWidth = 5; g.strokeRect(gx, gy, gw, gh);
+    g.strokeStyle = '#f1eee6'; g.lineWidth = 5; g.strokeRect(gx, gy, gw, gh);
     g.lineWidth = 4;
     for (let k = 1; k < 3; k++) { const x = gx + gw * k / 3; g.beginPath(); g.moveTo(x, gy); g.lineTo(x, gy + gh); g.stroke(); }
     g.beginPath(); g.moveTo(gx, gy + gh * 0.52); g.lineTo(gx + gw, gy + gh * 0.52); g.stroke();
@@ -957,7 +976,7 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     g.fillStyle = sh; g.fillRect(0, 0, w, h);
     stains(g, w, h, 0, w, 110, 300, 12, '84,78,68', 0.065, 150);
     /* brick coursing on the cladding piers at full resolution */
-    g.strokeStyle = 'rgba(58,20,14,0.20)'; g.lineWidth = 2;
+    g.strokeStyle = 'rgba(62,32,26,0.18)'; g.lineWidth = 2;
     for (const sx of [0, 420]) {
       for (let y = 24, r = 0; y <= h; y += 32, r++) {
         g.beginPath(); g.moveTo(sx, y); g.lineTo(sx + 92, y); g.stroke();
@@ -970,18 +989,18 @@ import { CAMPUS_PLAN } from './campus-plan.js';
   });
   /* Ramaiah Auditorium: cream-yellow panels, white ribs, dark slit glazing */
   function drawAuditorium(g, w, h) {
-    g.fillStyle = '#e6cd94'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, ['#f0dbaa', '#d6b976', '#e9d39f'], 240, 2, 8, 0.24);
-    g.strokeStyle = 'rgba(100,75,30,0.16)'; g.lineWidth = 2;
+    g.fillStyle = '#e4d2a9'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, ['#edddb9', '#d6c391', '#e8d7b0'], 240, 2, 8, 0.22);
+    g.strokeStyle = 'rgba(100,82,48,0.14)'; g.lineWidth = 2;
     for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
     for (let y = 0; y < h; y += 64) {
       for (let x = ((y / 32) % 2) * 32; x <= w; x += 64) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke(); }
     }
-    g.fillStyle = '#f6f1e2'; g.fillRect(0, 0, 22, h); g.fillRect(w - 22, 0, 22, h);
-    g.fillStyle = '#f6f1e2'; g.fillRect(104, 24, 48, h - 44);
-    g.fillStyle = '#203c4c'; g.fillRect(113, 34, 30, h - 62);
+    g.fillStyle = '#f6f3e9'; g.fillRect(0, 0, 22, h); g.fillRect(w - 22, 0, 22, h);
+    g.fillStyle = '#f6f3e9'; g.fillRect(104, 24, 48, h - 44);
+    g.fillStyle = '#294552'; g.fillRect(113, 34, 30, h - 62);
     g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(119, 36, 7, h - 66);
-    g.fillStyle = '#d2c4a6'; g.fillRect(0, h - 18, w, 18);
+    g.fillStyle = '#d2c7b0'; g.fillRect(0, h - 18, w, 18);
   }
   const texAuditorium = canvasTex(512, 512, (g, w, h) => {
     g.save(); g.scale(2, 2); drawAuditorium(g, 256, 256); g.restore();
@@ -993,28 +1012,28 @@ import { CAMPUS_PLAN } from './campus-plan.js';
   });
   /* hostels: plain cream walls with paired windows under each floor slab band + AC ledge */
   function drawHostel(g, w, h) {
-    g.fillStyle = '#f2ecdf'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, ['#faf6ec', '#e7dfcf', '#eee7d8'], 180, 2, 7, 0.22);
+    g.fillStyle = '#f3eee4'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, ['#faf8f2', '#e8e1d4', '#efe9dd'], 180, 2, 7, 0.2);
     /* slab / floor band with a soft shadow line at the top of each storey */
-    g.fillStyle = '#fbf8f1'; g.fillRect(0, 0, w, 15);
-    g.fillStyle = '#e4d9c4'; g.fillRect(0, 15, w, 5);
+    g.fillStyle = '#fbf9f4'; g.fillRect(0, 0, w, 15);
+    g.fillStyle = '#e5dccb'; g.fillRect(0, 15, w, 5);
     g.fillStyle = 'rgba(92,78,58,0.16)'; g.fillRect(0, 20, w, 7);
     /* paired windows with white frames, central mullion and projecting sill */
     for (const wx of [26, 132]) {
       const ww = 98, wh = 96, wy = 46;
-      g.fillStyle = '#d9cfbd'; g.fillRect(wx - 5, wy - 5, ww + 10, wh + 10);
+      g.fillStyle = '#dbd3c5'; g.fillRect(wx - 5, wy - 5, ww + 10, wh + 10);
       const grd = g.createLinearGradient(0, wy, 0, wy + wh);
-      grd.addColorStop(0, '#6e90a8'); grd.addColorStop(0.55, '#3c5a70'); grd.addColorStop(1, '#263f52');
+      grd.addColorStop(0, '#7d9cb2'); grd.addColorStop(0.55, '#486479'); grd.addColorStop(1, '#334c60');
       g.fillStyle = grd; g.fillRect(wx, wy, ww, wh);
-      g.strokeStyle = '#fbf8f0'; g.lineWidth = 5; g.strokeRect(wx + 2, wy + 2, ww - 5, wh - 5);
+      g.strokeStyle = '#fbf9f3'; g.lineWidth = 5; g.strokeRect(wx + 2, wy + 2, ww - 5, wh - 5);
       g.beginPath(); g.moveTo(wx + ww / 2, wy + 3); g.lineTo(wx + ww / 2, wy + wh - 3); g.stroke();
       g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(wx + 8, wy + 8, 22, wh - 20);
       g.fillStyle = '#f9f5ec'; g.fillRect(wx - 9, wy + wh + 5, ww + 18, 7);
       g.fillStyle = 'rgba(80,68,50,0.18)'; g.fillRect(wx - 9, wy + wh + 12, ww + 18, 4);
     }
     /* wall-mounted AC unit under the left window */
-    g.fillStyle = '#ece3d3'; g.fillRect(50, 168, 54, 32);
-    g.fillStyle = '#c9c1b1'; g.fillRect(54, 172, 46, 24);
+    g.fillStyle = '#e9e3d6'; g.fillRect(50, 168, 54, 32);
+    g.fillStyle = '#c9c3b6'; g.fillRect(54, 172, 46, 24);
     g.fillStyle = 'rgba(60,55,48,0.35)';
     for (let k = 0; k < 4; k++) g.fillRect(58, 176 + k * 5, 38, 2);
     g.fillStyle = '#e0d6c3'; g.fillRect(0, h - 12, w, 12);
@@ -1029,11 +1048,11 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     grain(g, w, h, 0.24);
   });
   function drawCanteen(g, w, h) {
-    g.fillStyle = '#efe3c8'; g.fillRect(0, 0, w, h);
-    speckle(g, w, h, ['#f7eedb', '#e2d4b4'], 140, 2, 6, 0.22);
-    g.fillStyle = '#2d6aa8'; g.fillRect(0, 58, w, 24);
-    g.fillStyle = '#f4efe2'; g.fillRect(0, 82, w, 5);
-    g.fillStyle = '#3b2a1f'; g.fillRect(28, 100, w - 56, h - 142);
+    g.fillStyle = '#efe6d2'; g.fillRect(0, 0, w, h);
+    speckle(g, w, h, ['#f7f1e2', '#e2d8c1'], 140, 2, 6, 0.2);
+    g.fillStyle = '#3a6c9c'; g.fillRect(0, 58, w, 24);
+    g.fillStyle = '#f4f1e8'; g.fillRect(0, 82, w, 5);
+    g.fillStyle = '#3c3028'; g.fillRect(28, 100, w - 56, h - 142);
     g.fillStyle = '#ffcf87';
     g.beginPath(); g.arc(70, 142, 9, 0, 6.283); g.fill();
     g.beginPath(); g.arc(150, 150, 7, 0, 6.283); g.fill();
@@ -1118,9 +1137,9 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     uTime: shaderTime,
     uNight: { value: 0 },
     uSunDir: { value: new THREE.Vector3(-0.52, 0.47, 0.71).normalize() },
-    uTopDay: { value: new THREE.Color(0x2f7cc9) },
-    uMidDay: { value: new THREE.Color(0x8ec4ed) },
-    uHorizonDay: { value: new THREE.Color(0xf6ddb9) },
+    uTopDay: { value: new THREE.Color(0x2b73c9) },
+    uMidDay: { value: new THREE.Color(0x8fc4ee) },
+    uHorizonDay: { value: new THREE.Color(0xdce9f3) },
     uTopNight: { value: new THREE.Color(0x030713) },
     uMidNight: { value: new THREE.Color(0x0b1b37) },
     uHorizonNight: { value: new THREE.Color(0x263f63) }
@@ -1167,19 +1186,19 @@ import { CAMPUS_PLAN } from './campus-plan.js';
       'void main() {',
       '  vec3 d = normalize(vDir);',
       '  float h = d.y;',
-      '  /* day sky: deep zenith to a warm dusty horizon, like the tour aerials */',
+      '  /* day sky: blue zenith fading to a clean pale horizon */',
       '  vec3 day = mix(uHorizonDay, uMidDay, smoothstep(-0.02, 0.24, h));',
       '  day = mix(day, uTopDay, smoothstep(0.16, 0.78, h));',
       '  /* high wispy cloud bands (procedural, slowly drifting with shaderTime) */',
       '  vec2 cuv = d.xz / (abs(d.y) + 0.22) * 0.5 + vec2(uTime * 0.004, 0.0);',
       '  float wisp = fbm(cuv * 1.5 + fbm(cuv * 0.6 + 3.1) * 1.6);',
       '  wisp = smoothstep(0.52, 0.86, wisp) * smoothstep(0.02, 0.22, h) * 0.5;',
-      '  day = mix(day, vec3(1.0, 0.97, 0.92), wisp);',
+      '  day = mix(day, vec3(1.0, 0.99, 0.975), wisp);',
       '  /* sun halo and hot core (+ horizon dust glow) */',
       '  vec3 sd = normalize(uSunDir);',
       '  float sun = max(dot(d, sd), 0.0);',
-      '  day += vec3(1.0, 0.84, 0.6) * (pow(sun, 18.0) * 0.16 + pow(sun, 220.0) * 0.55);',
-      '  day += vec3(0.1, 0.045, 0.012) * pow(1.0 - clamp(h * 3.6, 0.0, 1.0), 3.0);',
+      '  day += vec3(1.0, 0.93, 0.8) * (pow(sun, 18.0) * 0.12 + pow(sun, 220.0) * 0.5);',
+      '  day += vec3(0.05, 0.035, 0.02) * pow(1.0 - clamp(h * 3.6, 0.0, 1.0), 3.0);',
       '  /* night sky: navy zenith, indigo horizon, dusty stars + faint moon glow */',
       '  vec3 night = mix(uHorizonNight, uMidNight, smoothstep(-0.02, 0.28, h));',
       '  night = mix(night, uTopNight, smoothstep(0.2, 0.8, h));',
@@ -1196,20 +1215,21 @@ import { CAMPUS_PLAN } from './campus-plan.js';
       '}'
     ].join('\n')
   });
+  const GLASS_MATS = [];
   function makeGlassMat(deepHex, liteHex, opts) {
     opts = opts || {};
-    return new THREE.ShaderMaterial({
+    const mat = new THREE.ShaderMaterial({
       fog: true,
       uniforms: {
-        fogColor: { value: new THREE.Color(0xf1d7b4) },
-        fogNear: { value: 175 },
-        fogFar: { value: 470 },
+        fogColor: { value: new THREE.Color(0xdce9f3) },
+        fogNear: { value: 185 },
+        fogFar: { value: 480 },
         uTime: shaderTime,
         uNight: skyUniforms.uNight,
         uSunDir: skyUniforms.uSunDir,
         uDeep: { value: new THREE.Color(deepHex) },
         uLite: { value: new THREE.Color(liteHex) },
-        uSky: { value: new THREE.Color(0xcfe9fb) },
+        uSky: { value: new THREE.Color(0xd7ebfa) },
         uWarm: { value: new THREE.Color(0xffc070) },
         uGrid: { value: new THREE.Vector2(opts.gridX || 5.0, opts.gridY || 4.0) },
         uGlow: { value: opts.glow === undefined ? 1.0 : opts.glow }
@@ -1279,6 +1299,8 @@ import { CAMPUS_PLAN } from './campus-plan.js';
         '}'
       ].join('\n')
     });
+    GLASS_MATS.push(mat);
+    return mat;
   }
   const glowTex = canvasTex(128, 128, (g, w, h) => {
     const grd = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
@@ -1289,6 +1311,8 @@ import { CAMPUS_PLAN } from './campus-plan.js';
 
   /* ---------- shared materials ---------- */
   const std = (color, opts) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.88, metalness: 0.02 }, opts || {}));
+  /* per-material shadow-flag policy (populated after M exists; see bucketOf) */
+  const SHADOW_POLICY = new Map();
   const M = {
     grass: new THREE.MeshStandardMaterial({ map: texGrass, roughness: 0.96 }),
     lawn: new THREE.MeshStandardMaterial({ map: texLawn, roughness: 0.95 }),
@@ -1306,12 +1330,12 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     auditorium: new THREE.MeshStandardMaterial({ map: texAuditorium, roughness: 0.88 }),
     hostel: new THREE.MeshStandardMaterial({ map: texHostel, roughness: 0.86 }),
     canteen: new THREE.MeshStandardMaterial({ map: texCanteen, roughness: 0.86 }),
-    brick: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xa5432f, roughness: 0.9 }),
-    brickDark: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0x7e2e22, roughness: 0.9 }),
-    terracotta: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xbd7249, roughness: 0.93 }),
-    peach: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xe3a878, roughness: 0.93 }),
-    peachDark: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xb97950, roughness: 0.92 }),
-    greyStone: new THREE.MeshStandardMaterial({ map: texStone, color: 0x8f959b, roughness: 0.9 }),
+    brick: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0x9c5a4b, roughness: 0.9 }),
+    brickDark: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0x7a463b, roughness: 0.9 }),
+    terracotta: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xb47f66, roughness: 0.93 }),
+    peach: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xd9b095, roughness: 0.93 }),
+    peachDark: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xb98b72, roughness: 0.92 }),
+    greyStone: new THREE.MeshStandardMaterial({ map: texStone, color: 0x8e9396, roughness: 0.9 }),
     glassTeal: makeGlassMat(0x0f3a50, 0x4fa8c4, { gridX: 5, gridY: 4, glow: 1.0 }),
     solar: new THREE.MeshStandardMaterial({ map: texSolar, roughness: 0.35, metalness: 0.3 }),
     volley: new THREE.MeshStandardMaterial({ map: texVolley, roughness: 0.95 }),
@@ -1319,32 +1343,32 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     sand: new THREE.MeshStandardMaterial({ map: texSand, roughness: 0.96 }),
     netWhite: new THREE.MeshBasicMaterial({ map: texNet, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide, color: 0xf4f2ec }),
     field: new THREE.MeshStandardMaterial({ map: texField, roughness: 0.97 }),
-    fieldDry: new THREE.MeshStandardMaterial({ map: texField, color: 0xd9c091, roughness: 0.97 }),
-    gymGreen: std(0x5aa340, { roughness: 0.72 }),
-    cream: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xead9b4, roughness: 0.9 }),
-    white: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xf3efe3, roughness: 0.88 }),
-    ochre: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xb9722b, roughness: 0.9 }),
-    ochreDark: std(0x8f5220),
-    yellow: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xd9a93a, roughness: 0.88 }),
-    maroon: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0x6f2c29, roughness: 0.88 }),
-    roof: new THREE.MeshStandardMaterial({ map: texConcrete, color: 0xe8e3da, roughness: 0.92 }),
-    roofWhite: new THREE.MeshStandardMaterial({ color: 0xece8de, roughness: 0.62, side: THREE.DoubleSide }),
-    blue: std(0x2b5ea6),
-    gateRed: std(0xb02a26),
-    wood: std(0x7a4e2c),
+    fieldDry: new THREE.MeshStandardMaterial({ map: texField, color: 0xd4c8a8, roughness: 0.97 }),
+    gymGreen: std(0x5b9a4a, { roughness: 0.72 }),
+    cream: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xe9dfc9, roughness: 0.9 }),
+    white: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xf4f1e8, roughness: 0.88 }),
+    ochre: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xb47f3c, roughness: 0.9 }),
+    ochreDark: std(0x8a6231),
+    yellow: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0xd6b25a, roughness: 0.88 }),
+    maroon: new THREE.MeshStandardMaterial({ map: texPlaster, color: 0x6e403c, roughness: 0.88 }),
+    roof: new THREE.MeshStandardMaterial({ map: texConcrete, color: 0xe6e2d9, roughness: 0.92 }),
+    roofWhite: new THREE.MeshStandardMaterial({ color: 0xeeece5, roughness: 0.62, side: THREE.DoubleSide }),
+    blue: std(0x35639a),
+    gateRed: std(0xa6322c),
+    wood: std(0x75553c),
     steel: std(0x4a4e52, { roughness: 0.6, metalness: 0.35 }),
     dark: std(0x2a2d30, { roughness: 0.7 }),
     glassDark: makeGlassMat(0x102638, 0x3d6f92, { gridX: 3, gridY: 3, glow: 0.8 }),
-    hedge: std(0x2f5a2a, { roughness: 0.95 }),
-    clay: std(0xb8603e, { roughness: 0.96 }),
-    busYellow: std(0xf0be1f, { roughness: 0.55 }),
-    busBlue: std(0x2b5fa8, { roughness: 0.55 }),
+    hedge: std(0x35603a, { roughness: 0.95 }),
+    clay: std(0xb47a60, { roughness: 0.96 }),
+    busYellow: std(0xe8bc2e, { roughness: 0.55 }),
+    busBlue: std(0x35639a, { roughness: 0.55 }),
     tank: std(0x2e3236, { roughness: 0.6 }),
     fence: new THREE.MeshBasicMaterial({ map: texFence, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide }),
     court: new THREE.MeshStandardMaterial({ map: texCourt, roughness: 0.9 }),
     lamp: std(0xfff0d0, { emissive: 0xffd28a, emissiveIntensity: 0.25, roughness: 0.4 }),
     trunk: std(0x5b4230, { roughness: 0.95 }),
-    leaf: std(0xffffff, { roughness: 0.92, vertexColors: true }),
+    leaf: new THREE.MeshStandardMaterial({ map: texFoliage, color: 0xffffff, roughness: 0.92, vertexColors: true }),
     palmTrunk: std(0x7a6242, { roughness: 0.92 }),
     palmLeaf: std(0xffffff, { roughness: 0.88, side: THREE.DoubleSide }),
     cloud: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.82, fog: false, depthWrite: false }),
@@ -1353,6 +1377,11 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     star: new THREE.PointsMaterial({ color: 0xffffff, size: 2.4, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, fog: false })
   };
   /* share existing batches to keep draw calls low: slab trim + road lane paint ride on M.white */
+  SHADOW_POLICY.set(M.lamp.uuid, { cast: false, receive: false });
+  SHADOW_POLICY.set(M.gateRed.uuid, { cast: false, receive: false });
+  SHADOW_POLICY.set(M.gymGreen.uuid, { cast: false, receive: false });
+  SHADOW_POLICY.set(M.paver.uuid, { cast: false, receive: true });
+  SHADOW_POLICY.set(M.earth.uuid, { cast: false, receive: true });
   M.slab = M.white;
   const LANE = M.white;
   M.lane = LANE;
@@ -1362,12 +1391,12 @@ import { CAMPUS_PLAN } from './campus-plan.js';
      SCENE, CAMERA, LIGHTS, SKY
      ===================================================================== */
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xf1d7b4, 175, 470);
+  scene.fog = new THREE.Fog(0xdce9f3, 185, 480);
   const camera = new THREE.PerspectiveCamera(46, 1, 0.5, 1100);
 
-  const hemi = new THREE.HemisphereLight(0xdceeff, 0x9a8258, 0.95);
+  const hemi = new THREE.HemisphereLight(0xe4effc, 0xa5a48c, 1.0);
   scene.add(hemi);
-  const sunLight = new THREE.DirectionalLight(0xffeac8, 2.5);
+  const sunLight = new THREE.DirectionalLight(0xfff5e4, 2.45);
   sunLight.position.set(-80, 110, 74);
   sunLight.target.position.set(0, 0, -4);
   sunLight.castShadow = true;
@@ -1379,7 +1408,7 @@ import { CAMPUS_PLAN } from './campus-plan.js';
   sunLight.shadow.normalBias = 0.04;
   scene.add(sunLight);
   scene.add(sunLight.target);
-  const fillLight = new THREE.DirectionalLight(0xffd8b8, 0.42);
+  const fillLight = new THREE.DirectionalLight(0xbfd6ee, 0.4);
   fillLight.position.set(90, 48, -50);
   scene.add(fillLight);
 
@@ -1441,7 +1470,12 @@ import { CAMPUS_PLAN } from './campus-plan.js';
      STATIC BATCHING HELPERS
      ===================================================================== */
   const buckets = new Map();
+  /* Materials whose shadow flags are unified into a single bucket so the
+     merged static scene stays inside the draw-call budget: lamps/lights and
+     painted trim never need to cast, ground/bed materials only receive. */
   function bucketOf(mat, cast, receive) {
+    const pol = SHADOW_POLICY.get(mat.uuid);
+    if (pol) { cast = pol.cast; receive = pol.receive; }
     const key = mat.uuid + (cast ? '|c' : '') + (receive ? '|r' : '');
     let b = buckets.get(key);
     if (!b) { b = { mat, cast, receive, geos: [] }; buckets.set(key, b); }
@@ -1612,6 +1646,109 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     g.setAttribute('uv', new THREE.Float32BufferAttribute(Uv, 2));
     g.setIndex(Iv);
     g.computeVertexNormals();
+    pushRawGeo(mat, g, false, true);
+  }
+  /* road geometry helpers: mitered polylines so OSM ways read as one continuous
+     carriageway with clean corners, junction pads, edge paint and raised kerbs */
+  function roadFrames(pts) {
+    const n = pts.length, fr = [];
+    for (let i = 0; i < n; i++) {
+      const p = pts[i];
+      let nx, nz, scale = 1;
+      if (n === 1) { nx = 0; nz = 1; }
+      else if (i === 0) {
+        const dx = pts[1][0] - p[0], dz = pts[1][1] - p[1], l = Math.hypot(dx, dz) || 1;
+        nx = -dz / l; nz = dx / l;
+      } else if (i === n - 1) {
+        const dx = p[0] - pts[i - 1][0], dz = p[1] - pts[i - 1][1], l = Math.hypot(dx, dz) || 1;
+        nx = -dz / l; nz = dx / l;
+      } else {
+        let d1x = p[0] - pts[i - 1][0], d1z = p[1] - pts[i - 1][1];
+        let d2x = pts[i + 1][0] - p[0], d2z = pts[i + 1][1] - p[1];
+        const l1 = Math.hypot(d1x, d1z) || 1, l2 = Math.hypot(d2x, d2z) || 1;
+        d1x /= l1; d1z /= l1; d2x /= l2; d2z /= l2;
+        const n1x = -d1z, n1z = d1x, n2x = -d2z, n2z = d2x;
+        let mx = n1x + n2x, mz = n1z + n2z;
+        const ml = Math.hypot(mx, mz);
+        if (ml < 0.12) { nx = n1x; nz = n1z; scale = 1; }
+        else {
+          mx /= ml; mz /= ml;
+          const cosH = mx * n1x + mz * n1z;
+          nx = mx; nz = mz;
+          scale = Math.min(1.85, 1 / Math.max(0.42, cosH));
+        }
+      }
+      fr.push({ x: p[0], z: p[1], nx, nz, scale });
+    }
+    return fr;
+  }
+  function offsetPolyline(pts, dist) {
+    return roadFrames(pts).map(f => [f.x + f.nx * dist * f.scale, f.z + f.nz * dist * f.scale]);
+  }
+  /* flat mitered carriageway / path ribbon; pushRawGeo keeps it in the receive-only batch */
+  function pushRoadRibbon(pts, width, y, mat, tile) {
+    const n = pts.length;
+    if (n < 2) return;
+    const fr = roadFrames(pts), hw = width / 2, Pv = [], Uv = [], Iv = [];
+    let run = 0;
+    for (let i = 0; i < n; i++) {
+      if (i > 0) run += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      const f = fr[i], off = hw * f.scale;
+      Pv.push(f.x + f.nx * off, y, f.z + f.nz * off, f.x - f.nx * off, y, f.z - f.nz * off);
+      const tt = tile || 4;
+      Uv.push(0, run / tt, width / tt, run / tt);
+    }
+    for (let i = 0; i < n - 1; i++) {
+      const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+      Iv.push(a, c, b, b, c, d);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(Pv, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(Uv, 2));
+    g.setIndex(Iv);
+    g.computeVertexNormals();
+    pushRawGeo(mat, g, false, true);
+  }
+  /* raised kerb strip: flat top + both vertical faces, offset from a centreline */
+  function pushKerb(pts, offset, y0, h, w, mat) {
+    const line = offsetPolyline(pts, offset);
+    const fr = roadFrames(line), n = line.length, hw = w / 2;
+    if (n < 2) return;
+    const P = [], N = [], U = [], I = [];
+    let run = 0;
+    const pushV = (x, y, z, nx, ny, nz, u, v) => { P.push(x, y, z); N.push(nx, ny, nz); U.push(u, v); return P.length / 3 - 1; };
+    /* top strip (+y) */
+    let b0 = P.length / 3; run = 0;
+    for (let i = 0; i < n; i++) {
+      if (i > 0) run += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+      const f = fr[i], off = hw * f.scale;
+      pushV(f.x + f.nx * off, y0 + h, f.z + f.nz * off, 0, 1, 0, 0, run / 2);
+      pushV(f.x - f.nx * off, y0 + h, f.z - f.nz * off, 0, 1, 0, w / 2, run / 2);
+    }
+    for (let i = 0; i < n - 1; i++) { const a = b0 + i * 2, b = a + 1, c = a + 2, d = a + 3; I.push(a, c, b, b, c, d); }
+    /* outer (+n) face */
+    b0 = P.length / 3; run = 0;
+    for (let i = 0; i < n; i++) {
+      if (i > 0) run += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+      const f = fr[i], off = hw * f.scale, x = f.x + f.nx * off, z = f.z + f.nz * off;
+      pushV(x, y0 + h, z, f.nx, 0, f.nz, run / 2, h / 2);
+      pushV(x, y0, z, f.nx, 0, f.nz, run / 2, 0);
+    }
+    for (let i = 0; i < n - 1; i++) { const t0 = b0 + i * 2, b1 = t0 + 1, t2 = t0 + 2, b3 = t0 + 3; I.push(b1, b3, t2, b1, t2, t0); }
+    /* inner (−n) face */
+    b0 = P.length / 3; run = 0;
+    for (let i = 0; i < n; i++) {
+      if (i > 0) run += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+      const f = fr[i], off = hw * f.scale, x = f.x - f.nx * off, z = f.z - f.nz * off;
+      pushV(x, y0 + h, z, -f.nx, 0, -f.nz, run / 2, h / 2);
+      pushV(x, y0, z, -f.nx, 0, -f.nz, run / 2, 0);
+    }
+    for (let i = 0; i < n - 1; i++) { const t0 = b0 + i * 2, b1 = t0 + 1, t2 = t0 + 2, b3 = t0 + 3; I.push(b1, t0, t2, b1, t2, b3); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g.setIndex(I);
     pushRawGeo(mat, g, false, true);
   }
   function sampleClosedCurve(pts, perSeg) {
@@ -2071,37 +2208,10 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     pushGround(f[4], f[2], f[3], f[0], -0.008, f[1], tw, th, f[5]);
   }
 
-  /* ---------- OSM roads (projected strips) ---------- */
-  function stripRoad(pts, width, mat, y, tw, th) {
-    for (let i = 0; i < pts.length - 1; i++) {
-      const x1 = pts[i][0], z1 = pts[i][1], x2 = pts[i + 1][0], z2 = pts[i + 1][1];
-      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
-      if (len < 0.25) continue;
-      pushGround(mat, len + width * 0.5, width, (x1 + x2) / 2, y, (z1 + z2) / 2, tw || 7, th || 7, Math.atan2(-dz, dx));
-    }
-  }
-  /* lane paint (solid edges + dashed centre line) merged into the M.lane batch */
-  function lanePaint(pts, width, y) {
-    const edgeOff = width / 2 - 0.16, edgeW = 0.11, dashW = 0.1, dashL = 1.5, gapL = 1.25;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const x1 = pts[i][0], z1 = pts[i][1], x2 = pts[i + 1][0], z2 = pts[i + 1][1];
-      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
-      if (len < 1.2) continue;
-      const ux = dx / len, uz = dz / len, nx = -uz, nz = ux;
-      const ry = Math.atan2(-dz, dx);
-      for (const side of [-1, 1]) {
-        pushGround(LANE, len, edgeW, (x1 + x2) / 2 + nx * edgeOff * side, y + 0.007, (z1 + z2) / 2 + nz * edgeOff * side, 0, 0, ry);
-      }
-      const step = dashL + gapL;
-      const n = Math.max(1, Math.round(len / step));
-      const start = (len - (n * dashL + (n - 1) * gapL)) / 2 + dashL / 2;
-      for (let k = 0; k < n; k++) {
-        const t = start + k * step;
-        pushGround(LANE, dashL, dashW, x1 + ux * t, y + 0.007, z1 + uz * t, 0, 0, ry);
-      }
-    }
-  }
-  /* the central-garden frame lets us nudge the OSM loop road to where the aerial shows it */
+  /* ---------- OSM roads: continuous mitered ribbons, junction pads, kerbs + paint ----------
+     The OSM geometry is used as surveyed (widths halved to scene scale); the loop road
+     is no longer bent, so shared nodes meet without kinks or gaps. Track ways outside
+     the campus are dropped (they were never carriageways). */
   const GARDEN_FRAME = (function () {
     const g = B.garden, c = Math.cos(g.ry), s = Math.sin(g.ry);
     return {
@@ -2109,27 +2219,57 @@ import { CAMPUS_PLAN } from './campus-plan.js';
       toWorld: (lx, lz) => [g.c[0] + lx * c + lz * s, g.c[1] - lx * s + lz * c]
     };
   })();
-  const LOOP_Z_SHIFT = [-2.4, -4.7, -4.9, -4.9, -4.6, -2.9];
-  /* OSM road widths are real metres while 1 scene unit = 2 m → scale by 0.5 */
-  const ROAD_GEOM = [];
-  for (const r of P.roads) {
-    const paved = r.kind === 'tertiary' || r.kind === 'residential';
-    const service = r.kind === 'service' || r.kind === 'loop';
-    let pts = r.pts.map(p => [p[0], p[1]]);
-    if (r.kind === 'loop') {
-      /* push the bottom (garden-side) stretch outward to match the real road and clear the arch garden */
-      pts = pts.map((p, i) => {
-        const l = GARDEN_FRAME.toLocal(p[0], p[1]);
-        if (i >= 8 && i <= 13) l[1] += LOOP_Z_SHIFT[i - 8];
-        return GARDEN_FRAME.toWorld(l[0], l[1]);
-      });
+  /* lane paint: continuous solid edge lines + crisp low-poly dashed centre line */
+  function lanePaint(pts, width, y) {
+    const hw = width / 2, edgeOff = hw - 0.27, edgeW = 0.11, dashW = 0.1, dashL = 1.2, gapL = 1.05;
+    for (const s of [-1, 1]) pushRoadRibbon(offsetPolyline(pts, s * edgeOff), edgeW, y + 0.014, LANE, 1.2);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const x1 = pts[i][0], z1 = pts[i][1], x2 = pts[i + 1][0], z2 = pts[i + 1][1];
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+      if (len < dashL * 0.8) continue;
+      const ux = dx / len, uz = dz / len, ry = Math.atan2(-dz, dx);
+      const step = dashL + gapL;
+      const n = Math.max(1, Math.round(len / step));
+      const span = n * dashL + (n - 1) * gapL;
+      const start = (len - span) / 2 + dashL / 2;
+      for (let k = 0; k < n; k++) {
+        const t = start + k * step;
+        pushGround(LANE, dashL, dashW, x1 + ux * t, y + 0.014, z1 + uz * t, 0, 0, ry);
+      }
     }
-    const width = r.width * 0.5;
-    const y = paved ? 0.02 : (service ? 0.026 : 0.022);
-    ROAD_GEOM.push({ kind: r.kind, width, y, pts });
-    stripRoad(pts, width, M.road, y, 8, 8);
-    if (paved || r.kind === 'loop') lanePaint(pts, width, y);
   }
+  const ROAD_GEOM = [];
+  (function buildRoads() {
+    const ways = P.roads.filter(r => r.kind !== 'track');
+    const nodes = new Map();
+    const note = (x, z, hw, y, end) => {
+      const k = Math.round(x * 10) + ',' + Math.round(z * 10);
+      let o = nodes.get(k);
+      if (!o) { o = { x: 0, z: 0, n: 0, ends: 0, hw: 0, y: 0 }; nodes.set(k, o); }
+      o.x += x; o.z += z; o.n++; o.hw = Math.max(o.hw, hw); o.y = Math.max(o.y, y);
+      if (end) o.ends++;
+    };
+    for (const r of ways) {
+      const paved = r.kind === 'tertiary' || r.kind === 'residential';
+      const hw = (r.width * 0.5) / 2;
+      const y = paved ? 0.022 : 0.03;
+      const pts = r.pts.map(p => [p[0], p[1]]);
+      const entry = r.osm === 1161578174 || r.osm === 1161578173;
+      pts.forEach((p, i) => note(p[0], p[1], hw, y, i === 0 || i === pts.length - 1));
+      ROAD_GEOM.push({ kind: r.kind, width: hw * 2, y, pts });
+      pushRoadRibbon(pts, hw * 2, y, M.road, 5);
+      pushKerb(pts, hw + 0.16, 0.0, 0.12, 0.26, LANE);
+      pushKerb(pts, -(hw + 0.16), 0.0, 0.12, 0.26, LANE);
+      if (paved || r.kind === 'loop' || entry) lanePaint(pts, hw * 2, y);
+    }
+    /* round junction pads + dead-end caps so every shared OSM node joins seamlessly */
+    for (const o of nodes.values()) {
+      if (o.n < 2 && !o.ends) continue;
+      const r = o.n >= 2 ? o.hw + 0.12 : Math.max(0.7, o.hw - 0.02);
+      const g = new THREE.CircleGeometry(r, 20); g.rotateX(-HALF_PI);
+      pushGeo(M.road, g, o.x / o.n, o.y + 0.004, o.z / o.n, { cast: false, receive: true });
+    }
+  })();
   /* red-earth recreation ground west of the wall (OSM playground polygon) */
   (function () {
     const g = B.playground;
@@ -2140,15 +2280,15 @@ import { CAMPUS_PLAN } from './campus-plan.js';
   (function buildPaths() {
     const T = { x: 0, z: 64, ry: -0.622 };
     withXform(T.x, T.z, T.ry, () => {
-      /* gate apron and footpaths along the entry road */
-      pushGround(M.foot, 23, 7.5, 0, 0.032, -2.6, 2.6);
-      pushGround(M.foot, 1.8, 15.5, 5.1, 0.034, -9, 2.6);
-      pushGround(M.foot, 1.8, 15.5, -5.1, 0.034, -9, 2.6);
-      for (let lz = -4.5; lz >= -15; lz -= 3.6) pushBox(M.white, 0.24, 0.02, 2.1, 0, 0.048, lz, { cast: false });
-      /* low planters beside the footpaths */
+      /* light stone gate forecourt (below the carriageway), footpaths + roadside planters */
+      pushGround(M.stone, 23, 7.5, 0, 0.016, -2.6, 2.6);
+      pushGround(M.foot, 1.7, 15.5, 5.3, 0.034, -9, 2.6);
+      pushGround(M.foot, 1.7, 15.5, -5.3, 0.034, -9, 2.6);
       for (const lz of [-4.0, -10.0]) {
-        pushBox(M.cream, 1.1, 0.34, 3.4, -6.4, 0.17, lz);
-        pushBox(M.hedge, 0.9, 0.55, 3.1, -6.4, 0.58, lz);
+        pushBox(M.cream, 1.1, 0.34, 3.4, 7.3, 0.17, lz);
+        pushBox(M.hedge, 0.9, 0.55, 3.1, 7.3, 0.58, lz);
+        pushBox(M.cream, 1.1, 0.34, 3.4, -7.3, 0.17, lz);
+        pushBox(M.hedge, 0.9, 0.55, 3.1, -7.3, 0.58, lz);
       }
     });
     /* footpath branches from the loop road to the main blocks */
@@ -2689,38 +2829,58 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     }
   })();
 
-  /* ---------- PARKING YARD (OSM 1051811317) ---------- */
+  /* ---------- PARKING YARD (OSM 1051811317) ----------
+     Light stone/asphalt surface with white kerbs, crisp bay lines, three planted
+     islands down the centre line and refined cars (white/silver fleet accents). */
   (function buildParking() {
     const b = B.parking;
     withPlanXform(b, () => {
       const w = b.w, d = b.d;
-      pushGround(M.road, w - 1.0, d - 1.0, 0, 0.037, 0, 8);
-      /* low boundary kerb */
-      pushBox(M.cream, w, 0.32, 0.34, 0, 0.16, -d / 2 + 0.4);
-      pushBox(M.cream, w, 0.32, 0.34, 0, 0.16, d / 2 - 0.4);
-      pushBox(M.cream, 0.34, 0.32, d, -w / 2 + 0.4, 0.16, 0);
+      pushGround(M.stone, w - 0.8, d - 0.8, 0, 0.039, 0, 5.5, 5.5);
+      /* white boundary kerbs */
+      pushBox(M.white, w, 0.3, 0.4, 0, 0.15, -d / 2 + 0.42);
+      pushBox(M.white, w, 0.3, 0.4, 0, 0.15, d / 2 - 0.42);
+      pushBox(M.white, 0.4, 0.3, d, -w / 2 + 0.42, 0.15, 0);
+      pushBox(M.white, 0.4, 0.3, d, w / 2 - 0.42, 0.15, 0);
       /* bay dividers + parked cars */
       const rows = [-8.6, -0.3, 8.0];
-      const carCols = [M.white, M.steel, M.blue, M.gateRed, M.cream, M.dark, M.white, M.silver || M.white, M.blue, M.steel, M.white, M.gateRed];
+      const carCols = [M.white, M.steel, M.white, M.cream, M.dark, M.blue, M.white, M.steel, M.gateRed, M.cream, M.steel, M.white];
       let ci = 0;
       function car(cx, cz) {
         withXform(cx, cz, HALF_PI, () => {
           const col = carCols[ci++ % carCols.length];
-          pushBox(col, 4.1, 0.68, 1.72, 0, 0.72, 0);
-          pushBox(col, 2.15, 0.56, 1.58, -0.1, 1.28, 0);
-          pushBox(M.glassDark, 2.16, 0.36, 1.6, -0.1, 1.32, 0);
-          pushBox(M.dark, 0.15, 0.42, 1.76, 2.02, 0.62, 0);
-          pushBox(M.dark, 0.15, 0.42, 1.76, -2.02, 0.62, 0);
-          for (const wx of [-1.25, 1.25]) for (const wz of [-0.88, 0.88]) {
+          /* body, hood/trunk shoulders, cabin glasshouse, bumpers and wheels */
+          pushBox(col, 4.15, 0.5, 1.7, 0, 0.66, 0);
+          pushBox(col, 4.05, 0.2, 1.76, 0, 0.95, 0);
+          pushBox(col, 2.2, 0.5, 1.54, -0.12, 1.28, 0);
+          pushBox(M.glassDark, 2.26, 0.34, 1.58, -0.12, 1.3, 0);
+          pushBox(col, 2.16, 0.08, 1.5, -0.12, 1.56, 0);
+          pushBox(M.dark, 0.16, 0.34, 1.74, 2.04, 0.58, 0);
+          pushBox(M.dark, 0.16, 0.34, 1.74, -2.04, 0.58, 0);
+          pushBox(M.lamp, 0.06, 0.16, 0.34, 2.08, 0.78, -0.52, { cast: false });
+          pushBox(M.lamp, 0.06, 0.16, 0.34, 2.08, 0.78, 0.52, { cast: false });
+          pushBox(M.gateRed, 0.06, 0.15, 0.3, -2.08, 0.8, -0.52, { cast: false });
+          pushBox(M.gateRed, 0.06, 0.15, 0.3, -2.08, 0.8, 0.52, { cast: false });
+          for (const wx of [-1.28, 1.28]) for (const wz of [-0.86, 0.86]) {
             pushGeo(M.dark, new THREE.CylinderGeometry(0.32, 0.32, 0.22, 10), wx, 0.34, wz, { rx: HALF_PI });
+            pushGeo(M.steel, new THREE.CylinderGeometry(0.14, 0.14, 0.235, 8), wx, 0.34, wz, { rx: HALF_PI, cast: false });
           }
         });
       }
       for (let r = 0; r < rows.length; r++) {
         const rz = rows[r];
         for (let i = 0; i <= 6; i++) {
-          pushBox(M.white, 0.13, 0.02, 5.2, -w / 2 + 3.4 + i * 4.7, 0.05, rz, { cast: false });
+          pushBox(M.white, 0.12, 0.02, 5.2, -w / 2 + 3.4 + i * 4.7, 0.051, rz, { cast: false });
         }
+        /* planted centre island: cream kerb, soil bed, clipped hedge and a small canopy tree */
+        pushBox(M.white, 1.5, 0.26, 4.6, 0, 0.15, rz);
+        pushBox(M.cream, 1.34, 0.3, 4.44, 0, 0.17, rz);
+        pushBox(M.earth, 1.0, 0.32, 4.1, 0, 0.19, rz, { cast: false });
+        pushBox(M.hedge, 0.84, 0.46, 3.8, 0, 0.56, rz);
+        pushBox(M.hedge, 0.84, 0.34, 0.6, 0, 0.5, rz - 2.05);
+        pushBox(M.hedge, 0.84, 0.34, 0.6, 0, 0.5, rz + 2.05);
+        const tw = xfPoint(b.c[0], b.c[1], b.ry, 0, rz);
+        layoutTrees.push({ x: tw[0], z: tw[1], h: rr(4.2, 5.2), r: rr(1.65, 2.1), tone: r, variant: r % 2 });
         for (let k = 0; k < 6; k++) {
           if ((k + r * 2) % 5 === 3) continue;   /* a few empty bays */
           car(-w / 2 + 3.4 + 2.35 + k * 4.7, rz);
@@ -2973,10 +3133,11 @@ import { CAMPUS_PLAN } from './campus-plan.js';
   })();
 
   /* ---------- CENTRAL GARDEN (OSM 1051811310) ----------
-     Laid out from the official-tour aerial shot (homography-traced onto the OSM
-     garden frame): salmon meander walk, 13 planter discs, spine, circular garden
-     with a white-flowered bed, pink-paver ring + fan-palm circle, right-hand walk
-     with brick plazas, and the arch-shaped loop in the lower-right lawn. */
+     Laid out from the official-tour aerial shot and aerial garden reference onto the
+     OSM garden frame: salmon meander walk, 13 planter discs, spine, circular garden
+     with a white-flowered bed, pink-paver ring + fan-palm circle, right-hand walk with
+     brick plazas, the arch-shaped loop in the lower lawn, white concrete path edging
+     and a dense perimeter tree belt — all fitted inside the surveyed polygon. */
   const flowerAnchors = [];
   const palmSpots = [];
   (function buildGarden() {
@@ -2984,10 +3145,25 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     withPlanXform(g, (T) => {
       const toW = (lx, lz) => [T.x + lx * T.c + lz * T.s, T.z - lx * T.s + lz * T.c];
       const pathSegs = [];
-      const addPath = (pts, w, y, closed, mat, tile) => {
-        const sm = closed ? sampleClosedCurve(pts, 7) : sampleOpenCurve(pts, 7);
+      const addPad = (px, pz, r, y) => {
+        const gg = new THREE.CircleGeometry(r, 22); gg.rotateX(-HALF_PI);
+        pushGeo(M.white, gg, px, y, pz, { cast: false, receive: true });
+      };
+      const addPlaza = (px, pz, w, d, ry, y, tile) => {
+        pushGround(M.white, w + 0.34, d + 0.34, px, y - 0.007, pz, 2.4, 2.4, ry);
+        pushGround(M.gardenBrick, w, d, px, y, pz, tile || 2.2, tile || 2.2, ry);
+      };
+      const addPath = (pts, w, y, closed, mat, tile, opts) => {
+        opts = opts || {};
+        const sm = closed ? sampleClosedCurve(pts, 7) : sampleOpenCurve(pts, 8);
         pushRibbon(mat || M.gardenPath, sm, w, y, tile || 2.2, !!closed);
         pathSegs.push({ pts: sm, w });
+        /* white concrete edging strips on both sides of every walk */
+        if (!opts.noEdge && w >= 1.2) {
+          const line = closed ? sm.slice(0, -1) : sm.slice();
+          if (closed) line.push(line[0]);
+          for (const s of [-1, 1]) pushRoadRibbon(M.white, offsetPolyline(line, s * (w / 2 + 0.085)), 0.17, y - 0.006, M.white, 1);
+        }
         return sm;
       };
       const nearPath = (x, z, pad) => {
@@ -2998,26 +3174,36 @@ import { CAMPUS_PLAN } from './campus-plan.js';
         }
         return false;
       };
-      /* ---- lawns: main rectangle + the lower arch-lawn extension ---- */
-      pushGround(M.lawn, 45.8, 30.4, 0, 0.036, 0, 5, 5);
-      pushGround(M.lawn, 15.8, 5.8, 3.0, 0.037, -17.78, 5, 5);
+      const PLAZAS = [];   /* [x, z, halfW, halfD] kept clear of trees */
+      const notePlaza = (px, pz, w, d) => PLAZAS.push([px, pz, w / 2, d / 2]);
+      const nearPlaza = (x, z, pad) => {
+        for (const q of PLAZAS) if (Math.abs(x - q[0]) < q[2] + pad && Math.abs(z - q[1]) < q[3] + pad) return true;
+        return false;
+      };
+
+      /* ---- lawn inside the OSM garden polygon ---- */
+      pushGround(M.lawn, 45.6, 30.0, 0.15, 0.036, 0, 5, 5);
 
       /* ---- 1. salmon meander walk: entry → big sweep left → junction ---- */
       addPath([
-        [8.6, 14.2], [8.3, 12.9], [7.9, 11.68], [6.51, 10.1], [4.79, 9.08], [2.6, 8.26],
+        [8.6, 13.95], [8.3, 12.9], [7.9, 11.68], [6.51, 10.1], [4.79, 9.08], [2.6, 8.26],
         [0.48, 7.64], [-1.76, 7.38], [-3.71, 7.26], [-5.57, 7.45], [-7.34, 7.94], [-9.08, 8.53],
         [-10.58, 9.9], [-11.85, 11.09], [-13.4, 11.46], [-14.81, 11.01], [-15.93, 9.92],
         [-16.56, 8.44], [-16.71, 6.72], [-16.44, 4.9], [-15.74, 3.22], [-14.69, 1.84],
         [-13.62, 0.57], [-12.85, -0.54]
       ], 1.8, 0.058, false);
+      addPad(8.6, 13.95, 1.08, 0.052);
 
-      /* ---- 2. spine, left branch → brick plaza, connector to circular garden ---- */
+      /* ---- 2. spine, left branch → brick plaza → exit, connector to circular garden ---- */
       addPath([
         [-0.4, -1.87], [-2.05, -1.97], [-3.88, -1.69], [-5.75, -1.5], [-7.61, -1.27],
         [-9.48, -1.04], [-11.38, -0.85], [-12.6, -0.9]
       ], 1.8, 0.060, false);
-      addPath([[-12.85, -0.54], [-14.62, -0.2], [-16.02, 0.07], [-17.03, 0.01]], 1.8, 0.059, false);
-      addPath([[-12.6, -0.9], [-12.9, -2.2], [-13.1, -3.7]], 1.5, 0.061, false);
+      addPath([[-12.85, -0.54], [-14.62, -0.2], [-16.02, 0.07], [-18.2, 0.04], [-20.2, 0.12], [-22.62, 0.22]], 1.8, 0.059, false);
+      addPath([[-12.6, -0.9], [-12.9, -2.2], [-13.1, -3.68]], 1.5, 0.061, false);
+      addPad(-12.85, -0.54, 1.18, 0.052);
+      addPad(-0.4, -1.87, 1.02, 0.052);
+      addPad(-13.15, -3.72, 1.0, 0.052);
 
       /* ---- 3. circular garden loop + white-flower bed + white swirl accent ---- */
       addPath([
@@ -3043,8 +3229,8 @@ import { CAMPUS_PLAN } from './campus-plan.js';
           }
         }
         /* swirl accent in the lawn between loop top and the bed */
-        addPath([[-14.3, -4.55], [-13.6, -4.95], [-12.7, -5.25], [-11.8, -5.05], [-11.0, -5.35], [-10.2, -5.7], [-9.2, -5.55], [-8.3, -5.8]], 0.16, 0.070, false, M.white, 1);
-        addPath([[-13.2, -4.45], [-12.3, -4.35], [-11.6, -4.65], [-11.25, -5.0]], 0.14, 0.070, false, M.white, 1);
+        addPath([[-14.3, -4.55], [-13.6, -4.95], [-12.7, -5.25], [-11.8, -5.05], [-11.0, -5.35], [-10.2, -5.7], [-9.2, -5.55], [-8.3, -5.8]], 0.16, 0.070, false, M.white, 1, { noEdge: true });
+        addPath([[-13.2, -4.45], [-12.3, -4.35], [-11.6, -4.65], [-11.25, -5.0]], 0.14, 0.070, false, M.white, 1, { noEdge: true });
       }
 
       /* ---- 4. pink-paver ring garden with 4 white petal arcs + fan-palm ring ---- */
@@ -3090,16 +3276,17 @@ import { CAMPUS_PLAN } from './campus-plan.js';
       }
 
       /* ---- 5. 13 round planter discs in the sinuous lobe (tan disc + shrub + sapling) ---- */
-      for (const [px, pz] of [
+      const PLANTERS = [
         [-13.59, 8.1], [-11.46, 8.15], [-9.55, 5.79], [-11.38, 5.52], [-13.41, 5.9],
         [-9.34, 3.47], [-15.1, 5.62], [-11.39, 3.27], [-13.17, 3.27], [-9.55, 1.1],
         [-15.1, 3.47], [-11.27, 0.96], [-13.19, 0.98]
-      ]) {
+      ];
+      for (const [px, pz] of PLANTERS) {
         pushGeo(M.cream, new THREE.CylinderGeometry(0.72, 0.8, 0.24, 16), px, 0.12, pz);
         pushGeo(M.earth, new THREE.CircleGeometry(0.62, 16).rotateX(-HALF_PI), px, 0.246, pz, { cast: false });
         pushGeo(M.hedge, new THREE.SphereGeometry(0.44, 7, 5), px, 0.6, pz);
         const w = toW(px, pz);
-        layoutTrees.push({ x: w[0], z: w[1], h: rr(2.7, 3.3), r: rr(0.95, 1.15), tone: 5 });
+        layoutTrees.push({ x: w[0], z: w[1], h: rr(2.7, 3.3), r: rr(0.95, 1.15), tone: 5, variant: 1 });
         for (let k = 0; k < 5; k++) {
           const a = k * 1.257 + px;
           const fw = toW(px + Math.cos(a) * 0.5, pz + Math.sin(a) * 0.5);
@@ -3107,29 +3294,37 @@ import { CAMPUS_PLAN } from './campus-plan.js';
         }
       }
 
-      /* ---- 6. brick plazas + steps + lower spur to the loop road ---- */
-      pushGround(M.gardenBrick, 3.6, 2.8, -16.1, 0.066, 0.0, 2.2, 2.2, 0.05);
-      pushBox(M.cream, 0.44, 0.2, 2.5, -18.05, 0.1, 0.0);
-      pushBox(M.cream, 0.4, 0.36, 2.2, -18.45, 0.18, 0.0);
-      pushGround(M.gardenBrick, 4.2, 3.0, 15.3, 0.067, -1.3, 2.2, 2.2, -0.54);
-      pushGround(M.gardenBrick, 2.8, 3.1, 21.7, 0.067, -1.9, 2.2, 2.2, 0.04);
-      pushGround(M.gardenBrick, 3.6, 3.0, 9.1, 0.068, -16.2, 2.2, 2.2, 0.35);
-      addPath([[9.05, -16.4], [9.5, -17.3], [10.0, -18.4], [10.6, -19.8]], 1.9, 0.064, false, M.gardenBrick, 2.0);
+      /* ---- 6. brick plazas + lower-right plaza + spur to the loop road ---- */
+      addPlaza(-16.1, 0.0, 3.6, 2.8, 0.05, 0.066);
+      notePlaza(-16.1, 0.0, 4.0, 3.2);
+      addPlaza(15.3, -1.3, 4.2, 3.0, -0.54, 0.067);
+      notePlaza(15.3, -1.3, 4.6, 3.4);
+      addPlaza(21.6, -1.9, 2.8, 3.1, 0.04, 0.067);
+      notePlaza(21.6, -1.9, 3.2, 3.5);
+      addPad(11.9, -12.9, 1.95, 0.058);
+      addPlaza(11.9, -12.9, 3.0, 2.7, 0.2, 0.067);
+      notePlaza(11.9, -12.9, 3.4, 3.1);
+      addPath([[12.15, -13.7], [12.2, -14.4], [12.2, -15.3], [12.2, -15.52]], 1.7, 0.064, false, M.gardenBrick, 2.0);
+      addPad(12.2, -15.5, 1.02, 0.057);
 
       /* ---- 7. right-hand walk + right-down branch + arch loop ---- */
       addPath([
         [5.1, -2.87], [6.33, -3.24], [8.05, -3.42], [9.82, -3.29], [11.84, -3.36],
-        [13.87, -3.38], [15.2, -2.7], [16.4, -1.9], [18.4, -1.6], [20.6, -1.7], [21.5, -1.9]
+        [13.87, -3.38], [15.2, -2.7], [16.4, -1.9], [18.4, -1.6], [20.6, -1.7], [21.8, -1.9], [23.0, -2.0]
       ], 1.6, 0.0605, false);
+      addPad(16.3, -2.6, 1.0, 0.053);
       addPath([
         [16.3, -2.6], [16.9, -5.0], [17.2, -7.5], [17.2, -9.7], [16.8, -11.3],
-        [15.8, -12.3], [14.2, -13.0], [12.4, -13.4], [10.8, -13.9], [9.5, -15.0], [9.0, -16.2]
+        [16.1, -12.15], [14.7, -12.75], [13.3, -12.95], [11.9, -12.9]
       ], 1.6, 0.0605, false);
+      /* arch loop compressed in z to sit fully inside the OSM garden polygon */
+      const AZ = (z) => -11.0 + (z + 11.5) * 0.36;
       addPath([
         [4.7, -12.1], [3.0, -11.5], [1.1, -11.7], [-0.8, -12.6], [-2.3, -14.1], [-3.2, -15.9],
         [-3.4, -17.6], [-2.9, -18.9], [-1.2, -19.7], [1.2, -19.9], [3.9, -19.9], [6.5, -19.5],
         [8.3, -18.6], [9.4, -17.6], [9.5, -16.0], [8.6, -14.5], [6.9, -13.3], [5.9, -12.7]
-      ], 1.5, 0.060, true);
+      ].map(p => [p[0], AZ(p[1])]), 1.5, 0.060, true);
+      addPath([[9.35, -12.7], [10.4, -12.8], [11.5, -12.9]], 1.6, 0.060, false, M.gardenPath, 2.2);
 
       /* ---- 8. hedge + flower borders along the spine (lower edge) and right walk ---- */
       {
@@ -3140,12 +3335,12 @@ import { CAMPUS_PLAN } from './campus-plan.js';
           const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
           let nx = -dz / l, nz = dx / l;
           if (nz > 0) { nx = -nx; nz = -nz; }   /* south / lower edge */
-          const hx = a[0] + nx * 1.32, hz = a[1] + nz * 1.32;
+          const hx = a[0] + nx * 1.34, hz = a[1] + nz * 1.34;
           if (nearPath(hx, hz, 0.18)) continue;
           pushBox(M.hedge, 1.5, 0.42, 0.46, hx, 0.23, hz, { ry: Math.atan2(-dz, dx) + HALF_PI });
-          const fw = toW(a[0] + nx * 1.82, a[1] + nz * 1.82);
+          const fw = toW(a[0] + nx * 1.84, a[1] + nz * 1.84);
           flowerAnchors.push({ x: fw[0], z: fw[1], y: 0.36, ring: true });
-          const fw2 = toW(a[0] + nx * 1.82 + dx / l * 0.45, a[1] + nz * 1.82 + dz / l * 0.45);
+          const fw2 = toW(a[0] + nx * 1.84 + dx / l * 0.45, a[1] + nz * 1.84 + dz / l * 0.45);
           flowerAnchors.push({ x: fw2[0], z: fw2[1], y: 0.36, ring: true });
         }
         const rpPts = [[5.6, -3.0], [6.33, -3.24], [8.05, -3.42], [9.82, -3.29], [11.84, -3.36], [13.87, -3.38], [15.2, -2.7]];
@@ -3155,10 +3350,10 @@ import { CAMPUS_PLAN } from './campus-plan.js';
           const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
           let nx = -dz / l, nz = dx / l;
           if (nz > 0) { nx = -nx; nz = -nz; }
-          const hx = a[0] + nx * 1.18, hz = a[1] + nz * 1.18;
+          const hx = a[0] + nx * 1.2, hz = a[1] + nz * 1.2;
           if (nearPath(hx, hz, 0.15)) continue;
           pushBox(M.hedge, 1.45, 0.42, 0.46, hx, 0.23, hz, { ry: Math.atan2(-dz, dx) + HALF_PI });
-          const fw = toW(a[0] + nx * 1.68, a[1] + nz * 1.68);
+          const fw = toW(a[0] + nx * 1.7, a[1] + nz * 1.7);
           flowerAnchors.push({ x: fw[0], z: fw[1], y: 0.36, ring: true });
           flowerAnchors.push({ x: fw[0] + T.s * 0.4, z: fw[1] + T.c * 0.4, y: 0.36, ring: true });
         }
@@ -3177,7 +3372,7 @@ import { CAMPUS_PLAN } from './campus-plan.js';
         }
       }
 
-      /* ---- 10. benches near the ring garden + arch lawn ---- */
+      /* ---- 10. benches near the ring garden + inside the arch loop ---- */
       for (const a of [0.7, 2.4, 3.8, 5.2]) {
         const bx = RING[0] + Math.cos(a) * 5.15, bz = RING[1] + Math.sin(a) * 5.15;
         if (nearPath(bx, bz, 0.9)) continue;
@@ -3185,7 +3380,7 @@ import { CAMPUS_PLAN } from './campus-plan.js';
         pushBox(M.wood, 1.7, 0.14, 0.62, bx, 0.62, bz, { ry: bry });
         pushBox(M.dark, 1.4, 0.44, 0.14, bx, 0.32, bz, { ry: bry });
       }
-      for (const [bx, bz, bry] of [[2.0, -15.2, 0.1], [0.0, -17.4, 1.4], [4.8, -17.4, -1.5]]) {
+      for (const [bx, bz, bry] of [[1.2, -12.6, 0.2], [5.6, -12.5, -0.25], [-1.6, -12.5, 0.7]]) {
         if (nearPath(bx, bz, 1.0)) continue;
         pushBox(M.wood, 1.6, 0.14, 0.58, bx, 0.62, bz, { ry: bry });
         pushBox(M.dark, 1.3, 0.42, 0.14, bx, 0.32, bz, { ry: bry });
@@ -3198,41 +3393,62 @@ import { CAMPUS_PLAN } from './campus-plan.js';
         palmSpots.push({ x: w[0], z: w[1], h: rr(8.2, 10.2) });
       }
 
-      /* ---- 12. garden trees (border + arch lawn), avoiding paths ---- */
-      const treeCand = [
-        [-20.6, -9.2, 8.0, 4.2], [-20.8, 9.4, 7.6, 3.9], [20.4, -9.4, 8.2, 4.3], [20.6, 8.6, 7.8, 4.0],
-        [-13.8, -12.0, 7.4, 3.8], [13.6, -12.2, 7.6, 3.8], [19.6, 0.6, 7.2, 3.8], [-19.6, -1.2, 7.4, 3.8],
-        [-21.3, 2.4, 6.8, 3.7], [-6.2, 13.2, 7.0, 3.8], [4.9, 13.5, 6.8, 3.8], [14.3, 12.6, 6.6, 3.6],
-        [21.2, 3.6, 6.7, 3.6], [21.2, -5.2, 6.9, 3.7], [-21.2, -13.0, 6.8, 3.7], [20.8, -13.6, 7.0, 3.8],
-        [-5.4, -14.1, 6.6, 3.5], [12.8, -14.4, 6.5, 3.5], [-3.4, -18.4, 5.6, 3.0], [11.6, -17.2, 5.8, 3.1],
-        [-4.0, -7.6, 6.2, 3.3], [7.6, 4.8, 5.8, 3.2], [-17.4, 12.8, 6.6, 3.6]
-      ];
+      /* ---- 12. dense perimeter tree belt + deliberate garden canopies ---- */
       const placed = [];
-      for (const [px, pz, th, tr] of treeCand) {
-        if (nearPath(px, pz, tr * 0.55)) continue;
-        let clash = false;
-        for (const q of placed) { if (Math.hypot(q[0] - px, q[1] - pz) < 4.6) { clash = true; break; } }
+      const tryTree = (px, pz, th, tr, tone, variant, spacing, belt) => {
+        if (px < -22.35 || px > 22.45 || pz < -14.7 || pz > 14.65) return false;
+        /* belt trunks hug the lawn edge; feature canopies keep a wider berth from walks */
+        if (nearPath(px, pz, belt ? 0.62 : tr * 0.42 + 0.3)) return false;
+        if (nearPlaza(px, pz, tr * 0.18 + 0.2)) return false;
+        if (Math.hypot(px - RING[0], pz - RING[1]) < 6.4) return false;
+        if (Math.hypot(px + 11.55, pz + 9.15) < 5.2) return false;
+        for (const q of PLANTERS) if (Math.hypot(px - q[0], pz - q[1]) < 1.9) return false;
         for (const q of palmSpots) {
           const l = GARDEN_FRAME.toLocal(q.x, q.z);
-          if (Math.hypot(l[0] - px, l[1] - pz) < 2.2) { clash = true; break; }
+          if (Math.hypot(l[0] - px, l[1] - pz) < (belt ? 1.15 : 1.9)) return false;
         }
-        if (clash) continue;
-        placed.push([px, pz]);
+        for (const q of placed) if (Math.hypot(q[0] - px, q[1] - pz) < spacing) return false;
+        placed.push([px, pz, belt ? 1 : 0]);
         const w = toW(px, pz);
-        layoutTrees.push({ x: w[0], z: w[1], h: th, r: tr, tone: placed.length % 6 });
+        layoutTrees.push({ x: w[0], z: w[1], h: th, r: tr, tone: tone, variant: variant });
+        return true;
+      };
+      const treeCand = [
+        [-20.6, -10.2, 7.8, 3.9, 0, 0], [-20.8, 9.6, 7.4, 3.7, 1, 1], [20.2, -9.8, 8.0, 4.0, 2, 0], [20.6, 8.8, 7.6, 3.8, 3, 1],
+        [-18.4, -12.0, 7.2, 3.6, 4, 1], [15.4, -9.9, 7.3, 3.6, 5, 0], [20.6, 0.8, 7.0, 3.6, 0, 0], [-19.6, -2.4, 7.2, 3.6, 1, 1],
+        [-21.4, 3.0, 6.8, 3.5, 2, 0], [-6.4, 13.0, 6.9, 3.6, 3, 1], [4.9, 13.2, 6.7, 3.6, 4, 0], [13.8, 12.8, 6.5, 3.5, 5, 1],
+        [21.4, 4.0, 6.6, 3.5, 0, 1], [-21.0, 13.2, 6.7, 3.5, 1, 0], [20.8, -13.0, 6.8, 3.5, 2, 1]
+      ];
+      for (const [px, pz, th, tr, tone, variant] of treeCand) tryTree(px, pz, th, tr, tone, variant, 4.4, false);
+      /* perimeter belt: evenly spaced trees strolling the inside edge of the garden */
+      {
+        const xMin = -22.7 + 1.35, xMax = 22.7 - 1.2, zMin = -15.1 + 1.25, zMax = 15.05 - 1.3;
+        const w = xMax - xMin, h = zMax - zMin, per = 2 * (w + h);
+        const count = Math.round(per / 3.75);
+        for (let i = 0; i < count; i++) {
+          const t = (i + 0.35) / count * per;
+          let x, z;
+          if (t < w) { x = xMin + t; z = zMax; }
+          else if (t < w + h) { x = xMax; z = zMax - (t - w); }
+          else if (t < 2 * w + h) { x = xMax - (t - w - h); z = zMin; }
+          else { x = xMin; z = zMin - (t - 2 * w - h); }
+          x += rr(-0.32, 0.32); z += rr(-0.3, 0.3);
+          tryTree(x, z, rr(6.0, 7.8), rr(3.1, 3.9), i % 6, i % 2, 3.7, true);
+        }
+        /* second partial row in the corners for a deep, continuous canopy belt */
+        for (const [x, z] of [[-18.9, -12.1], [-19.0, 12.8], [19.2, 12.6], [19.4, -12.4], [-21.4, -4.6], [-21.3, 7.6], [21.0, 10.6], [20.8, -6.4], [-6.0, -13.5], [14.8, 13.4], [-10.2, 13.9], [13.5, -13.8], [1.0, 14.0]]) {
+          tryTree(x + rr(-0.25, 0.25), z + rr(-0.25, 0.25), rr(6.2, 7.8), rr(3.0, 3.7), Math.floor(rnd() * 6), Math.floor(rnd() * 2), 3.5, true);
+        }
       }
 
       /* ---- 13. extra flower drifts along the outer lawn edge ---- */
       for (let k = 0; k < 30; k++) {
         const a = k * 0.2094 + 0.3, px = Math.cos(a) * 21.2, pz = Math.sin(a) * 13.6;
-        if (nearPath(px, pz, 0.5)) continue;
+        if (nearPath(px, pz, 0.5) || nearPlaza(px, pz, 0.4)) continue;
         const w = toW(px + rr(-0.3, 0.3), pz + rr(-0.3, 0.3));
         flowerAnchors.push({ x: w[0], z: w[1], y: 0.36, ring: true });
       }
     });
-    /* keep scattered trees out of the garden + the lower arch-lawn extension */
-    const ac = GARDEN_FRAME.toWorld(3.0, -17.8);
-    excl(ac[0], ac[1], 16.0, 6.6, B.garden.ry, 0.4);
   })();
 
   /* ---------- PERIMETER WALL along the OSM boundary ----------
@@ -3388,13 +3604,22 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     }
     return false;
   }
-  /* keep the landmark camera sightlines clear of big tree canopies */
-  const VIEW_SEGMENTS = STOPS.map(s => [s.pos[0], s.pos[2], s.tgt[0], s.tgt[2]]);
-  VIEW_SEGMENTS.push([-10, 102, 2, 64], [12, 64, 2, 64], [6, 64, 0, 16]);
-  function sightBlocked(x, z, r) {
+  /* keep the landmark camera sightlines clear of big tree canopies (height-aware when
+     a canopy top is supplied: an elevated camera looking over a canopy is not blocked) */
+  const VIEW_SEGMENTS = STOPS.map(s => [s.pos[0], s.pos[2], s.tgt[0], s.tgt[2], s.pos[1], s.tgt[1]]);
+  VIEW_SEGMENTS.push([-10, 102, 2, 64, 9.5, 6.4], [12, 64, 2, 64, 6, 4], [6, 64, 0, 16, 6, 3]);
+  function sightBlocked(x, z, r, topY) {
     const pad = (r || 4) * 0.8 + 2.1;
     for (const v of VIEW_SEGMENTS) {
-      if (distSeg(x, z, v[0], v[1], v[2], v[3]) < pad) return true;
+      const dx = v[2] - v[0], dz = v[3] - v[1], l2 = dx * dx + dz * dz || 1;
+      const tc = clamp(((x - v[0]) * dx + (z - v[1]) * dz) / l2, 0, 1);
+      const d = Math.hypot(x - (v[0] + dx * tc), z - (v[1] + dz * tc));
+      if (d >= pad) continue;
+      if (topY !== undefined) {
+        const rayY = v[4] + (v[5] - v[4]) * tc;
+        if (rayY > topY + 0.6) continue;
+      }
+      return true;
     }
     return false;
   }
@@ -3403,7 +3628,7 @@ import { CAMPUS_PLAN } from './campus-plan.js';
 
   const treeSpots = [];
   /* deliberate garden canopies collected while the garden was built */
-  for (const t of layoutTrees) if (!sightBlocked(t.x, t.z, t.r)) treeSpots.push(t);
+  for (const t of layoutTrees) if (!sightBlocked(t.x, t.z, t.r, t.h + t.r * 1.25)) treeSpots.push(t);
   /* big rain trees lining the entry avenue (as in the tour's tree-lined drive) */
   (function avenueTrees() {
     for (const lz of [-4.2, -10.6, -17.0, -23.4]) {
@@ -3487,35 +3712,66 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     }
   }
 
-  const leafPalette = ['#4f8f34', '#63a33d', '#3f7c2c', '#7ab648', '#36691f', '#8cc152'];
+  const leafPalette = ['#477f38', '#548d3f', '#3b7132', '#619846', '#35652d', '#6fa34e'];
   (function buildTrees() {
     const trunkGeo = new THREE.CylinderGeometry(0.3, 0.5, 1, 6);
-    const parts = [];
-    const blobs = [[0, 0, 0, 1.0], [0.82, -0.22, 0.24, 0.74], [-0.78, -0.18, -0.26, 0.7], [0.1, 0.5, -0.06, 0.66], [-0.16, -0.46, 0.42, 0.62]];
-    for (const b of blobs) {
-      const g = new THREE.SphereGeometry(1, 8, 6);
-      g.scale(b[3], b[3] * 0.82, b[3]);
-      g.translate(b[0], b[1], b[2]);
-      parts.push(g);
-    }
-    const canopyGeo = mergeGeometries(parts, false);
-    {
-      const cp = canopyGeo.attributes.position;
+    /* organic multi-lobe rain-tree canopy: displaced 7×5 spheres (~56 tris per lobe) */
+    function makeCanopy(lobes) {
+      const parts = [];
+      lobes.forEach((b, li) => {
+        const g = new THREE.SphereGeometry(1, 7, 5);
+        const pos = g.attributes.position, uv = g.attributes.uv;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          /* displacement keyed on direction so seams and poles stay watertight */
+          const n1 = Math.sin(x * 3.1 + y * 2.3 + z * 1.7 + li * 1.3) * 0.5 + 0.5;
+          const n2 = Math.sin(x * 5.7 - y * 4.1 + z * 3.3 + li * 2.1) * 0.5 + 0.5;
+          const d = 0.9 + 0.16 * n1 + 0.1 * n2;
+          pos.setXYZ(i, x * d * b[3] + b[0], y * d * 0.82 * b[3] + b[1], z * d * b[3] + b[2]);
+          uv.setXY(i, uv.getX(i) * 1.8 + li * 0.37, uv.getY(i) * 1.4 + li * 0.23);
+        }
+        g.deleteAttribute('normal');
+        parts.push(g);
+      });
+      const geo = mergeGeometries(parts, false);
+      geo.computeVertexNormals();
+      const cp = geo.attributes.position;
       const shade = new Float32Array(cp.count * 3);
       for (let i = 0; i < cp.count; i++) {
-        const v = clamp(0.6 + (cp.getY(i) + 0.9) * 0.24 + (cp.getZ(i) + 1) * 0.035, 0.46, 1.0);
-        shade[i * 3] = v; shade[i * 3 + 1] = v; shade[i * 3 + 2] = v;
+        const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i);
+        const clump = Math.sin(x * 4.1 + y * 3.3 - z * 2.7) * 0.5 + Math.sin(z * 5.3 + x * 2.2) * 0.5;
+        const v = clamp(0.58 + (y + 0.95) * 0.24 + clump * 0.055 + (z + 0.8) * 0.03, 0.36, 1.0);
+        shade[i * 3] = Math.min(1, v * (0.94 + (y + 1) * 0.03));
+        shade[i * 3 + 1] = v;
+        shade[i * 3 + 2] = v * 0.92;
       }
-      canopyGeo.setAttribute('color', new THREE.BufferAttribute(shade, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(shade, 3));
+      return geo;
     }
-    const trunkT = [], canopyT = [], colors = [];
-    for (const t of treeSpots) {
+    const canopyA = makeCanopy([
+      [0, 0.02, 0, 0.80], [0.64, -0.12, 0.18, 0.58], [-0.60, -0.08, -0.20, 0.56],
+      [0.12, 0.40, -0.10, 0.52], [-0.18, -0.38, 0.38, 0.50], [0.30, -0.32, -0.42, 0.48],
+      [-0.20, 0.22, 0.52, 0.44]
+    ]);
+    const canopyB = makeCanopy([
+      [0, -0.02, 0, 0.74], [0.54, 0.22, -0.16, 0.56], [-0.56, 0.12, 0.22, 0.58],
+      [0.16, -0.34, -0.30, 0.54], [-0.26, -0.30, 0.36, 0.50], [0.46, -0.20, 0.36, 0.46],
+      [-0.44, 0.42, -0.36, 0.44]
+    ]);
+    const trunkT = [], canT = [[], []], cols = [[], []];
+    treeSpots.forEach((t, i) => {
       trunkT.push({ x: t.x, y: t.h / 2, z: t.z, sx: 1, sy: t.h, sz: 1 });
-      canopyT.push({ x: t.x, y: t.h + t.r * 0.42, z: t.z, sx: t.r, sy: t.r, sz: t.r, ry: rnd() * 6.28 });
-      colors.push(leafPalette[t.tone % leafPalette.length]);
-    }
+      const v = t.variant !== undefined ? (t.variant & 1) : ((i + (rnd() < 0.5 ? 1 : 0)) & 1);
+      const seed = rnd();
+      canT[v].push({
+        x: t.x + (seed - 0.5) * 0.2, y: t.h + t.r * 0.40, z: t.z + (rnd() - 0.5) * 0.2,
+        sx: t.r * (0.94 + rnd() * 0.14), sy: t.r * (0.9 + rnd() * 0.16), sz: t.r * (0.94 + rnd() * 0.14), ry: rnd() * 6.28
+      });
+      cols[v].push(leafPalette[t.tone % leafPalette.length]);
+    });
     instanced(trunkGeo, M.trunk, trunkT, null, true, false);
-    instanced(canopyGeo, M.leaf, canopyT, colors, true, false);
+    if (canT[0].length) instanced(canopyA, M.leaf, canT[0], cols[0], true, false);
+    if (canT[1].length) instanced(canopyB, M.leaf, canT[1], cols[1], true, false);
   })();
 
   /* royal palms: avenue, lawn grove, garden edges, block forecourts */
@@ -3662,6 +3918,8 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     labelsLayer.hidden = false;
     const items = [];
     for (const l of labelEls) {
+      /* skip labels hidden by the responsive CSS so they never count as visible */
+      if (!l.el.offsetWidth) { l.el.style.visibility = 'hidden'; continue; }
       _proj.set(l.x, l.y, l.z).project(camera);
       const behind = _proj.z > 1 || _proj.z < -1;
       const px = (_proj.x * 0.5 + 0.5) * sizeW;
@@ -3673,24 +3931,37 @@ import { CAMPUS_PLAN } from './campus-plan.js';
       const d = _dist.set(l.x, l.y, l.z).distanceTo(camera.position);
       const half = (l.w || 88) / 2 + 5;
       const cx = sizeW > half * 2 ? clamp(px, half, sizeW - half) : sizeW / 2;
-      const cy = clamp(py, 24, sizeH - 8);
-      items.push({ l, cx, cy, d, half });
+      const minCy = sizeW < 620 ? 80 : 58;
+      const cy = clamp(py, minCy, sizeH - 8);
+      items.push({ l, cx, cy, minCy, d, half });
     }
-    /* nearest labels win; hide any that would collide with one already placed */
+    /* nearest labels win; on tight (mobile) stages a colliding label is nudged
+       vertically to the closest free slot before it is culled, so the boot view
+       still shows a useful set of landmark names without overlapping. */
     items.sort((a, b) => a.d - b.d);
     const placed = [];
+    const nudge = sizeW < 620 ? [0, -20, 20, -40, 40, -60, 60] : [0, -22, 22];
     for (const it of items) {
-      const h = it.l.w ? 24 : 22;
-      const x1 = it.cx - it.half * 0.82, x2 = it.cx + it.half * 0.82, y1 = it.cy - h - 2, y2 = it.cy;
-      let clash = false;
-      for (const r of placed) {
-        if (x1 < r.x2 && x2 > r.x1 && y1 < r.y2 && y2 > r.y1) { clash = true; break; }
+      const h = (it.l.el.offsetHeight || 16) + 4;
+      const x1 = it.cx - it.half * 0.82, x2 = it.cx + it.half * 0.82;
+      let chosenY = -1;
+      for (const off of nudge) {
+        const cy = clamp(it.cy + off, it.minCy, sizeH - 6);
+        const y1 = cy - h - 2, y2 = cy;
+        let clash = false;
+        for (const r of placed) {
+          if (x1 < r.x2 + 2 && x2 > r.x1 - 2 && y1 < r.y2 && y2 > r.y1) { clash = true; break; }
+        }
+        if (!clash) {
+          placed.push({ x1, x2, y1, y2 });
+          chosenY = cy;
+          break;
+        }
       }
-      if (clash) { it.l.el.style.visibility = 'hidden'; continue; }
-      placed.push({ x1, x2, y1, y2 });
+      if (chosenY < 0) { it.l.el.style.visibility = 'hidden'; continue; }
       it.l.el.style.visibility = 'visible';
       it.l.el.style.opacity = it.d > 290 ? '0.5' : '1';
-      it.l.el.style.transform = 'translate3d(' + it.cx.toFixed(1) + 'px,' + it.cy.toFixed(1) + 'px,0) translate(-50%,-105%)';
+      it.l.el.style.transform = 'translate3d(' + it.cx.toFixed(1) + 'px,' + chosenY.toFixed(1) + 'px,0) translate(-50%,-105%)';
     }
   }
 
@@ -3760,15 +4031,15 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     if (!gradePass) return;
     const u = gradePass.uniforms;
     if (day) {
-      u.uContrast.value = 1.075; u.uSaturation.value = 1.13; u.uVignette.value = 0.22;
-      u.uShadowTint.value.set(0.93, 0.975, 1.06);
-      u.uHighlightTint.value.set(1.055, 1.012, 0.94);
-      u.uLift.value.set(0.015, 0.012, 0.007);
+      u.uContrast.value = 1.07; u.uSaturation.value = 1.08; u.uVignette.value = 0.18;
+      u.uShadowTint.value.set(0.965, 0.985, 1.02);
+      u.uHighlightTint.value.set(1.02, 1.01, 0.985);
+      u.uLift.value.set(0.008, 0.009, 0.011);
     } else {
-      u.uContrast.value = 1.10; u.uSaturation.value = 1.06; u.uVignette.value = 0.38;
-      u.uShadowTint.value.set(0.88, 0.965, 1.12);
-      u.uHighlightTint.value.set(1.055, 1.0, 0.93);
-      u.uLift.value.set(0.004, 0.009, 0.018);
+      u.uContrast.value = 1.09; u.uSaturation.value = 1.05; u.uVignette.value = 0.3;
+      u.uShadowTint.value.set(0.91, 0.97, 1.09);
+      u.uHighlightTint.value.set(1.04, 1.0, 0.94);
+      u.uLift.value.set(0.006, 0.011, 0.02);
     }
   }
 
@@ -3785,11 +4056,19 @@ import { CAMPUS_PLAN } from './campus-plan.js';
 
   function applyTheme(isNight) {
     night = !!isNight;
+    const fogCol = night ? 0x0b1322 : 0xdce9f3;
+    const fogNear = night ? 110 : 185, fogFar = night ? 390 : 480;
+    for (const gm of GLASS_MATS) {
+      gm.uniforms.fogColor.value.setHex(fogCol);
+      gm.uniforms.fogNear.value = fogNear;
+      gm.uniforms.fogFar.value = fogFar;
+      gm.uniforms.uSky.value.setHex(night ? 0x263d5e : 0xd7ebfa);
+    }
     if (night) {
-      if (scene.fog) { scene.fog.color.setHex(0x0b1322); scene.fog.near = 110; scene.fog.far = 390; }
+      if (scene.fog) { scene.fog.color.setHex(fogCol); scene.fog.near = fogNear; scene.fog.far = fogFar; }
       skyUniforms.uNight.value = 1;
-      hemi.color.setHex(0x4a6696); hemi.groundColor.setHex(0x1e2838); hemi.intensity = 0.86;
-      sunLight.color.setHex(0x9fb6e8); sunLight.intensity = 0.9;
+      hemi.color.setHex(0x5b78a8); hemi.groundColor.setHex(0x27344a); hemi.intensity = 1.02;
+      sunLight.color.setHex(0xaec4f0); sunLight.intensity = 1.2;
       sunLight.position.set(62, 98, -48);
       fillLight.color.setHex(0xff9a5c); fillLight.intensity = 0.3;
       fillLight.position.set(-70, 42, 80);
@@ -3800,23 +4079,23 @@ import { CAMPUS_PLAN } from './campus-plan.js';
       M.cloud.color.setHex(0x33415f); M.cloud.opacity = 0.32;
       M.star.opacity = 0.92; stars.visible = true;
       M.sun.opacity = 0; M.moon.opacity = 0.95;
-      renderer.toneMappingExposure = 1.08;
+      renderer.toneMappingExposure = 1.14;
     } else {
-      if (scene.fog) { scene.fog.color.setHex(0xf1d7b4); scene.fog.near = 175; scene.fog.far = 470; }
+      if (scene.fog) { scene.fog.color.setHex(fogCol); scene.fog.near = fogNear; scene.fog.far = fogFar; }
       skyUniforms.uNight.value = 0;
-      hemi.color.setHex(0xdceeff); hemi.groundColor.setHex(0x9a8258); hemi.intensity = 0.95;
-      sunLight.color.setHex(0xffeac8); sunLight.intensity = 2.5;
+      hemi.color.setHex(0xe4effc); hemi.groundColor.setHex(0xa5a48c); hemi.intensity = 1.0;
+      sunLight.color.setHex(0xfff5e4); sunLight.intensity = 2.45;
       sunLight.position.set(-80, 110, 74);
-      fillLight.color.setHex(0xffd8b8); fillLight.intensity = 0.42;
+      fillLight.color.setHex(0xbfd6ee); fillLight.intensity = 0.4;
       fillLight.position.set(90, 48, -50);
       for (const m of FACADE_MATS) m.emissiveIntensity = 0;
       M.lamp.emissiveIntensity = 0.25;
       M.lamp.color.setHex(0xfff0d0);
       M.court.color.setHex(0xffffff);
-      M.cloud.color.setHex(0xffffff); M.cloud.opacity = 0.82;
+      M.cloud.color.setHex(0xffffff); M.cloud.opacity = 0.8;
       M.star.opacity = 0; stars.visible = false;
       M.sun.opacity = 0.95; M.moon.opacity = 0;
-      renderer.toneMappingExposure = 1.06;
+      renderer.toneMappingExposure = 1.05;
     }
     setGrade(!night);
     if (booted) renderer.shadowMap.needsUpdate = true;
@@ -4107,7 +4386,7 @@ import { CAMPUS_PLAN } from './campus-plan.js';
     if (clouds.length && clouds[0].visible !== showClouds) for (const c of clouds) c.visible = showClouds;
     /* A frame that rebuilds the static shadow map also pays for that shadow pass;
        render it first, then measure a clean steady-state frame so getState() always
-       reports the same ~72-call / ~100k-triangle budget (day or night). */
+       reports the same ~71-call / ~111k-triangle budget (day or night). */
     const shadowDirty = renderer.shadowMap.needsUpdate === true;
     renderer.info.reset();
     if (composer) composer.render();

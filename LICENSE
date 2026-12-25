@@ -19,9 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-Third-party components keep their own licenses:
-- docs/assets/js/vendor/lenis.min.js — MIT, see docs/assets/js/vendor/LICENSE-lenis.txt
-- docs/assets/js/vendor/gsap.min.js — GreenSock Standard License, https://gsap.com/standard-license
-- OpenStreetMap data extract scripts/campus_plan/campus.osm — © OpenStreetMap contributors, ODbL 1.0
