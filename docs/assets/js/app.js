@@ -124,6 +124,8 @@ async function loadWasm() {
   }
   return wasmPromise;
 }
+/* Shared singleton for the ML Lab and Computer Networks Lab modules. */
+window.RustWasm = { load: loadWasm };
 
 /* ---------- Snake (Rust logic, light canvas) ---------- */
 const sctx = $('snakeCv').getContext('2d');
@@ -5091,8 +5093,8 @@ setTrackWidths();
 addEventListener('resize', setTrackWidths);
 
 /* ---------- tabbed views: header nav switches pages, hash deep-links ---------- */
-const VIEW_MAP = {play:'home', home:'home', learn:'learn', lab:'lab', systems:'systems', studio:'studio', code:'code', harnessSec:'code', harness:'code', why:'why', heavy:'why', docs:'docs', build:'docs'};
-const VIEW_ORDER = ['home', 'learn', 'lab', 'systems', 'studio', 'code', 'why', 'docs'];
+const VIEW_MAP = {play:'home', home:'home', learn:'learn', lab:'lab', systems:'systems', studio:'studio', code:'code', harnessSec:'code', harness:'code', why:'why', heavy:'why', docs:'docs', build:'docs', ml:'ml', cn:'cn', networks:'cn'};
+const VIEW_ORDER = ['home', 'learn', 'lab', 'ml', 'cn', 'systems', 'studio', 'code', 'why', 'docs'];
 function showView(name, anchorId, push = true) {
   if (VIEW_MAP[name]) name = VIEW_MAP[name];
   if (!document.getElementById('view-' + name)) name = 'home';
@@ -5246,12 +5248,14 @@ $('themeToggle').onclick = () => {
   }
 })();
 
-/* ---------- keyboard: 1-8 switch views (when not typing) ---------- */
+/* ---------- keyboard: 1-8 switch views, 9 = ML Lab, 0 = Net Lab (when not typing) ---------- */
 addEventListener('keydown', e => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
-  const views = ['home', 'learn', 'lab', 'systems', 'studio', 'code', 'why', 'docs'];
+  const views = ['home', 'learn', 'lab', 'ml', 'cn', 'systems', 'studio', 'code', 'why', 'docs'];
+  if (e.key === '9') { showView('ml', null, true); return; }
+  if (e.key === '0') { showView('cn', null, true); return; }
   const n = parseInt(e.key, 10);
-  if (n >= 1 && n <= views.length) showView(views[n - 1], null, true);
+  if (n >= 1 && n <= 8) showView(views[n - 1], null, true);
 });
 
 /* ---------- boot ---------- */

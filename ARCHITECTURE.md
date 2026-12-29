@@ -21,17 +21,29 @@ src/
   error.rs                  RushError enum -> exit codes 0/1/2
 tests/cli.rs                integration tests driving the compiled binary
 wasm-snake/                 WebAssembly crate (cdylib, panic=abort, LTO)
-  src/lib.rs                ALL browser-side Rust engines (see exports below)
-  tests-node/               Node tests for the WASM ABI (run from repo root)
+  src/lib.rs                core browser-side Rust engines + exports (see below)
+  src/ml.rs                 ML Lab engines (regression, classification, k-means, ridge, MLP, NB, anomaly, chooser)
+  src/cn/                   CN Lab engines: mod.rs (shared ABI), basics, link, errors, arq, network, transport
+  tests-node/               Node tests for the WASM ABI (run from repo root; incl. test-ml.mjs + test-cn-*.mjs)
 docs/                       deployed static site (Vercel root + GitHub Pages)
-  index.html                single HTML shell: metadata, 8 views, header/footer
+  index.html                single HTML shell: metadata, 10 views, header/footer
   rust-snake.wasm           compiled Rust/WASM engines loaded by the page
   stuffing.py               Python reference for all 6 stuffing schemes (embedded in lab)
   og.svg / og.png           1200x630 Open Graph share card
   assets/css/site.css       legacy base styles
   assets/css/redesign.css   2.0 theme: warm paper light + night blueprint
-  assets/js/app.js          router, theme toggle, lab tabs, legacy demos, studio
+  assets/css/ml.css         ML Lab scoped styles (light + night, mobile-first)
+  assets/css/cn.css         CN Lab scoped styles (light + night, mobile-first)
+  assets/js/app.js          router (10 views), theme toggle, lab tabs, legacy demos, studio, shared RustWasm loader
   assets/js/learn.js        Rust course, ownership state machine, quiz
+  assets/js/ml-lab.js       ML Lab UI (8 tabs, 30 tasks, window.MLLab)
+  assets/js/cn-lab.js       CN Lab shell (dashboard, module tabs, quiz, progress, player helper, window.CNLab)
+  assets/js/cn-basics.js    CN modules 1–2 (fundamentals, data transmission)
+  assets/js/cn-osi-link.js  CN modules 3–4 (OSI/encapsulation, framing/data link)
+  assets/js/cn-errors.js    CN module 5 (error detection/correction)
+  assets/js/cn-control.js   CN module 6 (ARQ flow/error control)
+  assets/js/cn-network.js   CN module 7 (IPv4, subnetting, routing, LPM, NAT)
+  assets/js/cn-transport.js CN module 8 (TCP/UDP, congestion, sockets, DNS, HTTP, HTTPS)
   assets/js/motion-layer.js Motion 15 reveals/counters/filter + confetti
   assets/js/network-sim.js  Live packet journey simulator (Systems view)
   assets/js/three-reactor.js Ferris Reactor hero scene (Three.js 0.187)
@@ -57,12 +69,15 @@ vercel.json                 Vercel outputs docs/   (GitHub Pages serves docs/ to
 
 Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
 
-- `app.js` — legacy app + hash router (`showView`). 8 routes: `#/home`,
-  `#/learn`, `#/lab`, `#/systems`, `#/studio`, `#/code`, `#/why`, `#/docs`.
-  On view change it dispatches `rustrush:view` `{detail:{name}}`; non-route
-  fragments (e.g. `#ownershipLab`) infer their parent view. Theme toggle
-  `applyTheme(night)` toggles `body.night`, persists `rust-theme` in
-  localStorage, dispatches `rustrush:theme`. Also hosts the 3D Maze UI
+- `app.js` — legacy app + hash router (`showView`). 10 routes: `#/home`,
+  `#/learn`, `#/lab`, `#/ml`, `#/cn`, `#/systems`, `#/studio`, `#/code`,
+  `#/why`, `#/docs` (keyboard `1-8` switch views, `9` = ML Lab, `0` = Net Lab).
+  Also owns the shared memoized `window.RustWasm.load()` singleton used by the
+  legacy tools and the ML/CN labs. On view change it dispatches
+  `rustrush:view` `{detail:{name}}`; non-route fragments (e.g. `#ownershipLab`)
+  infer their parent view. Theme toggle `applyTheme(night)` toggles
+  `body.night`, persists `rust-theme` in localStorage, dispatches
+  `rustrush:theme`. Also hosts the 3D Maze UI
   (character picker persisted in `rust-maze-avatar`, DPR-aware tactical map,
   BFS route hint, HUD/telemetry around `wasm.maze_step`, timer started on first
   input, immersive body-portal mode, in-view animated character overlay canvas
@@ -71,6 +86,23 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
   described below.
 - `learn.js` — 6-chapter course, ownership state machine, quiz. Emits
   `rustrush:ownership`; exposes `window.RustLearn.ownershipState()`.
+- `ml-lab.js` — ML Lab inside `#view-ml` / `#mlApp`. Eight tabs (fit, classify,
+  cluster, overfit, neural, spam, anomaly, choose) call the `ml_*` WASM
+  exports through `window.RustWasm.load()`; 30 tasks persist under
+  localStorage `rust-ml-tasks-v1`; exposes `window.MLLab` (`isReady`,
+  `setTab`, `getState`, `taskResults`, `resetProgress`). Canvas charts and
+  decision boundaries redraw on tab/view/theme changes, render their final
+  state under `prefers-reduced-motion`, and stop rAF off-view; WASM failure
+  shows `#ml-boot-error` without breaking the shell.
+- `cn-lab.js` — CN Lab shell inside `#view-cn` / `#cnApp`. Dashboard,
+  eight module tabs, task list, quiz rendering, progress + experiments in
+  localStorage `rust-cn-progress-v1`, shared step-player helper
+  (`play/pause/prev/next/end/speed`, jumps to the end under reduced motion),
+  memory helpers (`putText`, `out`, etc.) and the `window.CNLab` QA API.
+  The six module scripts (`cn-basics.js` → `cn-transport.js`) call
+  `CN.register(moduleId, …)` with `build`, `redraw` and `reset`; each module
+  registers one `ctx.onRedraw` callback. 44 tasks + 35 quiz questions total.
+  WASM failure shows `#cn-boot-error`. No runtime network calls.
 - `three-reactor.js` — Home hero Three.js scene. Sculpted procedural Ferris
   crab (organic carapace, clearcoat PBR shell, hinged pincers, 4 leg pairs,
   eyestalks, antennae) on a pedestal with orbit rings and studio lights +
@@ -216,7 +248,11 @@ Performance/thermal policy: ambient 3D runs at 24 fps on <700 px viewports and
 adaptive DPR drop below 20 fps; loops stop when stage not intersecting, view
 inactive, document hidden, reduced-motion, or WebGL context lost; reduced
 motion renders one static frame; stages use `contain: layout paint` and no
-backdrop blur; motes scale with `hardwareConcurrency`. Core motion uses a
+backdrop blur; motes scale with `hardwareConcurrency`. ML/CN lab animation
+loops run only while their view/tab is visible and the document is not
+hidden; under reduced motion ML charts draw a final static frame and CN step
+players jump straight to the end. Both labs make zero runtime network calls —
+all simulation code lives in `docs/rust-snake.wasm`. Core motion uses a
 single rust-orange hue ramp (#FF5A1F/#FF8A4F/#FFC29E/#C2410C/#7A2A0C) plus
 ink/chrome — no teal/violet/blue/pink in 3D/motion. The packet-journey rAF loop
 runs only while `state === 'playing'` and the panel + Systems view + document
@@ -243,15 +279,39 @@ docs/rust-snake.wasm       (wasm-snake/src/lib.rs)
             ├─ stuff_encode / stuff_decode / stuff_bench               (stuffing lab)
             ├─ json_tool · csv_tool · b64_encode / b64_decode          (tools lab)
             ├─ image_filter · rle_encode / rle_decode                  (media lab)
+            ├─ ml_lin_init / ml_lin_step / ml_lin_manual              (ML fit a line)
+            ├─ ml_cls_init / ml_cls_log_step / ml_cls_knn / ml_cls_tree (ML classify)
+            ├─ ml_km_init / ml_km_step / ml_km_elbow                   (ML cluster)
+            ├─ ml_poly_fit · ml_nn_init / ml_nn_train                  (ML overfit, neural)
+            ├─ ml_nb_train / ml_nb_predict                            (ML spam)
+            ├─ ml_anom_new / ml_anom_eval · ml_choose                 (ML anomaly, chooser)
+            ├─ cn_topo_path · cn_base_convert · cn_ascii_bits          (CN basics/transmission)
+            ├─ cn_tx_calc · cn_duplex_sim · cn_encap                   (CN transmission/OSI)
+            ├─ cn_charcount · cn_bitstuff · cn_bitdestuff · cn_byte_stuff · cn_byte_destuff
+            ├─ cn_hdlc_frame · cn_hdlc_parse · cn_ppp_frame · cn_mac_parse
+            ├─ cn_parity_encode · cn_parity_check · cn_checksum · cn_crc
+            ├─ cn_hamming_encode · cn_hamming_decode · cn_error_compare
+            ├─ cn_arq_sim                                              (CN ARQ)
+            ├─ cn_ipv4 · cn_subnet · cn_subnet_split · cn_route · cn_lpm
+            ├─ cn_nat_reset · cn_nat_out · cn_nat_in                   (CN network layer)
+            ├─ cn_tcp_handshake · cn_tcp_close · cn_tcp_congestion
+            ├─ cn_dns_resolve · cn_http · cn_socket_sim                (CN transport/application)
             └─ state_ptr/state_len · img_buf_ptr · text_buf_ptr · bench_ptr
                · stuff_in_ptr / stuff_out_ptr / stuff_dec_ptr
+               · ml_in_ptr / ml_text_ptr / ml_out_ptr / ml_out_len
+               · cn_in_ptr (16384 f32) / cn_text_ptr (128 KiB) / cn_bytes_ptr (4 KiB)
+               · cn_out_ptr / cn_out_len
 ```
 
 **Shared-buffer rule:** `STATE_BUF` is one 16 KB buffer reused by every engine
 that publishes JSON state. Always `readState()` *immediately* after the step
 call that published it, in the same synchronous JS block — never across an
 `await`. Pixel buffers (`IMG_BUF`, `RLE_BUF`, `TEXT_BUF`, `BENCH_BUF`) are
-separate statics; JS copies out of them synchronously in the same task.
+separate statics; JS copies out of them synchronously in the same task. ML and
+CN each have their own input/output buffers (`ml_*` and `cn_*` above); their
+JSON output is read via `*_out_ptr()` / `*_out_len()` (or the `ml_out` / `cn_out`
+helpers) immediately after each call, and CN functions return
+`{"ok":false,"error":"…"}` on bad input rather than trapping.
 
 **Singleton rule:** `loadWasm()` must return the memoized promise. Two
 concurrent calls once created two module instances and the flock was created

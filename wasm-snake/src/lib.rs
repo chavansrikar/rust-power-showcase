@@ -12,6 +12,8 @@
 //!       publishes {"bytes","lines","words","matches","match_lines",
 //!                  "top_words"} JSON into the state buffer
 
+mod cn;
+mod ml;
 use std::collections::{HashMap, VecDeque};
 
 // ---------------------------------------------------------------------------

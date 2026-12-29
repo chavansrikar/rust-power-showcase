@@ -18,7 +18,7 @@ WebAssembly** — wrapped around a pure-std native Rust CLI/server project.
 
 ## 1. What the site is
 
-A static, mobile-first single-page experience (`docs/index.html`) with eight
+A static, mobile-first single-page experience (`docs/index.html`) with ten
 hash-routed views. No framework, no build step for the frontend; it deploys as
 static files. Real Rust logic runs in the browser through
 `docs/rust-snake.wasm` (built from `wasm-snake/`).
@@ -30,6 +30,8 @@ static files. Real Rust logic runs in the browser through
 | `#/home` | **Home** | Hero with the live Three.js **Ferris Reactor** (sculpted crab on an obsidian turntable) and an animated **KPI dashboard strip** in the hero (4 live tiles + pausable highlights ticker), capability cards with category filters, a lazy **stylized 3D ACE Engineering College, Ghatkesar campus** rebuilt from the official campus tour and OpenStreetMap footprint polygons (`campus-plan.js`; notched twin-wing Block 2 prism, formal garden paths, sightline-aware tree belts) with GLSL sky/reflective-glass shaders and vendored Lenis + GSAP motion (enter-through-gate glide, complete overview orbit, 12 stops / Student Complete Guide with cards + detail + guided tour, color-graded render, labels, day/night, WebGL fallback), stats, guided tour path (XP, levels). |
 | `#/learn` | **Learn Rust** | Six-chapter interactive course (ownership, borrowing, mutability, lifetimes, thread safety), live 3D ownership engine, borrow-checker state machine, quiz with explanations, progress tracking. |
 | `#/lab` | **Live Lab** | Real Rust/WASM demos: playable Snake (smooth simulation), raycaster **Maze** (four characters, tactical map, live Rust frame telemetry, reachable exit), Mandelbrot explorer, N-body gravity, boids flocking, polyglot comparison, Rust-vs-JS sorting/image-filter races, step-by-step Stuffing Lab (HDLC/CAN bit, DLE character, PPP byte, SLIP, COBS + Rust-vs-JS race + embedded Python core), text analyzer, JSON/Base64/CSV tools, upload → encode/decode media lab, squishy ASCII physics. |
+| `#/ml` | **ML Lab** | Eight-tab interactive machine-learning lab running real `ml_*` Rust/WASM engines: fit a line (manual sliders / gradient descent / learning-rate divergence / outliers), classify (logistic regression, k-NN, CART tree with decision boundary and metrics), cluster (k-means++ blobs, elbow curve, add clusters), overfit/ridge (polynomial degree + λ, train/test curves, sweep), neural network (2-H-1 MLP with Adam on XOR/circles/moons and boundary), spam (Naive Bayes corpus, retrain, custom message), anomaly/fraud scoring (precision/recall, streaming alerts), and an algorithm chooser + atlas. 30 tasks saved in localStorage `rust-ml-tasks-v1`; `window.MLLab`. |
+| `#/cn` | **Computer Networks Lab** | Eight progressive modules (network fundamentals, data transmission, OSI/TCP-IP + encapsulation, framing/data link, error detection/correction, flow/error control ARQ, network layer IPv4/subnet/routing/LPM/NAT, transport/application TCP/UDP/congestion/DNS/HTTP/HTTPS) with concept explanations, real-world notes, interactive canvas diagrams, step-by-step players, parameter experiments/challenges, 44 tasks and 35 quiz questions. All results come from 42 `cn_*` Rust/WASM exports; progress saved in localStorage `rust-cn-progress-v1`; `window.CNLab`. |
 | `#/systems` | **Systems** | Interactive cloud / request-lifecycle explorer (CDN → edge → origin), a **Live packet journey** simulator (selectable network — home Wi-Fi, 5G, enterprise, satellite, seeded random or custom 4–9 nodes; every packet encapsulated L7→L1 at the sender and decapsulated L1→L7 at the final destination; TCP/UDP, clean / loss / congested scenarios, real-time canvas animation with full 7-row OSI packet inspector, 7-step OSI ladder + live event log), and real-world heavy-job case studies (rav1e, Discord, ripgrep, Cloudflare, Firefox). |
 | `#/studio` | **Studio** | Customizable ASCII Motion Studio with an animated crab built from glyphs; editable scene parameters. |
 | `#/code` | **Code** | Cloud-harness code editor with a mini Rust interpreter whose ▶ Run executes your code locally. **Labelled as simulated.** |
@@ -196,6 +198,8 @@ adaptive DPR are the guarantees.
 - **Stuffing Lab** — `stuff_encode(mode, len)`, `stuff_decode(mode, len)`, `stuff_bench(mode, len, rounds)` over `STUFF_IN` / `STUFF_OUT` / `STUFF_DEC` buffers (`stuff_in_ptr`, `stuff_out_ptr`, `stuff_dec_ptr`); modes 1–6 = HDLC bit, CAN bit, DLE character, PPP byte, SLIP, COBS. The embedded Python reference lives in `docs/stuffing.py` (`python3 docs/stuffing.py --test|--bench`, not executed in-browser).
 - **Tools** — `json_tool`, `csv_tool`, `b64_encode`, `b64_decode`.
 - **Media** — `image_filter`, `rle_encode`, `rle_decode`.
+- **ML Lab** — `ml_lin_init` / `ml_lin_step` / `ml_lin_manual` (linear regression + gradient descent), `ml_cls_init`, `ml_cls_log_step`, `ml_cls_knn`, `ml_cls_tree` (logistic regression, k-NN, CART), `ml_km_init` / `ml_km_step` / `ml_km_elbow` (k-means++), `ml_poly_fit` (ridge polynomial fit), `ml_nn_init` / `ml_nn_train` (2-H-1 MLP with Adam), `ml_nb_train` / `ml_nb_predict` (Naive Bayes), `ml_anom_new` / `ml_anom_eval` (anomaly/fraud scoring), `ml_choose` (algorithm chooser) over `ml_in_ptr` / `ml_text_ptr` / `ml_out_ptr` / `ml_out_len` and the shared canvas grid buffers.
+- **Computer Networks Lab** — 42 exports prefixed `cn_*`: topology paths (`cn_topo_path`), base/text conversion (`cn_base_convert`, `cn_ascii_bits`), transmission timing and duplex (`cn_tx_calc`, `cn_duplex_sim`), encapsulation (`cn_encap`), framing (`cn_charcount`, `cn_bitstuff`, `cn_bitdestuff`, `cn_byte_stuff`, `cn_byte_destuff`, `cn_hdlc_frame`, `cn_hdlc_parse`, `cn_ppp_frame`, `cn_mac_parse`), error control (`cn_parity_encode`, `cn_parity_check`, `cn_checksum`, `cn_crc`, `cn_hamming_encode`, `cn_hamming_decode`, `cn_error_compare`), ARQ (`cn_arq_sim`), network layer (`cn_ipv4`, `cn_subnet`, `cn_subnet_split`, `cn_route`, `cn_lpm`, `cn_nat_reset`, `cn_nat_out`, `cn_nat_in`), and transport/application (`cn_tcp_handshake`, `cn_tcp_close`, `cn_tcp_congestion`, `cn_dns_resolve`, `cn_http`, `cn_socket_sim`). They use a shared memory ABI: `cn_in_ptr` (16384 f32), `cn_text_ptr` (128 KiB UTF-8), `cn_bytes_ptr` (4 KiB raw bytes), and JSON output via `cn_out_ptr` / `cn_out_len`; every function returns `{ok, ...}` JSON, with errors as `{ok:false,error}`.
 
 Shared-buffer and singleton rules are documented in `ARCHITECTURE.md` (read
 `STATE_BUF` synchronously; `loadWasm()` is a memoized promise).
@@ -215,7 +219,8 @@ engines above are real compiled Rust.
 - Content remains usable if JS, WebGL, or third-party CDNs fail: fallback
   cards, `<noscript>` message, semantic HTML, content not gated behind motion.
 - `prefers-reduced-motion` disables animation loops and renders static 3D
-  frames.
+  frames; ML Lab charts render their final state and CN Lab step players jump to the last step immediately.
+- ML Lab and CN Lab need no network calls: all engines are in `docs/rust-snake.wasm`. If WASM loading fails, `#ml-boot-error` / `#cn-boot-error` shows a clear error banner while the rest of the page stays usable. CN canvases redraw on tab/lab show; both labs are verified with 0 horizontal overflow at 320/375/1280 px.
 
 ---
 
@@ -242,6 +247,9 @@ Headless Chromium CDP runs against `python3 -m http.server 8099 --directory docs
   Learn; ownership ready on Learn.
 - `node --check` clean for every JS module; duplicate-ID and asset-reference
   checks in CI/QA scripts.
+- `./scripts/verify.sh` passes: 42 native tests + 69 WASM-crate tests + every Node ABI test (ML + all CN modules, plus legacy engines).
+- ML Lab Playwright QA: all 30 tasks completed through the UI, 0 console errors, 0 overflow across 8 tabs at 375/320 px, all canvases drawn under reduced motion, WASM-failure fallback visible at 375 px.
+- CN Lab Playwright QA (`/tmp/opencode/qa_cn.py`): all 44 tasks and 35 quiz answers completed through real UI clicks across 8 modules (initial state 0/44, so silent builds never auto-complete tasks); 8/8 modules show 100%; reload persistence restores 44/44 tasks + 35/35 quiz answers; every visible canvas is non-blank; 0 overflow at 1280/375/320 px; reduced-motion players jump to the end; WASM-failure fallback: `#cn-boot-error` visible with no uncaught errors; 0 console/page errors.
 
 ---
 
@@ -253,8 +261,8 @@ src/                         CLI, parallel search/stats/dupes/bench, server, gam
 tests/cli.rs                 end-to-end binary tests
 wasm-snake/                  Rust → WebAssembly crate (browser engines)
 docs/                        deployed static site (Vercel root)
-  index.html                 single HTML shell, metadata, 8 views, header/footer
-  rust-snake.wasm            compiled Rust WASM engines
+  index.html                 single HTML shell, metadata, 10 views, header/footer
+  rust-snake.wasm            compiled Rust WASM engines (snake/maze/boids/ML/CN)
   og.svg / og.png            1200×630 share card
   assets/css/site.css        legacy base styles
   assets/css/redesign.css    2.0 "forge" theme (light + night blueprint)
@@ -266,6 +274,10 @@ docs/                        deployed static site (Vercel root)
   assets/js/three-ownership.js lazy 3D ownership engine
   assets/js/three-campus.js  lazy stylized ACE Ghatkesar 3D campus (Three.js 0.187, GLSL shaders)
   assets/js/campus-plan.js   generated OSM-derived scene plan (do not hand-edit)
+  assets/js/ml-lab.js        ML Lab shell/UI (8 tabs, 30 tasks, window.MLLab)
+  assets/js/cn-lab.js        CN Lab shell/dashboard/player/quiz/WASM helpers (window.CNLab)
+  assets/js/cn-{basics,osi-link,errors,control,network,transport}.js  CN Lab 8 modules
+  assets/css/ml.css / cn.css scoped lab styles (light + night, mobile-first)
   assets/js/vendor/          Lenis 1.3.32 + GSAP 3.15.0 + licenses/README
   assets/img/ferris-logo*    Ferris crab vector + 1024/180/32 PNGs
 scripts/                     demo.sh, verify.sh

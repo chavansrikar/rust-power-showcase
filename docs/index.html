@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RustRush 🦀 — Learn Rust, Play Real WebAssembly</title>
-<meta name="description" content="Learn Rust by doing: ownership and borrowing explained visually, a real 3D Three.js reactor, and playable demos compiled from Rust to WebAssembly. No install, nothing uploaded.">
+<meta name="description" content="Learn Rust by doing: ownership and borrowing explained visually, a real 3D Three.js reactor, playable Rust/WASM demos, an 8-tab ML Lab and an 8-module Computer Networks Lab — all compiled from Rust to WebAssembly. No install, nothing uploaded.">
 <meta name="author" content="Chavan Srikar">
 <link rel="canonical" href="https://rust-power-showcase.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="RustRush — Rust Power Showcase">
 <meta property="og:title" content="RustRush 🦀 — Learn Rust, Play Real WebAssembly">
-<meta property="og:description" content="A visual Rust course, a live Three.js reactor, and playable Rust/WASM demos — snake, flocking, raytracing, tools and more.">
+<meta property="og:description" content="A visual Rust course, a live Three.js reactor, playable Rust/WASM demos, an 8-tab ML Lab and an 8-module Computer Networks Lab — all compiled from Rust to WebAssembly.">
 <meta property="og:url" content="https://rust-power-showcase.vercel.app/">
 <meta property="og:image" content="https://rust-power-showcase.vercel.app/og.png">
 <meta property="og:image:secure_url" content="https://rust-power-showcase.vercel.app/og.png">
@@ -20,7 +20,7 @@
 <meta property="og:image:alt" content="RustRush — learn Rust, see ownership in 3D, and play real Rust compiled to WebAssembly.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="RustRush 🦀 — Learn Rust, Play Real WebAssembly">
-<meta name="twitter:description" content="A visual Rust course, a live Three.js reactor, and playable Rust/WASM demos — snake, flocking, raytracing, tools and more.">
+<meta name="twitter:description" content="A visual Rust course, a live Three.js reactor, playable Rust/WASM demos, an 8-tab ML Lab and an 8-module Computer Networks Lab — all compiled from Rust to WebAssembly.">
 <meta name="twitter:image" content="https://rust-power-showcase.vercel.app/og.png">
 <meta name="twitter:image:alt" content="RustRush — learn Rust, see ownership in 3D, and play real Rust compiled to WebAssembly.">
 <meta name="theme-color" content="#FFFBF3">
@@ -34,13 +34,15 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="stylesheet" href="assets/css/redesign.css">
+<link rel="stylesheet" href="assets/css/ml.css">
+<link rel="stylesheet" href="assets/css/cn.css">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js"}}</script>
 </head>
 <body data-view="home">
 <script>
 /* Pre-paint route sync: hide the default Home view on deep links before deferred JS boots. */
-(function(){try{var h=(location.hash||'').replace(/^#\/?/,'').split('?')[0];var m={play:'home',home:'home',learn:'learn',lab:'lab',systems:'systems',studio:'studio',code:'code',harnessSec:'code',harness:'code',why:'why',heavy:'why',docs:'docs',build:'docs'};var v=m[h];if(v&&v!=='home'){document.body.dataset.view=v;document.documentElement.classList.add('rr-route-pending');}}catch(e){}})();
+(function(){try{var h=(location.hash||'').replace(/^#\/?/,'').split('?')[0];var m={play:'home',home:'home',learn:'learn',lab:'lab',systems:'systems',studio:'studio',code:'code',harnessSec:'code',harness:'code',why:'why',heavy:'why',docs:'docs',build:'docs',ml:'ml',cn:'cn',networks:'cn'};var v=m[h];if(v&&v!=='home'){document.body.dataset.view=v;document.documentElement.classList.add('rr-route-pending');}}catch(e){}})();
 </script>
 <a class="skip-link" href="#main">Skip to main content</a>
 <div id="topProgress" role="progressbar" aria-label="Page progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
@@ -55,6 +57,8 @@
       <a href="#campus">Campus 3D</a>
       <a href="#learn">Learn Rust</a>
       <a href="#lab">Live Lab</a>
+      <a href="#ml">ML Lab</a>
+      <a href="#cn">Networks</a>
       <a href="#systems">Systems</a>
       <a href="#studio">Studio</a>
       <a href="#code">Code</a>
@@ -102,7 +106,7 @@
       <div class="dash-tiles">
         <article class="dash-tile">
           <div class="dash-tile-head"><h3 class="live-pill"><i aria-hidden="true"></i> WASM ENGINE</h3><span class="mono">wasm32</span></div>
-          <div class="dash-metric"><b data-count="159">159</b><span>KB</span></div>
+          <div class="dash-metric"><b data-count="715">715</b><span>KB</span></div>
           <p>Real Rust compiled to WebAssembly — zero install.</p>
           <div class="dash-bar" aria-hidden="true"><i style="--w:86%"></i></div>
         </article>
@@ -122,8 +126,8 @@
         </article>
         <article class="dash-tile">
           <div class="dash-tile-head"><h3 class="live-pill"><i aria-hidden="true"></i> LIVE LAB</h3><span class="mono">in-browser</span></div>
-          <div class="dash-metric"><b data-count="11">11</b><span>demos</span></div>
-          <p>Snake · Maze · Mandelbrot · N-body · races · tools.</p>
+          <div class="dash-metric"><b data-count="12">12</b><span>demos</span></div>
+          <p>Snake · Maze · Mandelbrot · N-body · races · tools + ML &amp; CN labs.</p>
           <a class="dash-link" href="#lab">Open the Lab <span aria-hidden="true">→</span></a>
         </article>
       </div>
@@ -1353,7 +1357,7 @@ cd rust-power-showcase
 cargo build --release
 ./target/release/rustrush serve --port 8080 --path .   # full UI + server games at http://127.0.0.1:8080
 ./target/release/rustrush bench                          # all-core parallel benchmark
-cargo test                                               # 42 tests + 5 WASM-crate tests</pre>
+cargo test                                               # 42 native tests + 69 WASM-crate tests</pre>
       <p>One Rust binary does everything: the CLI, the web server, and the game server. The games on this page are the same Rust code, compiled for your browser (<code>wasm-snake/</code>). <a href="https://github.com/chavansrikar/rust-power-showcase" target="_blank" rel="noopener">Source on GitHub ↗</a></p>
     </div>
     <div class="card" style="margin-top:14px">
@@ -1365,11 +1369,22 @@ cargo test                                               # 42 tests + 5 WASM-cra
         </div>
       </div>
       <p style="margin-top:12px">He builds fast, safe software with Rust and ships it live in the browser. This showcase — the 3D maze, flocking sim, snake, gravity sandbox and every tool — is compiled Rust running as WebAssembly.</p>
-      <p><span class="chip">🦀 12 interactive Rust demos</span> <span class="chip">⚙️ 15 native + WASM tests</span> <span class="chip">🌐 159 KB WASM engine</span></p>
+      <p><span class="chip">🦀 12 interactive Rust demos + ML &amp; CN Labs</span> <span class="chip">⚙️ 42 native + 69 WASM-crate tests</span> <span class="chip">🌐 715 KB WASM engine</span></p>
       <p>📬 <b>Contact:</b> <a href="https://github.com/chavansrikar" target="_blank" rel="noopener">GitHub @chavansrikar</a> · <a href="mailto:chavansrikar@gmail.com">chavansrikar@gmail.com</a></p>
       <p>💛 <b>Sponsor this work / collaborate:</b> sponsorship helps buy hardware — a better laptop for heavier Rust experiments, embedded boards, and the tools to keep building in public. I'm open to any sponsorship and collaboration projects — <a href="mailto:chavansrikar@gmail.com">chavansrikar@gmail.com</a>.</p>
       <p><a class="chip" href="https://github.com/sponsors/chavansrikar" target="_blank" rel="noopener" style="font-weight:800;background:linear-gradient(180deg,#F97316,#DC2626);color:#fff;border-color:transparent">💛 Sponsor on GitHub — fuel the next build</a></p>
     </div>
+  </section>
+</div>
+
+<div class="view" id="view-ml">
+  <section id="ml" aria-label="Machine Learning Lab">
+    <div id="mlApp"></div>
+  </section>
+</div>
+<div class="view" id="view-cn">
+  <section id="cn" aria-label="Computer Networks Lab">
+    <div id="cnApp"></div>
   </section>
 </div>
 
@@ -1384,7 +1399,7 @@ cargo test                                               # 42 tests + 5 WASM-cra
     <p>Learn the trust model, then play with real Rust compiled to WebAssembly. Built in public by Chavan Srikar.</p>
   </div>
   <div class="footer-cols">
-    <div class="footer-col"><b>EXPLORE</b><a href="#play">Home</a><a href="#lab">Live Lab</a><a href="#systems">Systems</a><a href="#studio">Studio</a></div>
+    <div class="footer-col"><b>EXPLORE</b><a href="#play">Home</a><a href="#lab">Live Lab</a><a href="#ml">ML Lab</a><a href="#cn">CN Lab</a><a href="#systems">Systems</a><a href="#studio">Studio</a></div>
     <div class="footer-col"><b>LEARN</b><a href="#learn">Learn Rust</a><a href="#code">Code</a><a href="#why">Why Rust</a><a href="#docs">Docs &amp; build</a></div>
     <div class="footer-col"><b>CONNECT</b><a href="https://github.com/chavansrikar" target="_blank" rel="noopener">GitHub @chavansrikar ↗</a><a href="https://github.com/chavansrikar/rust-power-showcase" target="_blank" rel="noopener">Source repo ↗</a><a href="https://github.com/sponsors/chavansrikar" target="_blank" rel="noopener">💛 Sponsor</a><a href="mailto:chavansrikar@gmail.com">chavansrikar@gmail.com</a></div>
   </div>
@@ -1399,7 +1414,7 @@ cargo test                                               # 42 tests + 5 WASM-cra
     </div>
   </div>
   <div class="footer-bottom">
-    <span>🦀 12 interactive Rust demos · 159 KB real WASM · Snake, races, stuffing, codec &amp; editor run compiled Rust in your browser · Terminal = simulated shell · <a href="https://github.com/chavansrikar/rust-power-showcase/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Open source (MIT) — contributions welcome</a></span>
+    <span>🦀 12 interactive Rust demos + 8-tab ML Lab + 8-module Computer Networks Lab · 715 KB real WASM · Snake, races, stuffing, ML &amp; networking engines run compiled Rust in your browser · Terminal = simulated shell · <a href="https://github.com/chavansrikar/rust-power-showcase/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Open source (MIT) — contributions welcome</a></span>
     <span><a href="#main">Back to top ↑</a></span>
   </div>
 </footer>
@@ -1414,6 +1429,14 @@ cargo test                                               # 42 tests + 5 WASM-cra
 <script src="assets/js/network-sim.js" defer></script>
 <script src="assets/js/motion-layer.js" defer></script>
 <script src="assets/js/learn.js" defer></script>
+<script src="assets/js/ml-lab.js" defer></script>
+<script src="assets/js/cn-lab.js" defer></script>
+<script src="assets/js/cn-basics.js" defer></script>
+<script src="assets/js/cn-osi-link.js" defer></script>
+<script src="assets/js/cn-errors.js" defer></script>
+<script src="assets/js/cn-control.js" defer></script>
+<script src="assets/js/cn-network.js" defer></script>
+<script src="assets/js/cn-transport.js" defer></script>
 <script type="module" src="assets/js/three-reactor.js"></script>
 <script type="module" src="assets/js/three-ownership.js"></script>
 <script type="module" src="assets/js/three-campus.js"></script>

@@ -1,0 +1,2277 @@
+/* ==========================================================================
+   ML Lab — interactive Machine Learning simulations.
+   Every algorithm runs in Rust compiled to WASM (docs/rust-snake.wasm, ml_*).
+   This file only handles UI, canvas rendering, playback and progress.
+   Exposes window.MLLab for QA.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const KEY = 'rust-ml-tasks-v1';
+  const ORDER = ['fit', 'classify', 'cluster', 'overfit', 'neural', 'spam', 'anomaly', 'choose'];
+  const TAB_META = {
+    fit: ['Fit a Line', 'beginner'],
+    classify: ['Classify', 'beginner'],
+    cluster: ['Cluster', 'intermediate'],
+    overfit: ['Overfit Lab', 'intermediate'],
+    neural: ['Neural Net', 'advanced'],
+    spam: ['Spam Filter', 'intermediate'],
+    anomaly: ['Fraud / Anomaly', 'advanced'],
+    choose: ['Choose an Algorithm', 'all levels'],
+  };
+  let wasm = null;
+  let booted = false;
+  let mlActive = false;
+  let activeTab = 'fit';
+  let rafId = 0;
+  let lastT = 0;
+  let palCache = null;
+  let palNight = null;
+  let taskDone = loadTasks();
+  let readyResolve;
+  const ready = new Promise(res => { readyResolve = res; });
+  const tabs = {};
+
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const fmt = (v, d) => (v == null || !isFinite(v)) ? '—' : Number(v).toFixed(d == null ? 3 : d);
+  const pct = (v, d) => (v == null || !isFinite(v)) ? '—' : (Number(v) * 100).toFixed(d == null ? 1 : d) + '%';
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function loadTasks() {
+    try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; }
+    catch (_) { return {}; }
+  }
+  function saveTasks() { try { localStorage.setItem(KEY, JSON.stringify(taskDone)); } catch (_) {} }
+
+  function lcg(seed) {
+    let s = seed >>> 0;
+    return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  function reducedMotion() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  function isMLActive() { return document.body.dataset.view === 'ml' || !!document.querySelector('#view-ml.active'); }
+
+  function palette(force) {
+    const night = document.body.classList.contains('night');
+    if (palCache && !force && palNight === night) return palCache;
+    const cs = getComputedStyle(document.body);
+    const v = n => (cs.getPropertyValue(n) || '').trim() || '#888888';
+    palCache = {
+      ink: v('--rr-ink'), muted: v('--rr-muted'), faint: v('--rr-faint'), line: v('--rr-line'), line2: v('--rr-line-strong'),
+      panel: v('--rr-panel-solid'), panel2: v('--rr-panel-2'), orange: v('--rr-orange'), red: v('--rr-red'), rose: v('--rr-rose'),
+      amber: v('--rr-amber'), teal: v('--rr-teal'), violet: v('--rr-violet'), sky: v('--rr-sky'), green: v('--rr-green'), bg: v('--rr-bg'),
+    };
+    palNight = night;
+    return palCache;
+  }
+  function rgba(hex, a) {
+    const h = String(hex).trim();
+    if (h[0] !== '#' || (h.length !== 7 && h.length !== 4)) return h;
+    const n = h.length === 4 ? h.slice(1).split('').map(c => c + c).join('') : h.slice(1);
+    const r = parseInt(n.slice(0, 2), 16), g = parseInt(n.slice(2, 4), 16), b = parseInt(n.slice(4, 6), 16);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+
+  /* ---------- WASM helpers ---------- */
+  function putF(e, arr) {
+    const f = new Float32Array(e.memory.buffer, e.ml_in_ptr(), arr.length);
+    f.set(arr);
+  }
+  function putT(e, s) {
+    const b = new TextEncoder().encode(String(s));
+    const n = Math.min(b.length, 60000);
+    new Uint8Array(e.memory.buffer, e.ml_text_ptr(), n).set(b.subarray(0, n));
+    return n;
+  }
+  function out(e) {
+    const n = e.ml_out_len() >>> 0;
+    return JSON.parse(new TextDecoder().decode(new Uint8Array(e.memory.buffer, e.ml_out_ptr(), n)));
+  }
+  function gridSnap(e) {
+    const w = e.ml_grid_w(), h = e.ml_grid_h();
+    return { w, h, data: new Float32Array(new Float32Array(e.memory.buffer, e.ml_grid_ptr(), w * h)) };
+  }
+
+  /* ---------- canvas helpers ---------- */
+  function fitCanvas(c) {
+    if (!c) return null;
+    const r = c.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return null;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pw = Math.max(1, Math.round(r.width * dpr)), ph = Math.max(1, Math.round(r.height * dpr));
+    if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; }
+    const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, r.width, r.height);
+    return { g, W: r.width, H: r.height };
+  }
+  function canvasPos(c, ev) {
+    const r = c.getBoundingClientRect();
+    return { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height };
+  }
+  function dot(g, x, y, r, fill, stroke, lw) {
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
+    if (fill) { g.fillStyle = fill; g.fill(); }
+    if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1.5; g.stroke(); }
+  }
+  function legend(g, x, y, items, pal) {
+    g.save();
+    g.font = '600 11px ui-monospace, Menlo, monospace';
+    g.textBaseline = 'middle';
+    let cx = x;
+    for (const [label, color, shape] of items) {
+      g.fillStyle = color;
+      if (shape === 'line') { g.fillRect(cx, y - 1.5, 14, 3); cx += 18; }
+      else if (shape === 'dash') { g.fillRect(cx, y - 1.5, 5, 3); g.fillRect(cx + 9, y - 1.5, 5, 3); cx += 18; }
+      else if (shape === 'ring') { g.strokeStyle = color; g.lineWidth = 2; g.beginPath(); g.arc(cx + 6, y, 4.5, 0, 7); g.stroke(); cx += 16; }
+      else { g.beginPath(); g.arc(cx + 6, y, 4, 0, 7); g.fill(); cx += 16; }
+      g.fillStyle = pal.muted; g.fillText(label, cx, y + 0.5);
+      cx += g.measureText(label).width + 14;
+    }
+    g.restore();
+  }
+  function gridBackdrop(g, x, y, w, h, pal) {
+    g.save(); g.fillStyle = rgba(pal.panel2, 0.55); g.fillRect(x, y, w, h);
+    g.strokeStyle = pal.line; g.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      g.beginPath(); g.moveTo(x + w * i / 4, y); g.lineTo(x + w * i / 4, y + h); g.stroke();
+      g.beginPath(); g.moveTo(x, y + h * i / 4); g.lineTo(x + w, y + h * i / 4); g.stroke();
+    }
+    g.restore();
+  }
+
+  /* ---------- task plumbing ---------- */
+  let toastTimer = null;
+  function toast(msg) {
+    const t = document.getElementById('ml-toast');
+    if (!t) return;
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  function allTasks() { return ORDER.flatMap(id => (tabs[id] ? tabs[id].tasks : [])); }
+  function checkTasks(tab) {
+    if (!booted || !tab || !tab.tasks || !tab.snap) return;
+    let st;
+    try { st = tab.snap(); } catch (_) { return; }
+    let changed = false;
+    for (const t of tab.tasks) {
+      if (taskDone[t.id]) continue;
+      let ok = false;
+      try { ok = !!t.test(st); } catch (_) { ok = false; }
+      if (ok) {
+        taskDone[t.id] = true; changed = true;
+        toast('✓ Task complete: ' + t.label);
+        try { if (typeof awardXP === 'function') awardXP(10, 'ML Lab — ' + t.label, 'ml-' + t.id); } catch (_) {}
+      }
+    }
+    if (changed) { saveTasks(); renderTaskList(tab); updateProgress(); }
+  }
+  function renderTaskList(tab) {
+    const ul = tab.ui && tab.ui.tasks;
+    if (!ul) return;
+    $$('li[data-task]', ul).forEach(li => {
+      const on = !!taskDone[li.getAttribute('data-task')];
+      li.classList.toggle('done', on);
+      const c = $('.ml-check', li); if (c) c.textContent = on ? '✓' : '';
+    });
+  }
+  function updateProgress() {
+    const all = allTasks();
+    const done = all.filter(t => taskDone[t.id]).length;
+    const fill = $('#ml-progress-fill'), label = $('#ml-progress-label');
+    if (fill) fill.style.width = (all.length ? done / all.length * 100 : 0) + '%';
+    if (label) label.textContent = done + ' / ' + all.length + ' tasks complete';
+    for (const id of ORDER) {
+      const b = document.querySelector('#ml-tab-' + id);
+      if (!b) continue;
+      const ts = tabs[id].tasks || [];
+      b.setAttribute('data-done', ts.length > 0 && ts.every(t => taskDone[t.id]) ? 'true' : 'false');
+    }
+  }
+  function taskListHTML(tabId) {
+    return '<ul class="ml-tasks" id="ml-' + tabId + '-tasks" aria-label="Practical tasks">' +
+      tabs[tabId].tasks.map(t => '<li class="ml-task" data-task="' + t.id + '"><span class="ml-check" aria-hidden="true"></span><span>' + t.label + '</span></li>').join('') +
+      '</ul>';
+  }
+  function setStats(tabId, values) {
+    const root = document.getElementById('mlpanel-' + tabId);
+    if (!root) return;
+    for (const k of Object.keys(values)) {
+      const el = root.querySelector('[data-stat="' + k + '"]');
+      if (!el) continue;
+      let v = values[k], cls = '';
+      if (v && typeof v === 'object') { cls = v.c || ''; v = v.v; }
+      el.textContent = v;
+      const box = el.closest('.ml-stat');
+      if (box) box.className = 'ml-stat' + (cls ? ' ml-' + cls : '');
+    }
+  }
+  function bootError(err) {
+    const box = $('#ml-boot-error');
+    if (box) {
+      box.style.display = '';
+      box.innerHTML = '<b>Could not start the Rust/WASM engine.</b><p>' +
+        esc((err && err.message) || String(err)) +
+        '</p><p>The simulations need <code>assets/rust-snake.wasm</code> loaded over http(s). Open the site from a web server or check the console for the network error.</p>';
+    }
+    const st = $('#ml-boot-status'); if (st) st.textContent = 'Engine failed to load';
+  }
+  function withWasm(fn) { if (!wasm) return; try { return fn(wasm); } catch (err) { console.warn('[ML Lab]', err); } }
+
+  /* ======================================================================
+     TAB 1 — FIT A LINE
+     ====================================================================== */
+  function makeFit() {
+    const S = { ds: 'noisy', pts: [], res: null, lr: 0.1, running: false, manual: false, outlierRun: false };
+    let c = null;
+    const tab = { id: 'fit', tasks: [] };
+
+    function gen(name) {
+      const r = lcg(11), pts = [];
+      if (name === 'linear') {
+        for (let i = 0; i < 30; i++) { const x = i / 29; pts.push([x, 0.8 * x + 0.1]); }
+      } else if (name === 'noisy') {
+        for (let i = 0; i < 34; i++) { const x = i / 33; pts.push([x, clamp(0.8 * x + 0.1 + (r() - 0.5) * 0.22, 0.03, 0.97)]); }
+      } else if (name === 'outlier') {
+        for (let i = 0; i < 30; i++) { const x = i / 29; pts.push([x, clamp(0.8 * x + 0.1 + (r() - 0.5) * 0.14, 0.05, 0.95)]); }
+        for (let i = 0; i < 6; i++) pts.push([0.88 + 0.02 * i, 0.04 + 0.008 * i]);
+        for (let i = 0; i < 3; i++) pts.push([0.02 + 0.01 * i, 0.94 - 0.01 * i]);
+      } else {
+        for (let i = 0; i < 26; i++) pts.push([0.06 + 0.88 * r(), 0.06 + 0.88 * r()]);
+      }
+      return pts;
+    }
+    const T = col => `#ml-${col}`;
+    tab.build = function (panel) {
+      panel.innerHTML = `
+        <div class="ml-panel-head"><h3><span class="ml-level">Beginner</span> Fit a Line — linear regression</h3>
+          <p>Drag points around, then let gradient descent pull the line toward the best fit. The <b>teal dashed line</b> is the closed-form optimum computed in Rust — watch the orange learner find it (or blow up).</p></div>
+        <div class="ml-layout">
+          <div class="ml-stack">
+            <div class="ml-card ml-flush">
+              <div class="ml-canvas-wrap"><canvas id="ml-fit-canvas" role="img" aria-label="Scatter plot with data points, the fitted regression line and residuals"></canvas></div>
+              <p class="ml-canvas-hint" style="padding:0 4px">Click anywhere on the plot to add a point and refit. Vertical bars are residuals (errors) — least squares minimises their squared lengths.</p>
+            </div>
+            <div class="ml-card">
+              <h4>Controls</h4>
+              <div class="ml-row" style="margin-bottom:10px">
+                <label class="ml-field" style="flex:1 1 160px"><span>Dataset</span>
+                  <select id="ml-fit-dataset">
+                    <option value="linear">Exact line</option>
+                    <option value="noisy" selected>Noisy line</option>
+                    <option value="outlier">Noisy + outliers</option>
+                    <option value="scatter">Random scatter</option>
+                  </select></label>
+                <label class="ml-field" style="flex:1 1 130px"><span>Learning rate <b id="ml-fit-lrv">0.10</b></span>
+                  <select id="ml-fit-lr">
+                    <option value="0.01">0.01 — tiny</option>
+                    <option value="0.05">0.05 — safe</option>
+                    <option value="0.1" selected>0.10 — steady</option>
+                    <option value="0.5">0.50 — fast</option>
+                    <option value="1">1.00 — aggressive</option>
+                    <option value="10">10.0 — explode!</option>
+                  </select></label>
+              </div>
+              <div class="ml-grid2" style="margin-bottom:10px">
+                <label class="ml-field"><span>Manual w <b id="ml-fit-wv">0.00</b></span><input type="range" id="ml-fit-w" min="-1" max="2" step="0.01" value="0" aria-label="Manual slope w"></label>
+                <label class="ml-field"><span>Manual b <b id="ml-fit-bv">0.00</b></span><input type="range" id="ml-fit-b" min="-1" max="1" step="0.01" value="0" aria-label="Manual intercept b"></label>
+              </div>
+              <div class="ml-row">
+                <button class="ml-btn ml-primary" id="ml-fit-run">▶ Run gradient descent</button>
+                <button class="ml-btn" id="ml-fit-step10">Step 10</button>
+                <button class="ml-btn" id="ml-fit-step100">Step 100</button>
+                <button class="ml-btn" id="ml-fit-reset">⟲ Reset learner</button>
+              </div>
+            </div>
+          </div>
+          <div class="ml-stack">
+            <div class="ml-card"><h4>Live state</h4>
+              <div class="ml-stats" id="ml-fit-stats">
+                <div class="ml-stat"><small>slope w</small><b data-stat="w">0</b></div>
+                <div class="ml-stat"><small>intercept b</small><b data-stat="b">0</b></div>
+                <div class="ml-stat"><small>MSE</small><b data-stat="mse">0</b></div>
+                <div class="ml-stat"><small>R²</small><b data-stat="r2">0</b></div>
+                <div class="ml-stat"><small>steps</small><b data-stat="steps">0</b></div>
+                <div class="ml-stat"><small>opt MSE</small><b data-stat="optmse">0</b></div>
+              </div>
+              <div class="ml-note" id="ml-fit-status" style="margin-top:10px">Loading…</div>
+            </div>
+            <div class="ml-card"><h4>Why it exists · how it works · where it is used</h4>
+              <ul class="ml-explain">
+                <li><b>Why</b>Predict a number (price, temperature, marks) from an input. Without a learning rule you would guess coefficients by hand.</li>
+                <li><b>How</b>Model ŷ = w·x + b. Loss = mean squared error. Gradient descent nudges w and b opposite the gradient: w ← w − η·∂L/∂w. Too large η overshoots and diverges.</li>
+                <li><b>Where</b>Sales forecasting, exam-score prediction, sensor calibration — and as the final layer inside far bigger models.</li>
+                <li><b>Failure modes</b>Outliers drag the line (squared error punishes big misses), non-linear data underfits, and a large learning rate explodes.</li>
+              </ul>
+            </div>
+            <div class="ml-card"><h4>Tasks</h4><div id="ml-fit-tasks-host"></div></div>
+          </div>
+        </div>`;
+      $('#ml-fit-tasks-host', panel).innerHTML = taskListHTML('fit');
+      tab.ui = {
+        tasks: $('#ml-fit-tasks', panel), stats: $('#ml-fit-stats', panel),
+        ds: $('#ml-fit-dataset', panel), lr: $('#ml-fit-lr', panel), w: $('#ml-fit-w', panel), b: $('#ml-fit-b', panel),
+        run: $('#ml-fit-run', panel), status: $('#ml-fit-status', panel),
+      };
+      c = $('#ml-fit-canvas', panel);
+    };
+    tab.init = function () { loadDataset(); bind(); };
+    function flat() { return S.pts.flat(); }
+    function loadDataset() {
+      S.pts = gen(S.ds); S.manual = false; S.outlierRun = false; stop();
+      withWasm(e => { putF(e, flat()); e.ml_lin_init(S.pts.length); S.res = out(e); });
+      syncUI(); draw(); checkTasks(tab);
+    }
+    function stop() { S.running = false; if (tab.ui) tab.ui.run.textContent = '▶ Run gradient descent'; syncLoop(); }
+    function syncUI() {
+      if (!tab.ui || !S.res) return;
+      const r = S.res, u = tab.ui;
+      u.w.value = clamp(r.w, -1, 2); u.b.value = clamp(r.b, -1, 1);
+      $('#ml-fit-wv').textContent = fmt(r.w, 2); $('#ml-fit-bv').textContent = fmt(r.b, 2);
+      $('#ml-fit-lrv').textContent = fmt(S.lr, 2);
+      setStats('fit', {
+        w: fmt(r.w, 3), b: fmt(r.b, 3), mse: fmt(r.mse, 4), r2: fmt(r.r2, 3), steps: String(r.steps),
+        optmse: fmt(r.optMse, 4),
+        mseCls: null,
+      });
+      const mseEl = tab.ui.stats.querySelector('[data-stat="mse"]');
+      const mseBox = mseEl && mseEl.closest('.ml-stat');
+      if (mseBox) mseBox.className = 'ml-stat' + (r.diverged ? ' ml-bad' : r.mse < 0.05 ? ' ml-good' : r.mse < 0.03 ? ' ml-good' : '');
+      const st = tab.ui.status;
+      if (r.diverged) {
+        st.className = 'ml-note warn';
+        st.textContent = '💥 Diverged! The learning rate ' + S.lr + ' is too large — each step overshoots the minimum and the parameters explode. Reset and try a smaller rate.';
+      } else if (r.steps === 0) {
+        st.className = 'ml-note';
+        st.textContent = 'Learner starts at w = 0, b = 0 (MSE ' + fmt(r.mse, 3) + '). Optimum from the normal equations: w* = ' + fmt(r.optW, 3) + ', b* = ' + fmt(r.optB, 3) + ', MSE* = ' + fmt(r.optMse, 4) + '.';
+      } else if (r.mse < 0.05) {
+        st.className = 'ml-note';
+        st.textContent = '✓ MSE ' + fmt(r.mse, 4) + ' after ' + r.steps + ' steps. Close to the closed-form optimum (MSE* ' + fmt(r.optMse, 4) + ').';
+      } else {
+        st.className = 'ml-note';
+        st.textContent = 'Training… weights are still moving toward the optimum (MSE* ' + fmt(r.optMse, 4) + ').';
+      }
+    }
+    function step(k) {
+      if (!wasm || !S.res) return;
+      withWasm(e => { e.ml_lin_step(k, S.lr); S.res = out(e); });
+      S.manual = false; syncUI(); draw(); checkTasks(tab);
+      if (S.res.diverged || S.res.steps >= 6000) stop();
+    }
+    function draw() {
+      if (!c || !S.res) return;
+      const f = fitCanvas(c); if (!f) return;
+      const { g, W, H } = f, p = palette(), r = S.res;
+      const pad = 26, pw = W - pad * 2, ph = H - pad * 2;
+      const X = x => pad + x * pw, Y = y => pad + (1 - y) * ph;
+      gridBackdrop(g, pad, pad, pw, ph, p);
+      g.save(); g.beginPath(); g.rect(pad, pad, pw, ph); g.clip();
+      const line = (w, b, color, width, dash) => {
+        g.beginPath(); g.moveTo(X(0), Y(b)); g.lineTo(X(1), Y(w + b));
+        g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]);
+      };
+      // residuals
+      if (!r.diverged) {
+        for (const [x, y] of S.pts) {
+          const yh = r.w * x + r.b;
+          if (!isFinite(yh)) continue;
+          g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(x), Y(yh));
+          g.strokeStyle = rgba(p.red, 0.55); g.lineWidth = 1.5; g.stroke();
+        }
+      }
+      line(r.optW, r.optB, p.teal, 2, [7, 5]);
+      if (!r.diverged) {
+        const y0 = r.b, y1 = r.w + r.b;
+        if (Math.abs(y0) < 30 && Math.abs(y1) < 30) line(r.w, r.b, p.orange, 3.2, []);
+      }
+      for (const [x, y] of S.pts) dot(g, X(x), Y(y), 4.2, rgba(p.violet, 0.9), rgba(p.panel, 0.9), 1.4);
+      g.restore();
+      g.strokeStyle = p.line2; g.lineWidth = 1; g.strokeRect(pad, pad, pw, ph);
+      g.fillStyle = p.muted; g.font = '600 11px ui-monospace, Menlo, monospace';
+      g.fillText('x →', pad + pw - 26, pad + ph + 16); g.fillText('y ↑', pad - 18, pad + 12);
+      g.fillText('0', pad - 11, pad + ph + 14); g.fillText('1', pad + pw - 4, pad + ph + 14);
+      legend(g, pad + 6, pad + 32, [['fitted line', p.orange, 'line'], ['optimum (closed form)', p.teal, 'dash'], ['data', p.violet, 'dot']], p);
+      if (r.diverged) {
+        g.fillStyle = rgba(p.red, 0.9); g.font = '700 15px ui-sans-serif, system-ui, sans-serif';
+        g.fillText('DIVERGED — learning rate too high', pad + 14, pad + ph - 18);
+      }
+    }
+    function addPoint(x, y) {
+      if (S.pts.length >= 160) return;
+      S.pts.push([clamp(x, 0, 1), clamp(y, 0, 1)]);
+      withWasm(e => { putF(e, flat()); e.ml_lin_init(S.pts.length); S.res = out(e); });
+      stop(); syncUI(); draw(); checkTasks(tab);
+    }
+    function bind() {
+      const u = tab.ui;
+      u.ds.addEventListener('change', () => { S.ds = u.ds.value; loadDataset(); });
+      u.lr.addEventListener('change', () => { S.lr = +u.lr.value; syncUI(); });
+      const manual = () => {
+        S.manual = true; stop();
+        withWasm(e => { e.ml_lin_manual(+u.w.value, +u.b.value); S.res = out(e); });
+        $('#ml-fit-wv').textContent = fmt(+u.w.value, 2); $('#ml-fit-bv').textContent = fmt(+u.b.value, 2);
+        syncUI(); draw(); checkTasks(tab);
+      };
+      u.w.addEventListener('input', manual); u.b.addEventListener('input', manual);
+      u.run.addEventListener('click', () => {
+        if (S.running) { stop(); return; }
+        if (!wasm || !S.res || S.res.diverged) return;
+        if (reducedMotion()) { step(60); return; }
+        S.running = true; u.run.textContent = '⏸ Pause'; syncLoop();
+      });
+      $('#ml-fit-step10').addEventListener('click', () => { if (S.res && !S.res.diverged) step(10); });
+      $('#ml-fit-step100').addEventListener('click', () => { if (S.res && !S.res.diverged) step(100); });
+      $('#ml-fit-reset').addEventListener('click', () => { stop(); withWasm(e => { putF(e, flat()); e.ml_lin_init(S.pts.length); S.res = out(e); }); S.manual = false; syncUI(); draw(); checkTasks(tab); });
+      c.addEventListener('click', ev => {
+        const q = canvasPos(c, ev), cr = c.getBoundingClientRect();
+        const x = (q.x * cr.width - 26) / Math.max(1, cr.width - 52);
+        const y = 1 - (q.y * cr.height - 26) / Math.max(1, cr.height - 52);
+        if (x >= 0 && x <= 1 && y >= 0 && y <= 1) addPoint(x, y);
+      });
+    }
+    tab.activate = function () { draw(); };
+    tab.looping = function () { return S.running; };
+    tab.tick = function () { if (!S.running) return; if (S.res && (S.res.diverged || S.res.steps >= 6000)) { stop(); return; } step(8); };
+    tab.stop = stop;
+    tab.snap = function () {
+      const r = S.res || {};
+      return { w: r.w, b: r.b, mse: r.mse, r2: r.r2, steps: r.steps, diverged: !!r.diverged, manual: S.manual, outlierRun: S.outlierRun };
+    };
+    tab.tasks = [
+      { id: 'fit-gd', label: '<b>Run gradient descent</b> until MSE drops below 0.05 on the Noisy line.', test: s => s.steps > 0 && !s.diverged && s.mse < 0.05 },
+      { id: 'fit-diverge', label: '<b>Break it:</b> pick a learning rate that makes training diverge (try 10.0).', test: s => s.diverged === true },
+      { id: 'fit-manual', label: '<b>Manual fit:</b> with the sliders, place a line with R² above 0.85 before running GD.', test: s => s.manual && !s.diverged && s.r2 > 0.85 },
+      { id: 'fit-outlier', label: '<b>Outliers:</b> load the Noisy + outliers dataset and run at least 50 GD steps. Watch the line get dragged.', test: s => s.outlierRun && s.steps >= 50 && !s.diverged },
+    ];
+    // track outlier dataset runs for the task
+    const _step = step;
+    step = function (k) {
+      if (S.ds === 'outlier') S.outlierRun = true;
+      _step(k);
+      if (S.ds === 'outlier' && S.res && S.res.steps >= 50) S.outlierRun = true;
+    };
+    return tab;
+  }
+
+  /* ======================================================================
+     TAB 2 — CLASSIFY
+     ====================================================================== */
+  function makeClassify() {
+    const S = { ds: 'separable', algo: 'logistic', pts: [], lr: 4, l2: 0.0001, k: 5, depth: 3, minLeaf: 2, addClass: 1, version: 0, algosRun: new Set(), grid: null, res: null, ran: false };
+    let c = null;
+    const tab = { id: 'classify', tasks: [] };
+    const C0 = p => p.teal, C1 = p => p.orange;
+
+    function gen(name) {
+      const r = lcg(99), pts = [];
+      const clampPt = (x, y, l) => [clamp(x, 0.04, 0.96), clamp(y, 0.04, 0.96), l];
+      if (name === 'separable') {
+        for (let i = 0; i < 24; i++) {
+          pts.push(clampPt(0.30 + (r() + r() - 1) * 0.1, 0.32 + (r() + r() - 1) * 0.1, 0));
+          pts.push(clampPt(0.70 + (r() + r() - 1) * 0.1, 0.68 + (r() + r() - 1) * 0.1, 1));
+        }
+      } else if (name === 'strip') {
+        for (let i = 0; i < 22; i++) {
+          pts.push(clampPt(0.42 + r() * 0.16, 0.08 + r() * 0.84, 1));
+          const side = i % 2 ? 0.08 + r() * 0.2 : 0.72 + r() * 0.2;
+          pts.push(clampPt(side, 0.08 + r() * 0.84, 0));
+        }
+      } else if (name === 'moons') {
+        for (let i = 0; i < 24; i++) {
+          const t = Math.PI * i / 23;
+          pts.push(clampPt(0.5 + 0.34 * Math.cos(t) + (r() - 0.5) * 0.05, 0.58 - 0.28 * Math.sin(t) + (r() - 0.5) * 0.05, 0));
+          pts.push(clampPt(0.5 - 0.34 * Math.cos(t) + (r() - 0.5) * 0.05, 0.42 + 0.28 * Math.sin(t) + (r() - 0.5) * 0.05, 1));
+        }
+      } else {
+        for (let i = 0; i < 20; i++) {
+          const a = r() * Math.PI * 2, rad = 0.05 + r() * 0.09;
+          pts.push(clampPt(0.5 + Math.cos(a) * rad, 0.5 + Math.sin(a) * rad, 1));
+          const b = r() * Math.PI * 2, ro = 0.27 + r() * 0.09;
+          pts.push(clampPt(0.5 + Math.cos(b) * ro, 0.5 + Math.sin(b) * ro, 0));
+        }
+      }
+      return pts;
+    }
+    tab.build = function (panel) {
+      panel.innerHTML = `
+        <div class="ml-panel-head"><h3><span class="ml-level">Beginner</span> Classify — logistic regression, kNN &amp; decision tree</h3>
+          <p>Same dataset, three different learning algorithms. The background shading is the model's predicted probability of class 1, computed by Rust on a 120 × 90 grid. Click the plot to add points of the selected class.</p></div>
+        <div class="ml-layout">
+          <div class="ml-stack">
+            <div class="ml-card ml-flush">
+              <div class="ml-canvas-wrap"><canvas id="ml-cls-canvas" role="img" aria-label="Classification scatter plot with shaded decision regions"></canvas></div>
+              <p class="ml-canvas-hint" style="padding:0 4px">Click to add a point of the selected class. Rings mark points the current model gets wrong.</p>
+            </div>
+            <div class="ml-card">
+              <h4>Dataset &amp; algorithm</h4>
+              <div class="ml-row" style="margin-bottom:10px">
+                <label class="ml-field" style="flex:1 1 150px"><span>Dataset</span>
+                  <select id="ml-cls-dataset">
+                    <option value="separable" selected>Linearly separable</option>
+                    <option value="strip">Vertical strip (non-linear)</option>
+                    <option value="moons">Two moons</option>
+                    <option value="circles">Circles</option>
+                  </select></label>
+                <label class="ml-field" style="flex:0 1 auto"><span>Add points as</span>
+                  <div class="ml-seg" id="ml-cls-class" role="group" aria-label="Class to add on click">
+                    <button type="button" data-cls="0">● Class 0</button><button type="button" data-cls="1" class="active">● Class 1</button>
+                  </div></label>
+              </div>
+              <div class="ml-seg" id="ml-cls-algo" role="group" aria-label="Classifier" style="margin-bottom:10px">
+                <button type="button" data-algo="logistic" class="active">Logistic regression</button>
+                <button type="button" data-algo="knn">k-Nearest Neighbours</button>
+                <button type="button" data-algo="tree">Decision tree</button>
+              </div>
+              <div id="ml-cls-ctl-logistic" class="ml-row" style="margin-bottom:8px">
+                <label class="ml-field"><span>Learning rate</span>
+                  <select id="ml-cls-lr"><option value="0.5">0.5</option><option value="1">1</option><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option></select></label>
+                <label class="ml-field"><span>L2 regularisation</span>
+                  <select id="ml-cls-l2"><option value="0">0</option><option value="0.0001" selected>0.0001</option><option value="0.001">0.001</option><option value="0.01">0.01</option><option value="0.1">0.1</option></select></label>
+                <div class="ml-field" style="flex:0 0 auto; justify-content:flex-end"><button class="ml-btn ml-primary" id="ml-cls-train">Train logistic</button></div>
+              </div>
+              <div id="ml-cls-ctl-knn" class="ml-row" style="margin-bottom:8px; display:none">
+                <label class="ml-field"><span>k (neighbours) <b id="ml-cls-kv">5</b></span><input type="range" id="ml-cls-k" min="1" max="15" step="1" value="5"></label>
+              </div>
+              <div id="ml-cls-ctl-tree" class="ml-row" style="margin-bottom:8px; display:none">
+                <label class="ml-field"><span>Max depth <b id="ml-cls-dv">3</b></span><input type="range" id="ml-cls-depth" min="1" max="6" step="1" value="3"></label>
+                <label class="ml-field"><span>Min samples per leaf <b id="ml-cls-mlv">2</b></span><input type="range" id="ml-cls-minleaf" min="1" max="8" step="1" value="2"></label>
+              </div>
+              <div class="ml-row">
+                <button class="ml-btn" id="ml-cls-rerun">⟳ Re-run on current data</button>
+                <button class="ml-btn" id="ml-cls-regenerate">↺ Reset dataset</button>
+              </div>
+            </div>
+          </div>
+          <div class="ml-stack">
+            <div class="ml-card"><h4>Live metrics</h4>
+              <div class="ml-stats" id="ml-cls-stats">
+                <div class="ml-stat"><small>accuracy</small><b data-stat="acc">—</b></div>
+                <div class="ml-stat"><small>loss</small><b data-stat="loss">—</b></div>
+                <div class="ml-stat"><small>points</small><b data-stat="n">0</b></div>
+                <div class="ml-stat"><small>model</small><b data-stat="algo">—</b></div>
+              </div>
+              <table class="ml-conf" style="margin-top:10px" aria-label="Confusion matrix">
+                <thead><tr><th></th><th>predicted 0</th><th>predicted 1</th></tr></thead>
+                <tbody>
+                  <tr><th>actual 0</th><td class="ok" data-stat="tn">—</td><td class="bad" data-stat="fp">—</td></tr>
+                  <tr><th>actual 1</th><td class="bad" data-stat="fn">—</td><td class="ok" data-stat="tp">—</td></tr>
+                </tbody>
+              </table>
+              <div class="ml-note" id="ml-cls-note" style="margin-top:10px">Loading…</div>
+            </div>
+            <div class="ml-card"><h4>Why it exists · how it works · where it is used</h4>
+              <ul class="ml-explain">
+                <li><b>Why</b>Predict a category (spam / not spam, tumour / benign) from labelled examples instead of hand-written rules.</li>
+                <li><b>Logistic regression</b>Fits a linear boundary by minimising log-loss; the probability is σ(w₁x + w₂y + b). Fast and interpretable, but a straight line cannot wrap around circles.</li>
+                <li><b>kNN</b>Keeps the training data and votes among the k nearest labelled points. No training, but slow at prediction and sensitive to k. The accuracy shown is <b>leave-one-out</b> — each point is tested against the others.</li>
+                <li><b>Decision tree</b>Greedily splits on one feature at a time (axis-aligned cuts) to make leaves purer. Interpretable, non-linear, but deep trees memorise noise.</li>
+                <li><b>Where</b>Credit scoring, medical triage, churn prediction, content moderation — almost always as a baseline before deep learning.</li>
+              </ul>
+            </div>
+            <div class="ml-card"><h4>Tasks</h4><div id="ml-cls-tasks-host"></div></div>
+          </div>
+        </div>`;
+      $('#ml-cls-tasks-host', panel).innerHTML = taskListHTML('classify');
+      tab.ui = {
+        tasks: $('#ml-cls-tasks', panel), ds: $('#ml-cls-dataset', panel), classSeg: $('#ml-cls-class', panel), algoSeg: $('#ml-cls-algo', panel),
+        lr: $('#ml-cls-lr', panel), l2: $('#ml-cls-l2', panel), k: $('#ml-cls-k', panel), depth: $('#ml-cls-depth', panel), minLeaf: $('#ml-cls-minleaf', panel),
+        ctlLog: $('#ml-cls-ctl-logistic', panel), ctlKnn: $('#ml-cls-ctl-knn', panel), ctlTree: $('#ml-cls-ctl-tree', panel), note: $('#ml-cls-note', panel),
+      };
+      c = $('#ml-cls-canvas', panel);
+    };
+    tab.init = function () { loadDataset(); bind(); };
+    function putData() { return S.pts.flatMap(p => [p[0], p[1], p[2]]); }
+    function loadDataset() {
+      S.pts = gen(S.ds); S.version++; S.algosRun = new Set(); S.ran = false;
+      withWasm(e => { putF(e, putData()); e.ml_cls_init(S.pts.length); out(e); });
+      runAlgo();
+    }
+    function runAlgo() {
+      if (!S.pts.length) return;
+      withWasm(e => {
+        putF(e, putData()); e.ml_cls_init(S.pts.length); out(e);
+        if (S.algo === 'logistic') e.ml_cls_log_step(600, S.lr, S.l2);
+        else if (S.algo === 'knn') e.ml_cls_knn(S.k);
+        else e.ml_cls_tree(S.depth, S.minLeaf);
+        S.res = out(e); S.grid = gridSnap(e);
+      });
+      S.algosRun.add(S.algo); S.ran = true;
+      updateUI(); draw(); checkTasks(tab);
+    }
+    function switchAlgo() {
+      tab.ui.ctlLog.style.display = S.algo === 'logistic' ? '' : 'none';
+      tab.ui.ctlKnn.style.display = S.algo === 'knn' ? '' : 'none';
+      tab.ui.ctlTree.style.display = S.algo === 'tree' ? '' : 'none';
+      $$('button', tab.ui.algoSeg).forEach(b => b.classList.toggle('active', b.getAttribute('data-algo') === S.algo));
+    }
+    function updateUI() {
+      const r = S.res; if (!r || !tab.ui) return;
+      const names = { logistic: 'logistic', knn: 'kNN', tree: 'tree' };
+      setStats('classify', {
+        acc: { v: pct(r.acc, 1), c: r.acc >= 0.9 ? 'good' : r.acc >= 0.7 ? 'warn' : 'bad' },
+        loss: r.algo === 'logistic' ? fmt(r.loss, 3) : '—',
+        n: String(r.n), algo: names[r.algo] || r.algo, tp: String(r.tp), fp: String(r.fp), tn: String(r.tn), fn: String(r.fn),
+      });
+      let note = '';
+      if (r.algo === 'logistic') note = 'Decision boundary: ' + fmt(r.w1, 2) + '·x + ' + fmt(r.w2, 2) + '·y + ' + fmt(r.b, 2) + ' = 0 (600 gradient steps). Loss is binary cross-entropy; lower is better.';
+      else if (r.algo === 'knn') note = 'k = ' + r.k + '. Accuracy is leave-one-out: every point is predicted from its neighbours excluding itself. ' + (r.k === 1 ? 'k = 1 memorises the training set — try a larger k.' : 'Grid shading is the fraction of the k neighbours voting class 1.');
+      else note = 'Tree: depth ' + r.depth + ', ' + r.leaves + ' leaves, ' + r.nodes + ' nodes. Root split: ' + (r.rootLeaf ? 'no split possible (single leaf)' : (r.rootFeature === 0 ? 'x' : 'y') + ' ≤ ' + fmt(r.rootThr, 3)) + '. Axis-aligned splits make stair-step boundaries.';
+      tab.ui.note.textContent = note;
+    }
+    function draw() {
+      if (!c || !S.grid || !S.res) return;
+      const f = fitCanvas(c); if (!f) return;
+      const { g, W, H } = f, p = palette();
+      const pad = 14, x0 = pad, y0 = pad, pw = W - pad * 2, ph = H - pad * 2;
+      gridBackdrop(g, x0, y0, pw, ph, p);
+      // decision surface
+      const gr = S.grid;
+      const off = document.createElement('canvas'); off.width = gr.w; off.height = gr.h;
+      const og = off.getContext('2d'); const img = og.createImageData(gr.w, gr.h);
+      const c0 = hexRGB(C0(p)), c1 = hexRGB(C1(p));
+      for (let i = 0; i < gr.w * gr.h; i++) {
+        const v = clamp(gr.data[i], 0, 1);
+        img.data[i * 4] = c0[0] + (c1[0] - c0[0]) * v;
+        img.data[i * 4 + 1] = c0[1] + (c1[1] - c0[1]) * v;
+        img.data[i * 4 + 2] = c0[2] + (c1[2] - c0[2]) * v;
+        img.data[i * 4 + 3] = 92;
+      }
+      og.putImageData(img, 0, 0);
+      g.save(); g.imageSmoothingEnabled = true; g.drawImage(off, x0, y0, pw, ph); g.restore();
+      // points
+      const predAt = (x, y) => {
+        if (S.res.algo === 'logistic') return (1 / (1 + Math.exp(-(S.res.w1 * x + S.res.w2 * y + S.res.b)))) >= 0.5 ? 1 : 0;
+        const gx = clamp(Math.floor(x * gr.w), 0, gr.w - 1), gy = clamp(Math.floor(y * gr.h), 0, gr.h - 1);
+        return gr.data[gy * gr.w + gx] >= 0.5 ? 1 : 0;
+      };
+      for (const [x, y, l] of S.pts) {
+        const px = x0 + x * pw, py = y0 + y * ph;
+        const wrong = S.ran && predAt(x, y) !== l;
+        if (wrong) dot(g, px, py, 7, null, p.red, 2.2);
+        dot(g, px, py, 4.2, l === 1 ? C1(p) : C0(p), rgba(p.panel, 0.95), 1.4);
+      }
+      g.strokeStyle = p.line2; g.lineWidth = 1; g.strokeRect(x0, y0, pw, ph);
+      legend(g, x0 + 8, y0 + 14, [['class 0', C0(p), 'dot'], ['class 1', C1(p), 'dot'], ['misclassified', p.red, 'ring']], p);
+      g.fillStyle = rgba(p.ink, 0.06); g.fillRect(x0, y0, pw, ph);
+    }
+    function bind() {
+      const u = tab.ui;
+      u.ds.addEventListener('change', () => { S.ds = u.ds.value; loadDataset(); });
+      u.classSeg.addEventListener('click', ev => {
+        const b = ev.target.closest('button[data-cls]'); if (!b) return;
+        S.addClass = +b.getAttribute('data-cls');
+        $$('button', u.classSeg).forEach(x => x.classList.toggle('active', x === b));
+      });
+      u.algoSeg.addEventListener('click', ev => {
+        const b = ev.target.closest('button[data-algo]'); if (!b) return;
+        S.algo = b.getAttribute('data-algo'); switchAlgo(); runAlgo();
+      });
+      u.lr.addEventListener('change', () => { S.lr = +u.lr.value; runAlgo(); });
+      u.l2.addEventListener('change', () => { S.l2 = +u.l2.value; runAlgo(); });
+      $('#ml-cls-train').addEventListener('click', runAlgo);
+      u.k.addEventListener('input', () => { S.k = +u.k.value; $('#ml-cls-kv').textContent = S.k; if (S.algo === 'knn') runAlgo(); });
+      u.k.addEventListener('change', () => { if (S.algo === 'knn') runAlgo(); });
+      u.depth.addEventListener('input', () => { S.depth = +u.depth.value; $('#ml-cls-dv').textContent = S.depth; });
+      u.depth.addEventListener('change', () => { if (S.algo === 'tree') runAlgo(); });
+      u.minLeaf.addEventListener('input', () => { S.minLeaf = +u.minLeaf.value; $('#ml-cls-mlv').textContent = S.minLeaf; });
+      u.minLeaf.addEventListener('change', () => { if (S.algo === 'tree') runAlgo(); });
+      $('#ml-cls-rerun').addEventListener('click', () => {
+        if (S.algo === 'logistic' && wasm) { withWasm(e => { putF(e, putData()); e.ml_cls_init(S.pts.length); out(e); e.ml_cls_log_step(600, S.lr, S.l2); S.res = out(e); S.grid = gridSnap(e); }); S.algosRun.add('logistic'); updateUI(); draw(); checkTasks(tab); }
+        else runAlgo();
+      });
+      $('#ml-cls-regenerate').addEventListener('click', loadDataset);
+      c.addEventListener('click', ev => {
+        if (S.pts.length >= 300) { toast('Point limit reached (300) — reset the dataset to continue.'); return; }
+        const q = canvasPos(c, ev);
+        const x = (q.x * c.getBoundingClientRect().width - 14) / (c.getBoundingClientRect().width - 28);
+        const y = (q.y * c.getBoundingClientRect().height - 14) / (c.getBoundingClientRect().height - 28);
+        if (x < 0 || x > 1 || y < 0 || y > 1) return;
+        S.pts.push([x, y, S.addClass]); S.version++;
+        runAlgo();
+      });
+    }
+    function hexRGB(h) {
+      const s = String(h).trim();
+      if (s[0] !== '#' || (s.length !== 7 && s.length !== 4)) return [128, 128, 128];
+      const n = s.length === 4 ? s.slice(1).split('').map(ch => ch + ch).join('') : s.slice(1);
+      return [parseInt(n.slice(0, 2), 16), parseInt(n.slice(2, 4), 16), parseInt(n.slice(4, 6), 16)];
+    }
+    tab.activate = function () { switchAlgo(); draw(); };
+    tab.snap = function () {
+      const r = S.res || {};
+      return { ds: S.ds, algo: S.algo, acc: r.acc, k: S.k, depth: S.depth, minLeaf: S.minLeaf, algosRun: Array.from(S.algosRun), ran: S.ran, n: (r.n || 0) };
+    };
+    tab.tasks = [
+      { id: 'cls-logistic', label: '<b>Logistic regression:</b> reach accuracy ≥ 90% (try the Linearly separable dataset, lr 4).', test: s => s.algo === 'logistic' && s.ran && s.acc >= 0.90 },
+      { id: 'cls-knn', label: '<b>kNN:</b> reach leave-one-out accuracy ≥ 90% with k ≥ 3.', test: s => s.algo === 'knn' && s.ran && s.acc >= 0.90 && s.k >= 3 },
+      { id: 'cls-tree', label: '<b>Decision tree:</b> reach accuracy ≥ 90% with max depth ≤ 3 (try the Vertical strip dataset, depth 3).', test: s => s.algo === 'tree' && s.ran && s.acc >= 0.90 && s.depth <= 3 },
+      { id: 'cls-all', label: '<b>Compare:</b> run all three algorithms on the same dataset — then note how logistic fails on Circles while kNN and the tree succeed.', test: s => s.algosRun.length >= 3 },
+    ];
+    return tab;
+  }
+
+  /* ======================================================================
+     TAB 3 — CLUSTER
+     ====================================================================== */
+  function makeCluster() {
+    const S = { preset: 'blobs3', k: 3, seed: 42, pts: [], res: null, elbow: null, history: [], added: 0, running: false, everConverged: false };
+    let c = null;
+    const tab = { id: 'cluster', tasks: [] };
+    const CPAL = p => [p.sky, p.orange, p.violet, p.green, p.amber, p.red, p.teal, p.rose];
+
+    function gen(name) {
+      const r = lcg(77), pts = [];
+      const gauss = () => (r() + r() + r() + r() - 2) * 0.6; // approx normal, sd ~0.35
+      const blob = (cx, cy, n, sx, sy, rot) => {
+        for (let i = 0; i < n; i++) {
+          const u = gauss() * sx, v = gauss() * sy;
+          const x = rot ? u * Math.cos(rot) - v * Math.sin(rot) : u;
+          const y = rot ? u * Math.sin(rot) + v * Math.cos(rot) : v;
+          pts.push([clamp(cx + x, 0.02, 0.98), clamp(cy + y, 0.02, 0.98)]);
+        }
+      };
+      if (name === 'blobs3') { blob(0.25, 0.28, 30, 0.05, 0.05, 0); blob(0.72, 0.68, 30, 0.05, 0.05, 0); blob(0.42, 0.78, 30, 0.05, 0.05, 0); }
+      else if (name === 'blobs4') { blob(0.22, 0.25, 25, 0.045, 0.045, 0); blob(0.76, 0.26, 25, 0.045, 0.045, 0); blob(0.25, 0.75, 25, 0.045, 0.045, 0); blob(0.78, 0.72, 25, 0.045, 0.045, 0); }
+      else { blob(0.28, 0.42, 34, 0.11, 0.035, 0.35); blob(0.68, 0.62, 34, 0.11, 0.035, -0.4); blob(0.52, 0.2, 16, 0.035, 0.035, 0); }
+      return pts;
+    }
+    tab.build = function (panel) {
+      panel.innerHTML = `
+        <div class="ml-panel-head"><h3><span class="ml-level">Intermediate</span> Cluster — k-means++ and the elbow method</h3>
+          <p>No labels here: the algorithm only sees points. k-means alternates between assigning each point to its nearest centroid (the coloured regions) and moving each centroid to the mean of its cluster. k is <b>your</b> choice — the elbow chart helps.</p></div>
+        <div class="ml-layout">
+          <div class="ml-stack">
+            <div class="ml-card ml-flush">
+              <div class="ml-canvas-wrap"><canvas id="ml-clu-canvas" role="img" aria-label="Cluster scatter plot with coloured assignments and centroids"></canvas></div>
+              <p class="ml-canvas-hint" style="padding:0 4px">Click to add a point and re-cluster. ✕ marks a centroid.</p>
+            </div>
+            <div class="ml-card">
+              <h4>Controls</h4>
+              <div class="ml-row" style="margin-bottom:10px">
+                <label class="ml-field" style="flex:1 1 150px"><span>Dataset</span>
+                  <select id="ml-clu-preset"><option value="blobs3" selected>3 blobs</option><option value="blobs4">4 blobs</option><option value="uneven">Elongated + small</option></select></label>
+                <label class="ml-field" style="flex:0 0 auto"><span>k <b id="ml-clu-kv">3</b></span><input type="range" id="ml-clu-k" min="1" max="8" step="1" value="3"></label>
+                <label class="ml-field" style="flex:0 0 auto"><span>seed <b id="ml-clu-seedv">42</b></span><input type="number" id="ml-clu-seed" min="1" max="99999" value="42" style="width:96px"></label>
+              </div>
+              <div class="ml-row">
+                <button class="ml-btn ml-primary" id="ml-clu-run">▶ Run</button>
+                <button class="ml-btn" id="ml-clu-step">Step</button>
+                <button class="ml-btn" id="ml-clu-reset">⟲ Re-init</button>
+                <button class="ml-btn" id="ml-clu-newseed">🎲 New seed</button>
+              </div>
+            </div>
+          </div>
+          <div class="ml-stack">
+            <div class="ml-card"><h4>Live state</h4>
+              <div class="ml-stats">
+                <div class="ml-stat"><small>iteration</small><b data-stat="iter">0</b></div>
+                <div class="ml-stat"><small>inertia</small><b data-stat="inertia">0</b></div>
+                <div class="ml-stat"><small>k</small><b data-stat="k">3</b></div>
+                <div class="ml-stat"><small>status</small><b data-stat="status" style="font-size:13px">—</b></div>
+              </div>
+              <div class="ml-note" id="ml-clu-note" style="margin-top:10px">Loading…</div>
+              <div class="ml-grid2" style="margin-top:10px">
+                <div><h4 style="font-size:12px;color:var(--rr-muted)">Inertia per iteration</h4><canvas id="ml-clu-hist" class="ml-mini" role="img" aria-label="Inertia history chart" style="width:100%;height:88px;display:block;border-radius:10px;background:var(--rr-panel-2);border:1px solid var(--rr-line)"></canvas></div>
+                <div><h4 style="font-size:12px;color:var(--rr-muted)">Elbow chart (k = 1…8)</h4><canvas id="ml-clu-elbow" class="ml-mini" role="img" aria-label="Elbow chart of inertia against k" style="width:100%;height:88px;display:block;border-radius:10px;background:var(--rr-panel-2);border:1px solid var(--rr-line)"></canvas></div>
+              </div>
+            </div>
+            <div class="ml-card"><h4>Why it exists · how it works · where it is used</h4>
+              <ul class="ml-explain">
+                <li><b>Why</b>Find natural groups in unlabelled data — customers, images, sensor readings — without anyone telling the machine the answers.</li>
+                <li><b>How</b>1) Pick k initial centroids with k-means++ (spread-out seeding, computed in Rust). 2) Assign every point to its nearest centroid. 3) Move each centroid to the mean of its points. Repeat until assignments stop changing.</li>
+                <li><b>Inertia</b>The sum of squared distances from points to their centroid — always goes down. Lower is tighter, but inertia keeps falling as k grows, so never pick k by inertia alone.</li>
+                <li><b>Elbow method</b>Plot inertia against k; the “elbow” where the drop flattens is a good candidate. Here the suggested k is the point furthest from the chord joining k = 1 and k = 8.</li>
+                <li><b>Failure modes</b>Different seeds give different local optima; elongated or uneven clusters get split wrongly; k-means assumes round, similarly-sized clusters and is sensitive to feature scaling.</li>
+              </ul>
+            </div>
+            <div class="ml-card"><h4>Tasks</h4><div id="ml-clu-tasks-host"></div></div>
+          </div>
+        </div>`;
+      $('#ml-clu-tasks-host', panel).innerHTML = taskListHTML('cluster');
+      tab.ui = { tasks: $('#ml-clu-tasks', panel), preset: $('#ml-clu-preset', panel), k: $('#ml-clu-k', panel), seed: $('#ml-clu-seed', panel), run: $('#ml-clu-run', panel), note: $('#ml-clu-note', panel) };
+      c = $('#ml-clu-canvas', panel);
+      tab.histC = $('#ml-clu-hist', panel); tab.elbowC = $('#ml-clu-elbow', panel);
+    };
+    tab.init = function () { loadDataset(); bind(); };
+    function flat() { return S.pts.flat(); }
+    function stop() { S.running = false; if (tab.ui) tab.ui.run.textContent = '▶ Run'; syncLoop(); }
+    function elbowBest(ins) {
+      const n = ins.length; if (n < 3) return 1;
+      const x1 = 1, y1 = ins[0], x2 = n, y2 = ins[n - 1];
+      const dx = x2 - x1, dy = y2 - y1, den = Math.hypot(dx, dy) || 1;
+      let best = 1, bd = -1;
+      for (let i = 1; i < n - 1; i++) {
+        const d = Math.abs(dy * (i + 1) - dx * ins[i] + x2 * y1 - y2 * x1) / den;
+        if (d > bd) { bd = d; best = i + 1; }
+      }
+      return best;
+    }
+    function reinit() {
+      stop();
+      withWasm(e => {
+        putF(e, flat()); e.ml_km_init(S.pts.length, S.k, S.seed); const r = out(e);
+        e.ml_km_elbow(8, S.seed); const el = out(e);
+        S.res = r; S.elbow = el; S.history = [r.inertia];
+      });
+      if (S.res && S.res.changed === false && S.res.iter === 0) S.history = [S.res.inertia];
+      updateUI(); draw(); checkTasks(tab);
+    }
+    function loadDataset() {
+      S.pts = gen(S.preset); S.added = 0; S.everConverged = false; reinit();
+    }
+    function stepOnce() {
+      if (!wasm || !S.res) return;
+      if (S.res.changed === false) { stop(); return; }
+      withWasm(e => { e.ml_km_step(); S.res = out(e); });
+      S.history.push(S.res.inertia);
+      if (S.res.changed === false || S.res.iter >= 60) { stop(); if (S.res.changed === false) S.everConverged = true; }
+      updateUI(); draw(); checkTasks(tab);
+    }
+    function updateUI() {
+      const r = S.res; if (!r || !tab.ui) return;
+      S.everConverged = S.everConverged || (r.changed === false && r.iter > 0);
+      setStats('cluster', {
+        iter: String(r.iter), inertia: fmt(r.inertia, 4), k: String(r.k),
+        status: r.changed === false ? (r.iter > 0 ? 'converged' : 'ready') : (S.running ? 'running' : 'iterating'),
+      });
+      const inc = (r.assign || []).reduce((a, b) => { a[b] = (a[b] || 0) + 1; return a; }, {});
+      const counts = r.counts && r.counts.length ? r.counts : Object.values(inc);
+      const best = S.elbow ? elbowBest(S.elbow.inertias) : 1;
+      tab.ui.note.textContent = 'k = ' + r.k + ' · iteration ' + r.iter + ' · inertia ' + fmt(r.inertia, 4) + ' · cluster sizes [' + counts.join(', ') + ']. Elbow suggests k = ' + best + '. ' +
+        (r.changed === false ? (r.iter > 0 ? 'Converged — no point changed cluster on the last step.' : 'Ready — press Step or Run.') : 'Assignments are still changing.');
+    }
+    function drawMini(canvas, kind) {
+      if (!canvas) return;
+      const f = fitCanvas(canvas); if (!f) return;
+      const { g, W, H } = f, p = palette(), padL = 10, padR = 10, padT = 10, padB = 16;
+      const pw = W - padL - padR, ph = H - padT - padB;
+      g.fillStyle = p.panel2; g.fillRect(0, 0, W, H);
+      if (kind === 'hist') {
+        const hs = S.history.length > 1 ? S.history : [S.history[0] || 0, S.history[0] || 0];
+        const mx = Math.max(...hs, 1e-9), mn = Math.min(...hs, 0);
+        g.beginPath();
+        hs.forEach((v, i) => { const x = padL + (hs.length === 1 ? 0 : i / (hs.length - 1) * pw), y = padT + (1 - (v - mn) / (mx - mn || 1)) * ph; if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+        g.strokeStyle = p.sky; g.lineWidth = 2.2; g.stroke();
+        hs.forEach((v, i) => { const x = padL + (hs.length === 1 ? 0 : i / (hs.length - 1) * pw), y = padT + (1 - (v - mn) / (mx - mn || 1)) * ph; dot(g, x, y, 2.6, p.sky); });
+        g.fillStyle = p.muted; g.font = '600 9.5px ui-monospace, monospace';
+        g.fillText('start ' + fmt(hs[0], 3), padL, H - 4);
+        g.fillText('now ' + fmt(hs[hs.length - 1], 3), W - padR - 86, H - 4);
+      } else {
+        const ins = S.elbow ? S.elbow.inertias : [];
+        if (!ins.length) return;
+        const mx = Math.max(...ins, 1e-9), mn = Math.min(...ins, 0);
+        const best = elbowBest(ins);
+        const X = i => padL + (ins.length === 1 ? 0 : i / (ins.length - 1) * pw);
+        const Y = v => padT + (1 - (v - mn) / (mx - mn || 1)) * ph;
+        g.beginPath(); ins.forEach((v, i) => { if (i) g.lineTo(X(i), Y(v)); else g.moveTo(X(i), Y(v)); });
+        g.strokeStyle = p.violet; g.lineWidth = 2; g.stroke();
+        ins.forEach((v, i) => {
+          const isCur = (i + 1) === (S.res ? S.res.k : -1), isBest = (i + 1) === best;
+          dot(g, X(i), Y(v), isCur ? 4.6 : 2.8, isCur ? p.orange : isBest ? p.green : p.violet, isBest ? p.green : null, 2);
+        });
+        g.fillStyle = p.muted; g.font = '600 9.5px ui-monospace, monospace';
+        ins.forEach((v, i) => { if (i === 0 || i === ins.length - 1 || (i + 1) === (S.res ? S.res.k : -1)) g.fillText(String(i + 1), X(i) - 3, H - 4); });
+        g.fillStyle = p.green; g.fillText('elbow k=' + best, padL + 2, padT + 8);
+      }
+    }
+    function draw() {
+      if (tab.histC) drawMini(tab.histC, 'hist');
+      if (tab.elbowC) drawMini(tab.elbowC, 'elbow');
+      if (!c || !S.res) return;
+      const f = fitCanvas(c); if (!f) return;
+      const { g, W, H } = f, p = palette(), r = S.res, cols = CPAL(p);
+      const pad = 14, pw = W - pad * 2, ph = H - pad * 2;
+      const X = x => pad + x * pw, Y = y => pad + y * ph;
+      gridBackdrop(g, pad, pad, pw, ph, p);
+      const cs = r.centroids || [];
+      // Voronoi-ish fill: colour every 6px cell by nearest centroid for clean regions
+      if (cs.length) {
+        g.save(); g.globalAlpha = 0.16;
+        const stepPx = 8;
+        for (let px = 0; px < pw; px += stepPx) {
+          for (let py = 0; py < ph; py += stepPx) {
+            const x = px / pw, y = py / ph; let bi = 0, bd = Infinity;
+            for (let j = 0; j < cs.length; j++) { const d = (cs[j][0] - x) ** 2 + (cs[j][1] - y) ** 2; if (d < bd) { bd = d; bi = j; } }
+            g.fillStyle = cols[bi % cols.length]; g.fillRect(pad + px, pad + py, stepPx, stepPx);
+          }
+        }
+        g.restore();
+      }
+      // points
+      (r.assign || []).forEach((a, i) => {
+        const pt = S.pts[i]; if (!pt) return;
+        dot(g, X(pt[0]), Y(pt[1]), 3.6, cols[a % cols.length], rgba(p.panel, 0.85), 1);
+      });
+      // centroids
+      cs.forEach((cen, j) => {
+        const x = X(cen[0]), y = Y(cen[1]), col = cols[j % cols.length];
+        g.save(); g.lineWidth = 3.4; g.strokeStyle = rgba(p.panel, 0.95); g.beginPath(); g.moveTo(x - 7, y - 7); g.lineTo(x + 7, y + 7); g.moveTo(x + 7, y - 7); g.lineTo(x - 7, y + 7); g.stroke();
+        g.strokeStyle = col; g.lineWidth = 2.2; g.beginPath(); g.moveTo(x - 7, y - 7); g.lineTo(x + 7, y + 7); g.moveTo(x + 7, y - 7); g.lineTo(x - 7, y + 7); g.stroke(); g.restore();
+      });
+      g.strokeStyle = p.line2; g.lineWidth = 1; g.strokeRect(pad, pad, pw, ph);
+      g.fillStyle = p.muted; g.font = '600 11px ui-monospace, monospace';
+      g.fillText('k = ' + r.k + ' · iter ' + r.iter + ' · inertia ' + fmt(r.inertia, 4), pad + 6, pad + 15);
+    }
+    function bind() {
+      const u = tab.ui;
+      u.preset.addEventListener('change', () => { S.preset = u.preset.value; loadDataset(); });
+      u.k.addEventListener('input', () => { S.k = clamp(+u.k.value, 1, 8); $('#ml-clu-kv').textContent = S.k; });
+      u.k.addEventListener('change', () => { reinit(); });
+      u.seed.addEventListener('change', () => { S.seed = clamp(parseInt(u.seed.value, 10) || 42, 1, 99999); $('#ml-clu-seedv').textContent = S.seed; reinit(); });
+      u.run.addEventListener('click', () => {
+        if (S.running) { stop(); return; }
+        if (!S.res || S.res.changed === false) return;
+        if (reducedMotion()) { for (let i = 0; i < 12 && S.res && S.res.changed !== false; i++) stepOnce(); return; }
+        S.running = true; u.run.textContent = '⏸ Pause'; syncLoop();
+      });
+      $('#ml-clu-step').addEventListener('click', () => { stop(); stepOnce(); });
+      $('#ml-clu-reset').addEventListener('click', reinit);
+      $('#ml-clu-newseed').addEventListener('click', () => { S.seed = (S.seed * 7919 + 13) % 99999 + 1; u.seed.value = S.seed; $('#ml-clu-seedv').textContent = S.seed; reinit(); });
+      c.addEventListener('click', ev => {
+        if (S.pts.length >= 300) return;
+        const q = canvasPos(c, ev), cr = c.getBoundingClientRect();
+        const x = (q.x * cr.width - 14) / (cr.width - 28), y = (q.y * cr.height - 14) / (cr.height - 28);
+        if (x < 0 || x > 1 || y < 0 || y > 1) return;
+        S.pts.push([x, y]); S.added++;
+        reinit();
+      });
+    }
+    tab.activate = function () { draw(); };
+    tab.looping = function () { return S.running; };
+    let acc = 0;
+    tab.tick = function (dt) { acc += dt; if (acc < 170) return; acc = 0; if (S.running) stepOnce(); };
+    tab.stop = stop;
+    tab.snap = function () {
+      const r = S.res || {};
+      return { preset: S.preset, k: S.k, iter: r.iter || 0, inertia: r.inertia, changed: r.changed, converged: S.everConverged, added: S.added, elbowLen: S.elbow ? S.elbow.inertias.length : 0 };
+    };
+    tab.tasks = [
+      { id: 'clu-3blobs', label: '<b>Converge:</b> run k = 3 on the 3 blobs dataset until it converges with inertia below 0.25.', test: s => s.preset === 'blobs3' && s.k === 3 && s.changed === false && s.iter > 0 && s.inertia < 0.25 },
+      { id: 'clu-elbow', label: '<b>Elbow:</b> on the 4 blobs dataset, check the elbow chart, choose k = 4 and converge.', test: s => s.preset === 'blobs4' && s.k === 4 && s.changed === false && s.iter > 0 && s.elbowLen === 8 },
+      { id: 'clu-add', label: '<b>Experiment:</b> add at least 5 points by clicking the plot, then run the algorithm.', test: s => s.added >= 5 && s.iter >= 1 },
+    ];
+    return tab;
+  }
+
+  /* ======================================================================
+     TAB 4 — OVERFIT LAB (polynomial ridge regression)
+     ====================================================================== */
+  function makeOverfit() {
+    const DS = {
+      noisy14: { label: 'Noisy sine — 14 train points', n: 14, noise: 0.28, freq: 1.6, seed: 12345 },
+      noisy40: { label: 'Noisy sine — 40 train points', n: 40, noise: 0.25, freq: 1.6, seed: 999 },
+      sparse: { label: 'Sparse — 10 train points', n: 10, noise: 0.12, freq: 2.4, seed: 77 },
+    };
+    const LAMBDAS = [0, 0.001, 0.01, 0.05, 0.2, 1];
+    const S = { ds: 'noisy14', degree: 3, lambda: 0.01, res: null, sweep: [], train: [], test: [], tried: new Set(), baselineTest: null, ranSweep: false };
+    let c = null, sweepC = null;
+    const tab = { id: 'overfit', tasks: [] };
+
+    function genData(name) {
+      const d = DS[name], r = lcg(d.seed), train = [], test = [];
+      for (let i = 0; i < d.n; i++) { const x = -1 + 2 * i / (d.n - 1); train.push([x, Math.sin(d.freq * x) + (r() * 2 - 1) * d.noise]); }
+      for (let i = 0; i < 80; i++) { const x = -1 + 2 * i / 79; test.push([x, Math.sin(d.freq * x)]); }
+      return { train, test };
+    }
+    function flatData(name) {
+      const d = genData(name);
+      return d.train.flat().concat(d.test.flat());
+    }
+    tab.build = function (panel) {
+      panel.innerHTML = `
+        <div class="ml-panel-head"><h3><span class="ml-level">Intermediate</span> Overfit Lab — bias, variance and regularisation</h3>
+          <p>Fit a polynomial to noisy training points and watch the classic U-curve: as degree rises, training error keeps falling while test error bottoms out and then climbs. Ridge (λ) shrinks the coefficients and pulls the curve back to sanity.</p></div>
+        <div class="ml-layout">
+          <div class="ml-stack">
+            <div class="ml-card ml-flush">
+              <div class="ml-canvas-wrap ml-wide"><canvas id="ml-ov-canvas" role="img" aria-label="Polynomial fit drawn over training points, the true function and test points"></canvas></div>
+              <p class="ml-canvas-hint" style="padding:0 4px">Dash-dot teal = true function; dots = training data (with noise); faint dots = noise-free test points; thick orange = fitted model. Chebyshev basis fitted in Rust by ridge regression.</p>
+            </div>
+            <div class="ml-card">
+              <h4>Model complexity &amp; regularisation</h4>
+              <div class="ml-grid2" style="margin-bottom:10px">
+                <label class="ml-field"><span>Dataset</span>
+                  <select id="ml-ov-ds"><option value="noisy14" selected>Noisy sine — 14 train points</option><option value="noisy40">Noisy sine — 40 train points</option><option value="sparse">Sparse — 10 train points</option></select></label>
+                <label class="ml-field"><span>Polynomial degree: <b id="ml-ov-degv">3</b></span>
+                  <input type="range" id="ml-ov-degree" min="1" max="9" step="1" value="3"></label>
+              </div>
+              <div class="ml-field" style="margin-bottom:6px"><span>Ridge penalty λ (0 = plain least squares) — <b id="ml-ov-lamv">0.01</b></span>
+                <div class="ml-seg" id="ml-ov-lambda" role="group" aria-label="Ridge lambda">
+                  <button type="button" data-lam="0">0</button><button type="button" data-lam="0.001">0.001</button><button type="button" data-lam="0.01" class="active">0.01</button><button type="button" data-lam="0.05">0.05</button><button type="button" data-lam="0.2">0.2</button><button type="button" data-lam="1">1</button>
+                </div></div>
+              <div class="ml-row" style="margin-top:10px">
+                <button class="ml-btn ml-primary" id="ml-ov-fit">Fit model</button>
+                <span class="ml-chip" id="ml-ov-hint">λ penalises Σ cₖ² (k ≥ 1) — test MSE is computed on 80 noise-free points.</span>
+              </div>
+            </div>
+          </div>
+          <div class="ml-stack">
+            <div class="ml-card"><h4>Train vs test</h4>
+              <div class="ml-stats">
+                <div class="ml-stat"><small>train MSE</small><b data-stat="trainMse">—</b></div>
+                <div class="ml-stat"><small>test MSE</small><b data-stat="testMse">—</b></div>
+                <div class="ml-stat"><small>train R²</small><b data-stat="trainR2">—</b></div>
+                <div class="ml-stat"><small>test R²</small><b data-stat="testR2">—</b></div>
+              </div>
+              <div class="ml-note" id="ml-ov-note" style="margin-top:10px">Loading…</div>
+              <h4 style="margin-top:12px;font-size:12px;color:var(--rr-muted)">Error vs degree at current λ — the U-curve</h4>
+              <canvas id="ml-ov-sweep" role="img" aria-label="Train and test mean squared error across polynomial degrees 1 to 9" style="width:100%;height:150px;display:block;border-radius:10px;background:var(--rr-panel-2);border:1px solid var(--rr-line)"></canvas>
+              <div class="ml-row" style="margin-top:8px;font:600 11px var(--rr-font-mono);color:var(--rr-muted)">
+                <span class="ml-chip" style="color:var(--rr-sky)">— train MSE</span><span class="ml-chip" style="color:var(--rr-orange)">— test MSE</span>
+              </div>
+            </div>
+            <div class="ml-card"><h4>Why it exists · how it works · where it is used</h4>
+              <ul class="ml-explain">
+                <li><b>Why</b>A flexible model can memorise noise in the training set (“overfitting”). It then looks perfect on data it has seen and fails on new data — the central problem of applied ML.</li>
+                <li><b>How</b>Rust fits ŷ = Σ cₖ·Tₖ(x) using Chebyshev polynomials Tₖ (T₀=1, T₁=x, Tₖ=2x·Tₖ₋₁ − Tₖ₋₂). Plain least squares picks c to minimise train MSE. Ridge adds a penalty λ·Σ cₖ² for k ≥ 1, shrinking wiggly high-order terms.</li>
+                <li><b>Reading the chart</b>Left side (low degree or huge λ): both errors high — <b>underfitting</b> (bias). Right side (degree 9, λ = 0): train MSE tiny, test MSE high — <b>overfitting</b> (variance). The sweet spot is the bottom of the U.</li>
+                <li><b>Where</b>Every model-selection decision: polynomial regression, deep networks, trees, feature engineering. Regularisation is why big models can still generalise.</li>
+                <li><b>Limitation</b>This 1-D demo uses a fixed noise-free test set; real projects need cross-validation and a held-out test set that is never tuned against.</li>
+              </ul>
+            </div>
+            <div class="ml-card"><h4>Tasks</h4><div id="ml-ov-tasks-host"></div></div>
+          </div>
+        </div>`;
+      $('#ml-ov-tasks-host', panel).innerHTML = taskListHTML('overfit');
+      tab.ui = { tasks: $('#ml-ov-tasks', panel), ds: $('#ml-ov-ds', panel), degree: $('#ml-ov-degree', panel), lamSeg: $('#ml-ov-lambda', panel), note: $('#ml-ov-note', panel) };
+      c = $('#ml-ov-canvas', panel); sweepC = $('#ml-ov-sweep', panel);
+    };
+    tab.init = function () { loadData(); bind(); };
+    function loadData() {
+      const d = genData(S.ds); S.train = d.train; S.test = d.test; S.baselineTest = null; S.sweep = [];
+      fitAll();
+    }
+    function fitAll() {
+      if (!wasm) return;
+      const d = DS[S.ds], flat = S.train.flat().concat(S.test.flat());
+      withWasm(e => {
+        putF(e, flat);
+        const sw = [];
+        for (let deg = 1; deg <= 9; deg++) {
+          e.ml_poly_fit(d.n, 80, deg, S.lambda);
+          const r = out(e);
+          sw.push({ degree: deg, trainMse: r.trainMse, testMse: r.testMse });
+        }
+        e.ml_poly_fit(d.n, 80, S.degree, S.lambda);
+        S.res = out(e); S.sweep = sw; S.ranSweep = true;
+      });
+      S.tried.add(S.degree);
+      if (S.ds === 'noisy14' && S.degree === 9 && S.lambda === 0 && S.res) S.baselineTest = S.res.testMse;
+      updateUI(); draw(); checkTasks(tab);
+    }
+    function updateUI() {
+      const r = S.res; if (!r || !tab.ui) return;
+      setStats('overfit', {
+        trainMse: { v: fmt(r.trainMse, 4), c: r.trainMse < 0.02 ? 'good' : r.trainMse > 0.08 ? 'bad' : '' },
+        testMse: { v: fmt(r.testMse, 4), c: r.testMse < 0.03 ? 'good' : r.testMse > 0.08 ? 'bad' : '' },
+        trainR2: fmt(r.trainR2, 3), testR2: fmt(r.testR2, 3),
+      });
+      const gap = r.testMse - r.trainMse;
+      let msg;
+      if (r.trainMse > 0.05 && r.testMse > 0.05) msg = '📉 Underfitting: both train and test error are high. The model is too simple (low degree) or λ is too large — it misses the real pattern.';
+      else if (gap > 0.006 && r.testMse > 0.015) msg = '⚠️ Overfitting: training MSE is ' + fmt(r.trainMse, 4) + ' but test MSE is ' + fmt(r.testMse, 4) + ' — the model is fitting noise. Try a lower degree or add ridge (λ > 0).';
+      else msg = '✓ Good generalisation: the gap between train MSE (' + fmt(r.trainMse, 4) + ') and test MSE (' + fmt(r.testMse, 4) + ') is small. Try degree 9 with λ = 0 on Noisy sine 14 to see overfitting.';
+      if (S.baselineTest != null && S.ds === 'noisy14' && S.degree === 9 && S.lambda > 0) msg += ' Test MSE at λ = 0 was ' + fmt(S.baselineTest, 4) + ' → now ' + fmt(r.testMse, 4) + '.';
+      tab.ui.note.textContent = msg;
+    }
+    function evalPoly(coef, x) {
+      const T = [1]; if (coef.length > 1) T.push(x);
+      for (let k = 2; k < coef.length; k++) T.push(2 * x * T[k - 1] - T[k - 2]);
+      let y = 0; for (let k = 0; k < coef.length; k++) y += coef[k] * T[k];
+      return y;
+    }
+    function draw() {
+      const r = S.res; if (!r) return;
+      const d = DS[S.ds], freq = d.freq;
+      // main plot
+      if (c) {
+        const f = fitCanvas(c); if (f) {
+          const { g, W, H } = f, p = palette(), pad = 26, pw = W - pad * 2, ph = H - pad * 2;
+          const YR = 1.9;
+          const X = x => pad + (x + 1) / 2 * pw, Y = y => pad + (1 - (clamp(y, -YR, YR) + YR) / (2 * YR)) * ph;
+          gridBackdrop(g, pad, pad, pw, ph, p);
+          g.save(); g.beginPath(); g.rect(pad, pad, pw, ph); g.clip();
+          // zero line
+          g.beginPath(); g.moveTo(pad, Y(0)); g.lineTo(pad + pw, Y(0)); g.strokeStyle = rgba(p.muted, 0.35); g.lineWidth = 1; g.stroke();
+          // true function
+          g.beginPath();
+          for (let i = 0; i <= 200; i++) { const x = -1 + 2 * i / 200, y = Math.sin(freq * x); if (i) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); }
+          g.setLineDash([7, 4, 2, 4]); g.strokeStyle = p.teal; g.lineWidth = 2; g.stroke(); g.setLineDash([]);
+          // test points
+          for (const [x, y] of S.test) dot(g, X(x), Y(y), 2, rgba(p.muted, 0.45));
+          // fitted curve
+          g.beginPath();
+          for (let i = 0; i <= 240; i++) { const x = -1 + 2 * i / 240, y = evalPoly(r.coef, x); if (i) g.lineTo(X(x), Y(y)); else g.moveTo(X(x), Y(y)); }
+          g.strokeStyle = p.orange; g.lineWidth = 3; g.stroke();
+          // train points
+          for (const [x, y] of S.train) dot(g, X(x), Y(y), 4.5, p.violet, rgba(p.panel, 0.95), 1.4);
+          g.restore();
+          g.strokeStyle = p.line2; g.lineWidth = 1; g.strokeRect(pad, pad, pw, ph);
+          g.fillStyle = p.muted; g.font = '600 11px ui-monospace, Menlo, monospace';
+          g.fillText('-1', pad - 3, H - 8); g.fillText('+1', pad + pw - 12, H - 8); g.fillText('x', pad + pw / 2 - 3, H - 8);
+          legend(g, pad + 6, pad + 14, [['true function', p.teal, 'dash'], ['train data', p.violet, 'dot'], ['fitted', p.orange, 'line']], p);
+          g.fillStyle = rgba(p.ink, 0.9); g.font = '700 12px ui-monospace, Menlo, monospace';
+          g.fillText('degree ' + r.degree + ' · λ ' + r.lambda, pad + pw - 134, pad + 16);
+        }
+      }
+      // sweep chart
+      if (sweepC) {
+        const f = fitCanvas(sweepC); if (f) {
+          const { g, W, H } = f, p = palette(), padL = 34, padR = 10, padT = 12, padB = 20, pw = W - padL - padR, ph = H - padT - padB;
+          g.fillStyle = p.panel2; g.fillRect(0, 0, W, H);
+          const all = S.sweep.flatMap(s => [s.trainMse, s.testMse]);
+          const mx = Math.max(0.02, Math.min(Math.max(...all) * 1.1, 1.2));
+          const X = deg => padL + (deg - 1) / 8 * pw, Y = v => padT + (1 - clamp(v / mx, 0, 1)) * ph;
+          g.strokeStyle = p.line; g.lineWidth = 1;
+          for (let k = 1; k <= 4; k++) { const y = padT + k / 4 * ph; g.beginPath(); g.moveTo(padL, y); g.lineTo(padL + pw, y); g.stroke(); g.fillStyle = p.faint; g.font = '600 9px ui-monospace, monospace'; g.fillText(fmt(mx * (1 - k / 4), 2), 2, y + 3); }
+          for (let d = 1; d <= 9; d++) { g.fillStyle = d === S.degree ? p.ink : p.faint; g.fillText(String(d), X(d) - 3, H - 5); }
+          g.fillStyle = rgba(p.orange, 0.10); g.fillRect(X(S.degree) - (pw / 16), padT, pw / 8, ph);
+          const line = (key, col) => {
+            g.beginPath(); S.sweep.forEach((s, i) => { const x = X(s.degree), y = Y(s[key]); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+            g.strokeStyle = col; g.lineWidth = 2.2; g.stroke();
+            S.sweep.forEach(s => dot(g, X(s.degree), Y(s[key]), s.degree === S.degree ? 4.4 : 2.8, col));
+          };
+          line('trainMse', p.sky); line('testMse', p.orange);
+          g.fillStyle = p.muted; g.font = '600 9.5px ui-monospace, monospace'; g.fillText('deg', W - 26, H - 5);
+        }
+      }
+    }
+    function bind() {
+      const u = tab.ui;
+      u.ds.addEventListener('change', () => { S.ds = u.ds.value; S.tried = new Set(); loadData(); });
+      u.degree.addEventListener('input', () => { S.degree = clamp(+u.degree.value, 1, 9); $('#ml-ov-degv').textContent = S.degree; fitAll(); });
+      u.lamSeg.addEventListener('click', ev => {
+        const b = ev.target.closest('button[data-lam]'); if (!b) return;
+        S.lambda = +b.getAttribute('data-lam');
+        $$('button', u.lamSeg).forEach(x => x.classList.toggle('active', x === b));
+        $('#ml-ov-lamv').textContent = String(S.lambda);
+        fitAll();
+      });
+      $('#ml-ov-fit').addEventListener('click', fitAll);
+    }
+    tab.activate = function () { draw(); };
+    tab.snap = function () {
+      const r = S.res || {};
+      return { ds: S.ds, degree: S.degree, lambda: S.lambda, trainMse: r.trainMse, testMse: r.testMse, baselineTest: S.baselineTest, tried: Array.from(S.tried), sweepLen: S.sweep.length };
+    };
+    tab.tasks = [
+      { id: 'ov-overfit', label: '<b>See overfitting:</b> on Noisy sine — 14 points, set degree 9 and λ = 0. Train MSE &lt; 0.02 while test MSE &gt; 0.02.', test: s => s.ds === 'noisy14' && s.degree === 9 && s.lambda === 0 && s.trainMse < 0.02 && s.testMse > 0.02 },
+      { id: 'ov-ridge', label: '<b>Fix it:</b> keep degree 9 on Noisy sine — 14 points, then add ridge (λ ≥ 0.001) so test MSE drops clearly below the λ = 0 baseline.', test: s => s.ds === 'noisy14' && s.degree === 9 && s.lambda > 0 && s.baselineTest != null && s.testMse < s.baselineTest - 0.0015 },
+      { id: 'ov-underfit', label: '<b>Underfitting:</b> make a model where both train MSE and test MSE are above 0.05 (degree 1 or λ = 1).', test: s => s.trainMse > 0.05 && s.testMse > 0.05 },
+      { id: 'ov-sweep', label: '<b>Sweep complexity:</b> try both degree 1 and degree 9 with the sweep chart visible, and find where the test-error curve bottoms out.', test: s => s.tried.includes(1) && s.tried.includes(9) && s.sweepLen === 9 },
+    ];
+    return tab;
+  }
+
+  /* ======================================================================
+     TAB 5 — NEURAL NET (2 → H → 1 MLP, Adam)
+     ====================================================================== */
+  function makeNeural() {
+    const S = { ds: 'xor', hidden: 4, lr: 0.08, act: 0, seed: 7, addClass: 0, running: false, res: null, grid: null, lossHist: [], acc: 0 };
+    let c = null, netC = null, lossC = null;
+    const tab = { id: 'neural', tasks: [] };
+
+    function gen(name) {
+      const r = lcg(99), p = [];
+      if (name === 'xor') {
+        for (const [cx, cy, l] of [[0.2, 0.2, 0], [0.8, 0.8, 0], [0.2, 0.8, 1], [0.8, 0.2, 1]]) {
+          for (let i = 0; i < 6; i++) p.push(cx + (i % 3 - 1) * 0.05, cy + (Math.floor(i / 3) - 0.5) * 0.06, l);
+        }
+      } else if (name === 'circles') {
+        for (let i = 0; i < 20; i++) {
+          const a = r() * Math.PI * 2, rad = 0.05 + r() * 0.09;
+          p.push(0.5 + Math.cos(a) * rad, 0.5 + Math.sin(a) * rad, 1);
+          const b = r() * Math.PI * 2, ro = 0.27 + r() * 0.09;
+          p.push(0.5 + Math.cos(b) * ro, 0.5 + Math.sin(b) * ro, 0);
+        }
+      } else {
+        for (let i = 0; i < 24; i++) {
+          const t = Math.PI * i / 23;
+          p.push(0.5 + 0.34 * Math.cos(t) + (r() - 0.5) * 0.04, 0.60 - 0.28 * Math.sin(t) + (r() - 0.5) * 0.04, 0);
+          p.push(0.5 - 0.34 * Math.cos(t) + (r() - 0.5) * 0.04, 0.40 + 0.28 * Math.sin(t) + (r() - 0.5) * 0.04, 1);
+        }
+      }
+      return p;
+    }
+    tab.build = function (panel) {
+      panel.innerHTML = `
+        <div class="ml-panel-head"><h3><span class="ml-level">Advanced</span> Neural Net — a 2 → H → 1 MLP learning XOR</h3>
+          <p>A tiny multilayer perceptron trained with <b>Adam</b> inside Rust. The background is the network's probability of class 1 on a 120 × 90 grid after every update — watch it bend from a straight line into a shape that solves XOR, Circles or Moons.</p></div>
+        <div class="ml-layout">
+          <div class="ml-stack">
+            <div class="ml-card ml-flush">
+              <div class="ml-canvas-wrap"><canvas id="ml-nn-canvas" role="img" aria-label="Neural network decision regions with data points"></canvas></div>
+              <p class="ml-canvas-hint" style="padding:0 4px">Click to add a point of the selected class. Recommended: tanh, 4 hidden units, lr 0.08 — 200–400 epochs solves all three datasets.</p>
+            </div>
+            <div class="ml-card">
+              <h4>Architecture &amp; training</h4>
+              <div class="ml-grid2" style="margin-bottom:10px">
+                <label class="ml-field"><span>Dataset</span>
+                  <select id="ml-nn-ds"><option value="xor" selected>XOR quadrants</option><option value="circles">Circles</option><option value="moons">Two moons</option></select></label>
+                <label class="ml-field"><span>Activation</span>
+                  <div class="ml-seg" id="ml-nn-act" role="group" aria-label="Hidden activation">
+                    <button type="button" data-act="0" class="active">tanh</button><button type="button" data-act="1">ReLU</button>
+                  </div></label>
+              </div>
+              <div class="ml-grid2" style="margin-bottom:10px">
+                <label class="ml-field"><span>Hidden units: <b id="ml-nn-hv">4</b></span><input type="range" id="ml-nn-hidden" min="1" max="8" step="1" value="4"></label>
+                <label class="ml-field"><span>Learning rate</span>
+                  <select id="ml-nn-lr"><option value="0.005">0.005</option><option value="0.01">0.01</option><option value="0.03">0.03</option><option value="0.08" selected>0.08</option><option value="0.15">0.15</option><option value="0.3">0.30</option></select></label>
+              </div>
+              <div class="ml-row" style="margin-bottom:10px">
+                <span style="font:600 11px var(--rr-font-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--rr-muted)">Add points as</span>
+                <div class="ml-seg" id="ml-nn-class" role="group" aria-label="Class to add on click"><button type="button" data-cls="0" class="active">● Class 0</button><button type="button" data-cls="1">● Class 1</button></div>
+              </div>
+              <div class="ml-row">
+                <button class="ml-btn ml-primary" id="ml-nn-run">▶ Train</button>
+                <button class="ml-btn" id="ml-nn-step20">+20 epochs</button>
+                <button class="ml-btn" id="ml-nn-step100">+100 epochs</button>
+                <button class="ml-btn" id="ml-nn-reset">⟲ Reset weights</button>
+                <button class="ml-btn" id="ml-nn-seed">🎲 New seed</button>
+              </div>
+            </div>
+          </div>
+          <div class="ml-stack">
+            <div class="ml-card"><h4>Live state</h4>
+              <div class="ml-stats">
+                <div class="ml-stat"><small>epoch</small><b data-stat="epoch">0</b></div>
+                <div class="ml-stat"><small>loss (BCE)</small><b data-stat="loss">0</b></div>
+                <div class="ml-stat"><small>accuracy</small><b data-stat="acc">0%</b></div>
+                <div class="ml-stat"><small>params</small><b data-stat="params">—</b></div>
+              </div>
+              <div class="ml-note" id="ml-nn-note" style="margin-top:10px">Loading…</div>
+              <div class="ml-grid2" style="margin-top:10px">
+                <div><h4 style="font-size:12px;color:var(--rr-muted)">Network diagram</h4><canvas id="ml-nn-net" role="img" aria-label="Diagram of the 2 to H to 1 network with weighted edges" style="width:100%;height:132px;display:block;border-radius:10px;background:var(--rr-panel-2);border:1px solid var(--rr-line)"></canvas></div>
+                <div><h4 style="font-size:12px;color:var(--rr-muted)">Loss curve</h4><canvas id="ml-nn-loss" role="img" aria-label="Training loss over epochs" style="width:100%;height:132px;display:block;border-radius:10px;background:var(--rr-panel-2);border:1px solid var(--rr-line)"></canvas></div>
+              </div>
+            </div>
+            <div class="ml-card"><h4>Why it exists · how it works · where it is used</h4>
+              <ul class="ml-explain">
+                <li><b>Why</b>Some patterns cannot be separated by a straight line — XOR is the classic proof. A hidden layer learns new features so the output layer can combine them.</li>
+                <li><b>How</b>Inputs (x, y) feed H hidden neurons: hⱼ = activation(bⱼ + w₁ⱼ·x + w₂ⱼ·y). One output neuron squashes Σ vⱼhⱼ + c into a probability with the sigmoid. Backpropagation computes every gradient; <b>Adam</b> adapts a per-parameter step size. Loss is binary cross-entropy.</li>
+                <li><b>Activation</b>tanh bends smoothly (great for XOR); ReLU is cheap and common in deep nets but can leave dead neurons, especially with a high learning rate.</li>
+                <li><b>Where</b>The same building block scales up into image classifiers, speech models and language models — only the size and data change.</li>
+                <li><b>Limitation</b>Tiny nets can get stuck in local plateaus (“dead” XOR with all points predicted 0.5). Try another seed, wider layer or lower learning rate.</li>
+              </ul>
+            </div>
+            <div class="ml-card"><h4>Tasks</h4><div id="ml-nn-tasks-host"></div></div>
+          </div>
+        </div>`;
+      $('#ml-nn-tasks-host', panel).innerHTML = taskListHTML('neural');
+      tab.ui = { tasks: $('#ml-nn-tasks', panel), ds: $('#ml-nn-ds', panel), act: $('#ml-nn-act', panel), hidden: $('#ml-nn-hidden', panel), lr: $('#ml-nn-lr', panel), cls: $('#ml-nn-class', panel), run: $('#ml-nn-run', panel), note: $('#ml-nn-note', panel) };
+      c = $('#ml-nn-canvas', panel); netC = $('#ml-nn-net', panel); lossC = $('#ml-nn-loss', panel);
+    };
+    tab.init = function () { reset(); bind(); };
+    function stop() { S.running = false; if (tab.ui) tab.ui.run.textContent = '▶ Train'; syncLoop(); }
+    function reset() {
+      stop();
+      S.pts = gen(S.ds); S.lossHist = [];
+      withWasm(e => {
+        putF(e, S.pts); e.ml_nn_init(S.pts.length / 3, S.hidden, S.lr, S.act, S.seed);
+        S.res = out(e); S.grid = gridSnap(e);
+      });
+      if (S.res) { S.lossHist.push({ e: 0, loss: S.res.loss }); S.acc = 0; }
+      updateUI(); draw(); checkTasks(tab);
+    }
+    function train(k) {
+      if (!wasm || !S.res) return;
+      if (S.res.epoch >= 4000) { stop(); return; }
+      withWasm(e => { e.ml_nn_train(k); S.res = out(e); S.grid = gridSnap(e); });
+      S.lossHist.push({ e: S.res.epoch, loss: S.res.loss });
+      if (S.lossHist.length > 500) S.lossHist.splice(0, S.lossHist.length - 500);
+      if (S.res.acc >= 0.995 && S.res.loss < 0.03) stop();
+      updateUI(); draw(); checkTasks(tab);
+    }
+    function updateUI() {
+      const r = S.res; if (!r || !tab.ui) return;
+      setStats('neural', {
+        epoch: String(r.epoch), loss: fmt(r.loss, 4), acc: { v: pct(r.acc, 1), c: r.acc >= 0.95 ? 'good' : r.acc >= 0.75 ? 'warn' : '' },
+        params: String(r.w1.length + r.b1.length + r.w2.length + 1),
+      });
+      const note = r.acc >= 0.99 ? '✓ Dataset solved — ' + pct(r.acc, 0) + ' accuracy. Add a few points or switch datasets to see the boundary adapt.' :
+        r.acc <= 0.55 && r.epoch > 120 ? '⚠️ Plateau: the network is predicting nearly one class (loss ≈ 0.69). Try a new seed, more hidden units, or tanh.' :
+        'Training — ' + r.hidden + ' hidden units (' + (r.act ? 'ReLU' : 'tanh') + '), Adam lr ' + r.lr + ', seed ' + S.seed + '.';
+      tab.ui.note.textContent = note;
+    }
+    function draw() {
+      const r = S.res, gr = S.grid; if (!r) return;
+      // decision surface + points
+      if (c && gr) {
+        const f = fitCanvas(c); if (f) {
+          const { g, W, H } = f, p = palette(), pad = 14, pw = W - pad * 2, ph = H - pad * 2;
+          gridBackdrop(g, pad, pad, pw, ph, p);
+          const off = document.createElement('canvas'); off.width = gr.w; off.height = gr.h;
+          const og = off.getContext('2d'), img = og.createImageData(gr.w, gr.h);
+          const A = hexRGB(p.violet), B = hexRGB(p.orange);
+          for (let i = 0; i < gr.w * gr.h; i++) {
+            const v = clamp(gr.data[i], 0, 1);
+            img.data[i * 4] = A[0] + (B[0] - A[0]) * v; img.data[i * 4 + 1] = A[1] + (B[1] - A[1]) * v; img.data[i * 4 + 2] = A[2] + (B[2] - A[2]) * v; img.data[i * 4 + 3] = 128;
+          }
+          og.putImageData(img, 0, 0);
+          g.drawImage(off, pad, pad, pw, ph);
+          for (let i = 0; i < S.pts.length; i += 3) {
+            const x = S.pts[i], y = S.pts[i + 1], l = S.pts[i + 2];
+            const gx = clamp(Math.floor(x * gr.w), 0, gr.w - 1), gy = clamp(Math.floor(y * gr.h), 0, gr.h - 1);
+            const wrong = (gr.data[gy * gr.w + gx] >= 0.5 ? 1 : 0) !== l;
+            const px = pad + x * pw, py = pad + y * ph;
+            if (wrong) dot(g, px, py, 6.5, null, p.red, 2);
+            dot(g, px, py, 4.2, l === 1 ? p.orange : p.violet, rgba(p.panel, 0.95), 1.5);
+          }
+          g.strokeStyle = p.line2; g.lineWidth = 1; g.strokeRect(pad, pad, pw, ph);
+          legend(g, pad + 6, pad + 14, [['class 0', p.violet, 'dot'], ['class 1', p.orange, 'dot'], ['misclassified', p.red, 'ring']], p);
+        }
+      }
+      // network diagram
+      if (netC) {
+        const f = fitCanvas(netC); if (f) {
+          const { g, W, H } = f, p = palette();
+          g.fillStyle = p.panel2; g.fillRect(0, 0, W, H);
+          const h = r.hidden, colX = [W * 0.16, W * 0.5, W * 0.84];
+          const ys = n => { const out = []; for (let i = 0; i < n; i++) out.push(H * (i + 1) / (n + 1)); if (n === 1) out[0] = H / 2; return out; };
+          const inY = [H * 0.3, H * 0.7], hidY = ys(h), outY = H / 2;
+          const edge = (x1, y1, x2, y2, w) => {
+            const a = clamp(Math.abs(w) / 2, 0.12, 1);
+            g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2);
+            g.strokeStyle = w >= 0 ? rgba(p.orange, a) : rgba(p.sky, a); g.lineWidth = clamp(Math.abs(w) * 2.2, 0.8, 5); g.stroke();
+          };
+          for (let j = 0; j < h; j++) for (let i = 0; i < 2; i++) edge(colX[0], inY[i], colX[1], hidY[j], r.w1[j * 2 + i]);
+          for (let j = 0; j < h; j++) edge(colX[1], hidY[j], colX[2], outY, r.w2[j]);
+          const node = (x, y, col, label) => { dot(g, x, y, 8, col, rgba(p.panel, 0.95), 2); if (label) { g.fillStyle = p.ink; g.font = '700 9px ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, x + 13, y); } };
+          node(colX[0], inY[0], p.violet, 'x'); node(colX[0], inY[1], p.violet, 'y');
+          for (let j = 0; j < h; j++) node(colX[1], hidY[j], r.b1[j] >= 0 ? p.orange : p.sky);
+          node(colX[2], outY, r.b2 >= 0 ? p.orange : p.sky, 'ŷ');
+          g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+          g.fillStyle = p.muted; g.font = '600 9.5px ui-monospace, monospace';
+          g.fillText('2 → ' + h + ' → 1 · ' + (r.act ? 'ReLU' : 'tanh'), 6, 12);
+        }
+      }
+      // loss curve
+      if (lossC) {
+        const f = fitCanvas(lossC); if (f) {
+          const { g, W, H } = f, p = palette(), padL = 10, padR = 10, padT = 10, padB = 14;
+          const pw = W - padL - padR, ph = H - padT - padB;
+          g.fillStyle = p.panel2; g.fillRect(0, 0, W, H);
+          const hs = S.lossHist;
+          if (hs.length > 1) {
+            const eMax = Math.max(hs[hs.length - 1].e, 1), lMax = Math.max(...hs.map(q => q.loss), 0.05);
+            g.beginPath();
+            hs.forEach((q, i) => { const x = padL + q.e / eMax * pw, y = padT + (1 - clamp(q.loss / lMax, 0, 1)) * ph; if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+            g.strokeStyle = p.orange; g.lineWidth = 2; g.stroke();
+            g.fillStyle = p.muted; g.font = '600 9px ui-monospace, monospace';
+            g.fillText('epoch ' + hs[hs.length - 1].e + ' · loss ' + fmt(hs[hs.length - 1].loss, 3), padL + 2, H - 3);
+          } else { g.fillStyle = p.muted; g.font = '600 10px ui-monospace, monospace'; g.fillText('train to see the loss curve', padL + 4, H / 2); }
+        }
+      }
+    }
+    function hexRGB(hx) {
+      const s = String(hx).trim();
+      if (s[0] !== '#' || (s.length !== 7 && s.length !== 4)) return [128, 128, 128];
+      const n = s.length === 4 ? s.slice(1).split('').map(ch => ch + ch).join('') : s.slice(1);
+      return [parseInt(n.slice(0, 2), 16), parseInt(n.slice(2, 4), 16), parseInt(n.slice(4, 6), 16)];
+    }
+    function restartKeepPts() { S.lossHist = []; stop(); withWasm(e => { putF(e, S.pts); e.ml_nn_init(S.pts.length / 3, S.hidden, S.lr, S.act, S.seed); S.res = out(e); S.grid = gridSnap(e); }); if (S.res) S.lossHist.push({ e: 0, loss: S.res.loss }); updateUI(); draw(); checkTasks(tab); }
+    function bind() {
+      const u = tab.ui;
+      u.ds.addEventListener('change', () => { S.ds = u.ds.value; reset(); });
+      u.act.addEventListener('click', ev => { const b = ev.target.closest('button[data-act]'); if (!b) return; S.act = +b.getAttribute('data-act'); $$('button', u.act).forEach(x => x.classList.toggle('active', x === b)); restartKeepPts(); });
+      u.hidden.addEventListener('input', () => { S.hidden = clamp(+u.hidden.value, 1, 8); $('#ml-nn-hv').textContent = S.hidden; });
+      u.hidden.addEventListener('change', restartKeepPts);
+      u.lr.addEventListener('change', () => { S.lr = +u.lr.value; restartKeepPts(); });
+      u.cls.addEventListener('click', ev => { const b = ev.target.closest('button[data-cls]'); if (!b) return; S.addClass = +b.getAttribute('data-cls'); $$('button', u.cls).forEach(x => x.classList.toggle('active', x === b)); });
+      u.run.addEventListener('click', () => {
+        if (S.running) { stop(); return; }
+        if (!S.res) return;
+        if (reducedMotion()) { train(100); return; }
+        S.running = true; u.run.textContent = '⏸ Pause'; syncLoop();
+      });
+      $('#ml-nn-step20').addEventListener('click', () => { stop(); train(20); });
+      $('#ml-nn-step100').addEventListener('click', () => { stop(); train(100); });
+      $('#ml-nn-reset').addEventListener('click', restartKeepPts);
+      $('#ml-nn-seed').addEventListener('click', () => { S.seed = S.seed >= 97 ? 3 : S.seed + 17; restartKeepPts(); });
+      c.addEventListener('click', ev => {
+        const count = S.pts.length / 3; if (count >= 300) { toast('Point limit reached (300).'); return; }
+        const q = canvasPos(c, ev), cr = c.getBoundingClientRect();
+        const x = (q.x * cr.width - 14) / (cr.width - 28), y = (q.y * cr.height - 14) / (cr.height - 28);
+        if (x < 0 || x > 1 || y < 0 || y > 1) return;
+        S.pts.push(x, y, S.addClass); restartKeepPts();
+      });
+    }
+    tab.activate = function () { draw(); };
+    tab.looping = function () { return S.running; };
+    let acc = 0;
+    tab.tick = function (dt) { acc += dt; if (acc < 45) return; acc = 0; if (S.running) train(10); };
+    tab.stop = stop;
+    tab.snap = function () { const r = S.res || {}; return { ds: S.ds, epoch: r.epoch || 0, loss: r.loss, acc: r.acc || 0, hidden: S.hidden, act: S.act, seed: S.seed }; };
+    tab.tasks = [
+      { id: 'nn-xor', label: '<b>XOR:</b> reach ≥ 95% accuracy on the XOR quadrants dataset (tanh, 4 hidden, lr 0.08 works in ~200 epochs).', test: s => s.ds === 'xor' && s.acc >= 0.95 },
+      { id: 'nn-circles', label: '<b>Circles:</b> reach ≥ 90% accuracy on the Circles dataset.', test: s => s.ds === 'circles' && s.acc >= 0.90 },
+      { id: 'nn-moons', label: '<b>Moons:</b> reach ≥ 90% accuracy on the Two moons dataset.', test: s => s.ds === 'moons' && s.acc >= 0.90 },
+    ];
+    return tab;
+  }
+
+  /* ======================================================================
+     TAB 6 — SPAM FILTER (multinomial Naive Bayes)
+     ====================================================================== */
+  function makeSpam() {
+    const DEFAULT_CORPUS = [
+      '0\tproject meeting tomorrow at ten in the lab',
+      '0\tplease review the design document before class',
+      '0\tlunch with the team after the seminar',
+      '0\tare you free for a quick call this evening',
+      '0\tthe lecture notes are uploaded to the portal',
+      '0\tcan you send the slides from today session',
+      '0\treminder the assignment deadline is friday',
+      '0\tgreat job on the demo everyone enjoyed it',
+      '1\twin a free lottery prize claim cash now',
+      '1\turgent winner claim your free bonus cash today',
+      '1\tcongratulations you won a free lottery ticket',
+      '1\tclaim cash prize now limited offer',
+      '1\tfree entry win big cash rewards',
+      '1\turgent limited offer claim your prize today',
+      '1\tcash bonus winner selected claim now',
+      '1\twin big cash prizes free entry today',
+    ].join('\n');
+    const DEFAULT_MSG = 'Win a free lottery prize now!';
+    const tok = s => String(s).toLowerCase().split(/[^a-z0-9']+/).filter(Boolean);
+    const DEFAULT_VOCAB = new Set(DEFAULT_CORPUS.split('\n').flatMap(l => tok(l.split('\t').slice(1).join(' '))));
+    const S = { model: null, pred: null, trainedOnce: false, learnedWord: null, flaggedCustom: false, everSpam: false, everHam: false, msg: DEFAULT_MSG };
+    const tab = { id: 'spam', tasks: [] };
+
+    tab.build = function (panel) {
+      panel.innerHTML = `
+        <div class="ml-panel-head"><h3><span class="ml-level">Intermediate</span> Spam Filter — Naive Bayes text classification</h3>
+          <p>Train a real multinomial Naive Bayes classifier on labelled messages, then inspect exactly which words push a new message toward spam or ham. Token counts, log-probabilities and predictions are all computed in Rust.</p></div>
+        <div class="ml-layout">
+          <div class="ml-stack">
+            <div class="ml-card">
+              <h4>1 · Training corpus <span class="ml-badge info" id="ml-spam-model-info" style="margin-left:6px">not trained</span></h4>
+              <p>One message per line: <code>0&lt;TAB&gt;message</code> = ham (not spam), <code>1&lt;TAB&gt;message</code> = spam. Edit the corpus, add your own lines (try a brand-new spam word like <b>crypto</b> or <b>giveaway</b>) and press Retrain.</p>
+              <label class="ml-field" style="margin-bottom:8px"><span>Labelled training data</span>
+                <textarea id="ml-spam-corpus" rows="9" spellcheck="false" aria-label="Training corpus, label tab text per line"></textarea></label>
+              <div class="ml-row">
+                <button class="ml-btn ml-primary" id="ml-spam-train">⚙ Retrain model</button>
+                <button class="ml-btn" id="ml-spam-reset">↺ Reset default corpus</button>
+              </div>
+              <h4 style="margin-top:12px;font-size:12px;color:var(--rr-muted)">What the model learned (log-odds weight per word)</h4>
+              <div class="ml-chips" id="ml-spam-weights"><span class="ml-chip">Train to see weights</span></div>
+            </div>
+            <div class="ml-card">
+              <h4>2 · Classify a message</h4>
+              <div class="ml-row" id="ml-spam-presets" style="margin-bottom:8px">
+                <button class="ml-btn" data-msg="Win a free lottery prize now!">Spam: lottery</button>
+                <button class="ml-btn" data-msg="Project meeting tomorrow at ten in the lab">Ham: meeting</button>
+                <button class="ml-btn" data-msg="Claim your urgent cash bonus">Spam: urgent bonus</button>
+                <button class="ml-btn" data-msg="Crypto giveaway win free bitcoin now">New word: crypto</button>
+              </div>
+              <label class="ml-field"><span>Message to classify</span>
+                <textarea id="ml-spam-msg" rows="2" spellcheck="false" aria-label="Message to classify" style="min-height:64px">${esc(DEFAULT_MSG)}</textarea></label>
+            </div>
+          </div>
+          <div class="ml-stack">
+            <div class="ml-card"><h4>Prediction</h4>
+              <div class="ml-row" style="margin-bottom:8px"><span class="ml-badge info" id="ml-spam-badge">—</span><b id="ml-spam-pspam" style="font:700 15px var(--rr-font-mono)">p(spam) = —</b></div>
+              <div class="ml-meter" aria-hidden="true"><i id="ml-spam-meter"></i></div>
+              <div class="ml-stats" style="margin-top:10px">
+                <div class="ml-stat"><small>logit</small><b data-stat="logit">—</b></div>
+                <div class="ml-stat"><small>tokens</small><b data-stat="tok">—</b></div>
+                <div class="ml-stat"><small>known</small><b data-stat="known">—</b></div>
+                <div class="ml-stat"><small>unknown</small><b data-stat="unknown">—</b></div>
+              </div>
+              <h4 style="margin-top:12px;font-size:12px;color:var(--rr-muted)">Token contributions to the logit (spam ← → ham)</h4>
+              <div class="ml-contr" id="ml-spam-tokens"><span class="ml-chip">No tokens yet</span></div>
+              <div class="ml-note" id="ml-spam-note" style="margin-top:10px">Loading…</div>
+            </div>
+            <div class="ml-card"><h4>Why it exists · how it works · where it is used</h4>
+              <ul class="ml-explain">
+                <li><b>Why</b>Decide whether a message is spam without hand-coding rules. Word probabilities are learned directly from labelled examples.</li>
+                <li><b>How</b>Bayes’ rule: P(spam | words) ∝ P(spam) · Π P(word | spam). Each word’s log-probability ratio log[P(w|spam)/P(w|ham)] becomes its weight; the logit sums weights (+ a prior term). Positive → spam. “Naive” = it pretends words occur independently. Smoothing (add-α) keeps unseen words from zeroing a class.</li>
+                <li><b>Why logs</b>Multiplying hundreds of small probabilities underflows to 0; adding log-probabilities is exact and fast.</li>
+                <li><b>Where</b>Spam filters, sentiment analysis, language detection, document routing, news categorisation — and as a strong fast baseline for any text task.</li>
+                <li><b>Limitation</b>It ignores word order and negation (“not bad” ≈ “bad”), and extremely confident probabilities are poorly calibrated. The logit shown here is the raw linear score; real systems tune a threshold.</li>
+              </ul>
+            </div>
+            <div class="ml-card"><h4>Tasks</h4><div id="ml-spam-tasks-host"></div></div>
+          </div>
+        </div>`;
+      $('#ml-spam-tasks-host', panel).innerHTML = taskListHTML('spam');
+      tab.ui = {
+        tasks: $('#ml-spam-tasks', panel), corpus: $('#ml-spam-corpus', panel), msg: $('#ml-spam-msg', panel),
+        weights: $('#ml-spam-weights', panel), tokens: $('#ml-spam-tokens', panel), badge: $('#ml-spam-badge', panel),
+        pspam: $('#ml-spam-pspam', panel), meter: $('#ml-spam-meter', panel), info: $('#ml-spam-model-info', panel), note: $('#ml-spam-note', panel),
+      };
+      tab.ui.corpus.value = DEFAULT_CORPUS;
+    };
+    tab.init = function () { retrain(false); predict(); bind(); };
+    function retrain(byUser) {
+      const text = tab.ui.corpus.value.slice(0, 59000);
+      if (!text.trim()) { toast('Corpus is empty — add at least one "0<TAB>text" or "1<TAB>text" line.'); return; }
+      const len = putT(wasm, text);
+      withWasm(e => { e.ml_nb_train(len); S.model = out(e); });
+      if (!S.model || S.model.vocab === 0) { toast('No valid training lines. Use "0<TAB>message" for ham and "1<TAB>message" for spam.'); return; }
+      if (byUser) S.trainedOnce = true;
+      // did the student teach a brand-new spam word? (scan the raw corpus, not just top weights)
+      const fresh = [];
+      for (const line of text.split(/\r?\n/)) {
+        const ti = line.indexOf('\t'); if (ti < 0) continue;
+        if (line.slice(0, ti).trim() !== '1') continue;
+        for (const w of tok(line.slice(ti + 1))) if (!DEFAULT_VOCAB.has(w)) fresh.push(w);
+      }
+      S.learnedWord = fresh[0] || null;
+      tab.ui.info.textContent = S.model.hamDocs + ' ham · ' + S.model.spamDocs + ' spam · ' + S.model.vocab + ' words';
+      renderWeights(); predict();
+    }
+    function renderWeights() {
+      const host = tab.ui.weights; host.textContent = '';
+      const m = S.model; if (!m) return;
+      const add = (list, cls) => (list || []).slice(0, 10).forEach(x => {
+        const c = document.createElement('span'); c.className = 'ml-chip ' + cls;
+        const b = document.createElement('b'); b.textContent = x.w; c.appendChild(b);
+        const sm = document.createElement('small'); sm.textContent = (x.s > 0 ? '+' : '') + fmt(x.s, 2); c.appendChild(sm);
+        host.appendChild(c);
+      });
+      add(m.topSpam, 'pos'); add(m.topHam, 'neg');
+      if (!host.children.length) { const c = document.createElement('span'); c.className = 'ml-chip'; c.textContent = 'No words yet'; host.appendChild(c); }
+    }
+    function predict() {
+      const msg = tab.ui.msg.value.slice(0, 4000);
+      S.msg = msg;
+      const len = putT(wasm, msg);
+      withWasm(e => { e.ml_nb_predict(len); S.pred = out(e); });
+      const r = S.pred; if (!r) return;
+      const spam = r.label === 1;
+      if (spam) S.everSpam = true; else S.everHam = true;
+      if (S.learnedWord && spam && r.pSpam >= 0.8 && tok(msg).includes(S.learnedWord)) S.flaggedCustom = true;
+      tab.ui.badge.className = 'ml-badge ' + (spam ? 'spam' : 'ham');
+      tab.ui.badge.textContent = spam ? 'SPAM' : 'HAM';
+      tab.ui.pspam.textContent = 'p(spam) = ' + fmt(r.pSpam, 3);
+      tab.ui.meter.style.width = clamp(r.pSpam * 100, 0, 100) + '%';
+      setStats('spam', { logit: fmt(r.logit, 2), tok: String(r.tokenCount), known: String(r.known), unknown: String(r.unknown) });
+      // contributions
+      const host = tab.ui.tokens; host.textContent = '';
+      const toks = r.tokens || [];
+      if (!toks.length) {
+        const s = document.createElement('span'); s.className = 'ml-chip';
+        s.textContent = r.unknown ? 'No known words — prediction falls back to the prior (p = 0.5).' : 'Type a message with known words.';
+        host.appendChild(s);
+      } else {
+        const mx = Math.max(...toks.map(t => Math.abs(t.weight)), 1e-9);
+        toks.slice(0, 12).forEach(t => {
+          const row = document.createElement('div'); row.className = 'ml-contr-row';
+          const w = document.createElement('span'); w.className = 'ml-word'; w.textContent = t.w + (t.count > 1 ? ' ×' + t.count : '');
+          const track = document.createElement('div'); track.className = 'ml-contr-track';
+          const bar = document.createElement('div'); bar.className = 'ml-contr-bar ' + (t.weight >= 0 ? 'pos' : 'neg');
+          bar.style.width = clamp(Math.abs(t.weight) / mx * 50, 1.5, 50) + '%';
+          track.appendChild(bar);
+          const n = document.createElement('span'); n.className = 'ml-num'; n.textContent = (t.weight > 0 ? '+' : '') + fmt(t.weight, 2);
+          row.append(w, track, n); host.appendChild(row);
+        });
+      }
+      const unknownNote = r.known === 0 && r.tokenCount > 0 ? 'All words were unseen during training (“unknown”), so the model falls back to the class prior.' :
+        'Tokenization: lowercase, split on non-alphanumeric. Weights are log P(w|spam) − log P(w|ham) with Laplace smoothing.';
+      tab.ui.note.textContent = unknownNote;
+      checkTasks(tab);
+    }
+    function bind() {
+      const u = tab.ui;
+      $('#ml-spam-train').addEventListener('click', () => retrain(true));
+      $('#ml-spam-reset').addEventListener('click', () => { u.corpus.value = DEFAULT_CORPUS; retrain(false); });
+      let timer = null;
+      u.msg.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(predict, 90); });
+      $('#ml-spam-presets').addEventListener('click', ev => {
+        const b = ev.target.closest('button[data-msg]'); if (!b) return;
+        u.msg.value = b.getAttribute('data-msg'); predict();
+      });
+    }
+    tab.activate = function () { };
+    tab.snap = function () {
+      const r = S.pred || {};
+      return { trainedOnce: S.trainedOnce, label: r.label, pSpam: r.pSpam, everSpam: S.everSpam, everHam: S.everHam, learnedWord: S.learnedWord, flaggedCustom: S.flaggedCustom };
+    };
+    tab.tasks = [
+      { id: 'spam-retrain', label: '<b>Train:</b> press “Retrain model” to build the Naive Bayes model from the corpus.', test: s => s.trainedOnce === true },
+      { id: 'spam-spam', label: '<b>Detect spam:</b> classify a message as spam with p(spam) &gt; 0.90.', test: s => s.label === 1 && s.pSpam > 0.90 },
+      { id: 'spam-ham', label: '<b>Detect ham:</b> classify a message as not-spam with p(spam) &lt; 0.10.', test: s => s.label === 0 && s.pSpam < 0.10 },
+      { id: 'spam-word', label: '<b>Teach a new word:</b> add a spam training line containing a brand-new word (e.g. <code>1&lt;TAB&gt;crypto giveaway claim now</code>), retrain, then classify a message containing that word as spam.', test: s => !!s.learnedWord && s.flaggedCustom === true },
+    ];
+    return tab;
+  }
+
+  /* ======================================================================
+     TAB 7 — FRAUD / ANOMALY DETECTION
+     ====================================================================== */
+  function makeAnomaly() {
+    const N = 160;
+    const S = { seed: 2026, thresh: 0.8, data: null, ev: null, reveal: true, streaming: false, streamed: [], streamCursor: 0, streamAcc: 0, everAlerts: false };
+    let c = null;
+    const tab = { id: 'anomaly', tasks: [] };
+
+    tab.build = function (panel) {
+      panel.innerHTML = `
+        <div class="ml-panel-head"><h3><span class="ml-level">Advanced</span> Fraud / Anomaly — threshold trade-offs and alert triage</h3>
+          <p>A Rust anomaly scorer assigns every transaction a score from its amount and hour. You choose the alert threshold. Lower it and you catch every fraud — along with innocent customers. Raise it and alerts become precise but fraud slips through. Precision and recall are in constant tension.</p></div>
+        <div class="ml-layout">
+          <div class="ml-stack">
+            <div class="ml-card ml-flush">
+              <div class="ml-canvas-wrap ml-wide"><canvas id="ml-an-canvas" role="img" aria-label="Scatter plot of transactions by hour and log amount, with flagged anomalies ringed"></canvas></div>
+              <p class="ml-canvas-hint" style="padding:0 4px">x = hour of day (0–24), y = log₁₀(amount + 1). ◆ = true fraud (when labels are revealed), red ring = flagged by the current threshold.</p>
+            </div>
+            <div class="ml-card">
+              <h4>Alert threshold</h4>
+              <div class="ml-row" style="margin-bottom:6px">
+                <label class="ml-field" style="flex:1 1 200px"><span>Flag transactions scoring ≥ <b id="ml-an-tv">0.80</b></span>
+                  <input type="range" id="ml-an-thresh" min="0" max="4" step="0.05" value="0.8"></label>
+              </div>
+              <div class="ml-row">
+                <button class="ml-btn" id="ml-an-new">🎲 New transaction batch</button>
+                <button class="ml-btn" id="ml-an-reveal">👁 Hide true labels</button>
+                <button class="ml-btn ml-primary" id="ml-an-stream">▶ Stream alerts</button>
+              </div>
+            </div>
+            <div class="ml-card">
+              <h4>Alert stream <span class="ml-chip" id="ml-an-streamcount">0 shown</span></h4>
+              <ul class="ml-list" id="ml-an-feed"><li><span>Press “Stream alerts” to watch flagged transactions arrive in time order.</span></li></ul>
+            </div>
+          </div>
+          <div class="ml-stack">
+            <div class="ml-card"><h4>Evaluation vs ground truth</h4>
+              <div class="ml-stats">
+                <div class="ml-stat"><small>precision</small><b data-stat="precision">—</b></div>
+                <div class="ml-stat"><small>recall</small><b data-stat="recall">—</b></div>
+                <div class="ml-stat"><small>F1</small><b data-stat="f1">—</b></div>
+                <div class="ml-stat"><small>flagged</small><b data-stat="flagged">—</b></div>
+              </div>
+              <div style="margin-top:10px;display:grid;gap:6px;font:600 11px var(--rr-font-mono);color:var(--rr-muted)">
+                <div>precision <div class="ml-meter"><i id="ml-an-pbar"></i></div></div>
+                <div>recall <div class="ml-meter"><i id="ml-an-rbar"></i></div></div>
+                <div>F1 <div class="ml-meter"><i id="ml-an-fbar"></i></div></div>
+              </div>
+              <table class="ml-conf" style="margin-top:10px" aria-label="Anomaly confusion matrix">
+                <thead><tr><th></th><th>flagged</th><th>not flagged</th></tr></thead>
+                <tbody><tr><th>fraud</th><td class="ok" data-stat="tp">—</td><td class="bad" data-stat="fn">—</td></tr>
+                <tr><th>legit</th><td class="bad" data-stat="fp">—</td><td class="ok" data-stat="tn">—</td></tr></tbody>
+              </table>
+              <div class="ml-note" id="ml-an-note" style="margin-top:10px">Loading…</div>
+            </div>
+            <div class="ml-card"><h4>Why it exists · how it works · where it is used</h4>
+              <ul class="ml-explain">
+                <li><b>Why</b>Fraud is rare and always changing — there are few labelled frauds and rules go stale. Anomaly detection flags transactions that look unusual so humans can investigate.</li>
+                <li><b>How</b>Each transaction gets an anomaly score from a robust model of normal spending (here: in Rust, combining how far the log-amount sits from the typical customer distribution, unusual hours, and round-amount cues). You pick a threshold τ; score ≥ τ triggers an alert.</li>
+                <li><b>Precision vs recall</b>Recall = fraud caught ÷ all fraud. Precision = alerts that were real fraud. Lower τ ⇒ recall ↑, precision ↓. The F1 score balances the two.</li>
+                <li><b>Where</b>Credit-card fraud, account takeover, manufacturing sensor faults, network intrusion detection.</li>
+                <li><b>Limitation</b>Labels are usually delayed or incomplete, and fraudsters adapt to the detector. Real systems combine rules, models and human review, and monitor the alert queue for fatigue.</li>
+              </ul>
+            </div>
+            <div class="ml-card"><h4>Tasks</h4><div id="ml-an-tasks-host"></div></div>
+          </div>
+        </div>`;
+      $('#ml-an-tasks-host', panel).innerHTML = taskListHTML('anomaly');
+      tab.ui = {
+        tasks: $('#ml-an-tasks', panel), thresh: $('#ml-an-thresh', panel), reveal: $('#ml-an-reveal', panel), stream: $('#ml-an-stream', panel),
+        feed: $('#ml-an-feed', panel), streamcount: $('#ml-an-streamcount', panel), note: $('#ml-an-note', panel),
+      };
+      c = $('#ml-an-canvas', panel);
+    };
+    tab.init = function () { newBatch(true); bind(); };
+    function newBatch(first) {
+      stopStream();
+      withWasm(e => { e.ml_anom_new(S.seed, N); S.data = out(e); e.ml_anom_eval(S.thresh); S.ev = out(e); });
+      S.streamed = []; S.streamCursor = 0;
+      renderFeed(); updateUI(); draw(); checkTasks(tab);
+    }
+    function evaluate() {
+      if (!wasm || !S.data) return;
+      withWasm(e => { e.ml_anom_eval(S.thresh); S.ev = out(e); });
+      resetStream(); updateUI(); draw(); checkTasks(tab);
+    }
+    function resetStream() { stopStream(); S.streamed = []; S.streamCursor = 0; renderFeed(); }
+    function stopStream() { S.streaming = false; if (tab.ui) tab.ui.stream.textContent = '▶ Stream alerts'; syncLoop(); }
+    function flaggedList() {
+      if (!S.data) return [];
+      return S.data.tx.filter(t => t[3] >= S.thresh).sort((a, b) => a[1] - b[1] || b[3] - a[3]);
+    }
+    function pushAlert(t) {
+      S.streamed.push(t);
+      const li = document.createElement('li');
+      if (t[2] === 1) li.className = 'alert';
+      const s1 = document.createElement('span'); s1.textContent = 'Day ' + (1 + Math.floor(S.streamed.length / 9)) + ' · ' + String(Math.floor(t[1])).padStart(2, '0') + ':' + String(Math.floor((t[1] % 1) * 60)).padStart(2, '0') + ' · $' + Math.round(t[0]).toLocaleString();
+      const b = document.createElement('b'); b.textContent = 'score ' + fmt(t[3], 2) + (t[2] === 1 ? ' · FRAUD' : ' · legit');
+      li.append(s1, b);
+      if (S.streamed.length === 1) tab.ui.feed.textContent = '';
+      tab.ui.feed.appendChild(li);
+      tab.ui.feed.scrollTop = tab.ui.feed.scrollHeight;
+      tab.ui.streamcount.textContent = S.streamed.length + ' shown';
+      S.everAlerts = S.streamed.length > 0;
+    }
+    function startStream() {
+      if (S.streaming) { stopStream(); return; }
+      const list = flaggedList();
+      if (!list.length) { toast('No transactions pass this threshold — lower it to get alerts.'); return; }
+      if (reducedMotion()) {
+        // Reduced motion: show the alerts at once instead of animating.
+        resetStream();
+        list.slice(0, 12).forEach(pushAlert);
+        checkTasks(tab); return;
+      }
+      if (S.streamCursor >= list.length) { S.streamed = []; S.streamCursor = 0; renderFeed(); tab.ui.feed.textContent = ''; }
+      S.streaming = true; tab.ui.stream.textContent = '⏸ Stop stream'; syncLoop();
+    }
+    function renderFeed() {
+      if (!tab.ui) return;
+      tab.ui.streamcount.textContent = S.streamed.length + ' shown';
+      if (!S.streamed.length) tab.ui.feed.innerHTML = '<li><span>Press “Stream alerts” to watch flagged transactions arrive in time order.</span></li>';
+    }
+    function updateUI() {
+      const e = S.ev, d = S.data; if (!e || !tab.ui) return;
+      setStats('anomaly', {
+        precision: { v: fmt(e.precision, 3), c: e.precision >= 0.6 ? 'good' : e.precision < 0.35 ? 'bad' : 'warn' },
+        recall: { v: fmt(e.recall, 3), c: e.recall >= 0.8 ? 'good' : e.recall < 0.5 ? 'bad' : 'warn' },
+        f1: fmt(e.f1, 3), flagged: String(e.flagged), tp: String(e.tp), fp: String(e.fp), tn: String(e.tn), fn: String(e.fn),
+      });
+      $('#ml-an-tv').textContent = fmt(S.thresh, 2);
+      $('#ml-an-pbar').style.width = clamp(e.precision * 100, 0, 100) + '%';
+      $('#ml-an-rbar').style.width = clamp(e.recall * 100, 0, 100) + '%';
+      $('#ml-an-fbar').style.width = clamp(e.f1 * 100, 0, 100) + '%';
+      tab.ui.note.textContent = 'Threshold ' + fmt(S.thresh, 2) + ' flags ' + e.flagged + ' of ' + d.n + ' transactions (' + d.fraudTotal + ' real fraud, ' + d.legitTotal + ' legit). ' +
+        (e.recall >= 0.8 && e.precision >= 0.6 ? 'Nice balance: most fraud caught with few false alarms.' :
+          e.precision < 0.5 ? 'Lots of false alarms — investigators waste time on legit customers. Raise the threshold.' :
+          e.recall < 0.6 ? 'Missing too much fraud. Lower the threshold.' : 'Watch how precision and recall move in opposite directions.');
+    }
+    function draw() {
+      if (!c || !S.data) return;
+      const f = fitCanvas(c); if (!f) return;
+      const { g, W, H } = f, p = palette(), tx = S.data.tx;
+      const pad = 30, pw = W - pad * 2, ph = H - pad * 2;
+      gridBackdrop(g, pad, pad, pw, ph, p);
+      let ymax = 0; for (const t of tx) ymax = Math.max(ymax, Math.log10(t[0] + 1));
+      ymax = Math.ceil(ymax * 2) / 2 + 0.25;
+      const X = h => pad + clamp(h, 0, 24) / 24 * pw, Y = amt => pad + (1 - clamp(Math.log10(amt + 1) / ymax, 0, 1)) * ph;
+      g.save(); g.beginPath(); g.rect(pad, pad, pw, ph); g.clip();
+      for (const t of tx) {
+        const x = X(t[1]), y = Y(t[0]), flagged = t[3] >= S.thresh;
+        if (flagged) { g.beginPath(); g.arc(x, y, 6.5, 0, 7); g.strokeStyle = p.red; g.lineWidth = 2; g.stroke(); }
+        if (t[2] === 1 && S.reveal) {
+          g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = p.amber; g.fillRect(-4, -4, 8, 8); g.strokeStyle = rgba(p.panel, 0.9); g.lineWidth = 1.2; g.strokeRect(-4, -4, 8, 8); g.restore();
+        } else {
+          dot(g, x, y, flagged ? 3.4 : 3, t[2] === 1 ? p.amber : rgba(p.sky, 0.7));
+        }
+      }
+      g.restore();
+      g.strokeStyle = p.line2; g.lineWidth = 1; g.strokeRect(pad, pad, pw, ph);
+      g.fillStyle = p.muted; g.font = '600 11px ui-monospace, Menlo, monospace';
+      for (let h = 0; h <= 24; h += 6) g.fillText(h + 'h', X(h) - 6, H - 8);
+      g.save(); g.translate(12, pad + 52); g.rotate(-Math.PI / 2); g.fillText('log₁₀(amount + 1)', 0, 0); g.restore();
+      legend(g, pad + 6, pad + 14, [['legit', p.sky, 'dot'], ['true fraud', p.amber, 'dot'], ['flagged ≥ τ', p.red, 'ring']], p);
+    }
+    function bind() {
+      const u = tab.ui;
+      u.thresh.addEventListener('input', () => { S.thresh = clamp(+u.thresh.value, 0, 4); evaluate(); });
+      $('#ml-an-new').addEventListener('click', () => { S.seed = S.seed >= 99991 ? 2026 : S.seed + 37; newBatch(); });
+      u.reveal.addEventListener('click', () => { S.reveal = !S.reveal; u.reveal.textContent = S.reveal ? '👁 Hide true labels' : '👁 Show true labels'; draw(); });
+      u.stream.addEventListener('click', startStream);
+    }
+    tab.activate = function () { draw(); };
+    tab.looping = function () { return S.streaming; };
+    tab.tick = function (dt) {
+      if (!S.streaming) return;
+      S.streamAcc += dt; if (S.streamAcc < 420) return; S.streamAcc = 0;
+      const list = flaggedList();
+      if (S.streamCursor >= list.length || S.streamed.length >= 30) { stopStream(); checkTasks(tab); return; }
+      pushAlert(list[S.streamCursor++]);
+      checkTasks(tab);
+    };
+    tab.stop = stopStream;
+    tab.snap = function () {
+      const e = S.ev || {};
+      return { threshold: S.thresh, precision: e.precision, recall: e.recall, f1: e.f1, fp: e.fp, flagged: e.flagged, everAlerts: S.everAlerts, streamed: S.streamed.length };
+    };
+    tab.tasks = [
+      { id: 'anom-pr', label: '<b>Balance:</b> set a threshold where recall ≥ 0.80 <i>and</i> precision ≥ 0.60 at the same time.', test: s => s.recall >= 0.80 && s.precision >= 0.60 },
+      { id: 'anom-fp', label: '<b>Protect customers:</b> get false positives down to ≤ 8 while still catching at least half the fraud (recall ≥ 0.50).', test: s => s.fp <= 8 && s.recall >= 0.50 },
+      { id: 'anom-alerts', label: '<b>Stream alerts:</b> press “Stream alerts” and watch at least one flagged transaction arrive in the feed.', test: s => s.everAlerts === true },
+    ];
+    return tab;
+  }
+
+  /* ======================================================================
+     TAB 8 — CHOOSE AN ALGORITHM (wizard + atlas + specification)
+     ====================================================================== */
+  const ALGOS = [
+    { id: 0, name: 'Linear Regression', cat: 'Regression', what: 'Fits a straight line (or hyperplane) by least squares.', good: 'Predicting a number when inputs relate roughly linearly. Fast and explainable.', watch: 'Outliers drag the line; cannot bend around curves.', start: 'Plot y against x, check residuals for a pattern.' },
+    { id: 1, name: 'Ridge / Lasso', cat: 'Regression', what: 'Linear regression with a penalty on coefficient size (L2 Ridge / L1 Lasso).', good: 'Many correlated features, or when you want to prevent overfitting with limited data.', watch: 'Features must be scaled, and λ must be tuned with cross-validation.', start: 'Standardise features, try λ from 0.001 to 10 on a validation split.' },
+    { id: 2, name: 'Logistic Regression', cat: 'Classification', what: 'Linear decision boundary; outputs a probability with the sigmoid.', good: 'Binary or multiclass problems that are roughly linearly separable; interpretable baseline.', watch: 'Needs nonlinear features or boundaries for complex data.', start: 'Check class balance, fit, then read feature weights as log-odds.' },
+    { id: 3, name: 'Decision Tree', cat: 'Classification', what: 'Repeatedly splits the data on one feature at a time to make pure leaves.', good: 'Small, explainable rules; mixed feature types; non-linear boundaries.', watch: 'Deep trees memorise noise; prune or cap depth and min leaf size.', start: 'Limit depth to 3–5 and inspect the top splits.' },
+    { id: 4, name: 'Random Forest', cat: 'Ensemble', what: 'Many trees trained on bootstrap samples with random feature subsets; majority vote.', good: 'Strong tabular default, robust to noise and outliers, little tuning.', watch: 'Large models are heavy to serialise; less transparent than one tree.', start: 'Start with 100–300 trees, tune max depth.' },
+    { id: 5, name: 'Gradient Boosting', cat: 'Ensemble', what: 'Adds trees sequentially, each fitting the previous ensemble’s errors.', good: 'Top accuracy on tabular data; handles mixed features well.', watch: 'Easy to overfit and slower to train; needs a learning-rate/shallow-tree budget.', start: 'Shallow trees (depth 3–6), low learning rate, early stopping on validation.' },
+    { id: 6, name: 'SVM (RBF)', cat: 'Classification', what: 'Finds the widest-margin boundary; the RBF kernel bends it around complex data.', good: 'Small-to-medium datasets with clear margins, text or numeric features.', watch: 'Kernel methods scale poorly (O(n²)); sensitive to feature scaling.', start: 'Standardise features, grid-search C and γ.' },
+    { id: 7, name: 'k-Nearest Neighbours', cat: 'Classification', what: 'Predicts by majority vote of the k closest training points.', good: 'Simple baseline, tiny datasets or streaming data with no training step.', watch: 'Slow at prediction, sensitive to scaling and irrelevant features.', start: 'Scale features and test k = 3, 5, 7 with leave-one-out.' },
+    { id: 8, name: 'Naive Bayes', cat: 'Classification', what: 'Applies Bayes’ rule assuming features are independent (multinomial / Gaussian variants).', good: 'Text classification, spam, sentiment; tiny data and very fast inference.', watch: 'Independence assumption makes probabilities over-confident; ignores word order.', start: 'Train on token counts and inspect top log-odds words.' },
+    { id: 9, name: 'k-Means', cat: 'Clustering', what: 'Alternates assigning points to the nearest centroid and moving centroids to cluster means.', good: 'Fast, crisp clusters when groups are roughly round and similarly sized.', watch: 'You must pick k; assumes isotropic blobs; sensitive to scaling and outliers.', start: 'Plot inertia against k and inspect cluster profiles.' },
+    { id: 10, name: 'Hierarchical Clustering', cat: 'Clustering', what: 'Repeatedly merges the closest clusters, producing a dendrogram.', good: 'Small datasets where you want to see nested structure without fixing k up front.', watch: 'Quadratic memory/time; early merges cannot be undone.', start: 'Try average/complete linkage and cut the dendrogram where it jumps.' },
+    { id: 11, name: 'DBSCAN', cat: 'Clustering', what: 'Groups dense regions (core points within ε) and labels isolated points as noise.', good: 'Arbitrary shapes, clusters of different sizes, and built-in outlier detection.', watch: 'Struggles when density varies widely; ε is hard to pick in high dimensions.', start: 'Use a k-distance plot to choose ε, keep minPts around 2·dimensions.' },
+    { id: 12, name: 'PCA', cat: 'Dimensionality', what: 'Rotates the data onto orthogonal directions that capture the most variance.', good: 'Compressing many correlated numeric features, visualising high-dimensional data, denoising.', watch: 'Linear, unsupervised — the dropped directions may still matter for prediction.', start: 'Standardise features, keep components explaining 90–95% of variance.' },
+    { id: 13, name: 'Autoencoder', cat: 'Deep Learning', what: 'A neural network trained to compress its input through a narrow bottleneck and reconstruct it.', good: 'Non-linear compression, anomaly detection, denoising images or audio.', watch: 'Needs plenty of data and tuning; bottleneck size controls what is kept.', start: 'Symmetric encoder/decoder, MSE reconstruction loss, watch validation loss.' },
+    { id: 14, name: 'MLP', cat: 'Deep Learning', what: 'Fully connected layers with non-linear activations trained by backpropagation.', good: 'Tabular classification/regression with complex interactions, small images, merged features.', watch: 'No spatial or sequential structure built in; can overfit small data.', start: 'One or two hidden layers, ReLU/tanh, dropout, early stopping.' },
+    { id: 15, name: 'CNN', cat: 'Deep Learning', what: 'Convolutional filters share weights across an image/spectrogram to detect local patterns.', good: 'Images, X-rays, audio spectrograms — the standard for visual tasks.', watch: 'Data-hungry; large compute; weak on tabular data.', start: 'Start from a pretrained backbone, then fine-tune a small head.' },
+    { id: 16, name: 'RNN / LSTM', cat: 'Deep Learning', what: 'Recurrent cells carry a hidden state across time steps; LSTMs gate what to remember.', good: 'Sensor streams, speech, classic sequence prediction with moderate length.', watch: 'Slow to train and forgets long contexts; Transformers dominate text now.', start: 'Window the series, normalise, use a single LSTM layer with early stopping.' },
+    { id: 17, name: 'Transformer / LLM', cat: 'Deep Learning', what: 'Self-attention layers relate every token to every other token, scaled with data and compute.', good: 'Text, code, speech and multimodal generation or understanding at scale.', watch: 'Very expensive; needs enormous data and careful evaluation; can hallucinate.', start: 'Prefer fine-tuning a pretrained model over training from scratch.' },
+    { id: 18, name: 'Q-Learning / DQN', cat: 'Reinforcement Learning', what: 'Learns the value of each action in each state and acts greedily; DQN adds a neural value function.', good: 'Control tasks with discrete actions and a simulator (games, scheduling, grid worlds).', watch: 'Sample-hungry and unstable; reward shaping is tricky; not for offline label problems.', start: 'Build a fast simulator, start tabular, then move to DQN with replay memory.' },
+    { id: 19, name: 'Policy Gradient / PPO', cat: 'Reinforcement Learning', what: 'Directly optimises a stochastic policy; PPO clips updates to keep training stable.', good: 'Continuous control (robotics, drones) and environments with large action spaces.', watch: 'High variance, many environment interactions, sensitive hyper-parameters.', start: 'Use a proven PPO implementation, normalise observations and rewards.' },
+    { id: 20, name: 'Collaborative Filtering', cat: 'Recommender', what: 'Predicts what a user will like from patterns across all users’ ratings or clicks.', good: 'Recommendations when you have user–item interaction history (books, videos, shops).', watch: 'Cold start for new users/items; popularity feedback loops.', start: 'Matrix-factorisation baseline (SVD) on implicit/explicit interactions.' },
+  ];
+
+  function makeChoose() {
+    const S = { answers: [1, 2, 0, 1, 1, 0, 0], ran: false, res: null, opened: new Set(), cat: 'All', scenarioSolved: null, lastScenario: null };
+    const tab = { id: 'choose', tasks: [] };
+    const QS = [
+      { key: 'task', label: '1 · What do you want to do?', opts: ['Predict a number (regression)', 'Classify into categories', 'Group similar items (clustering)', 'Reduce dimensions / compress', 'Generate or understand text', 'Recommend items', 'Control / act in an environment'] },
+      { key: 'labels', label: '2 · Do you have labelled answers?', opts: ['No labels at all', 'A small labelled set', 'Plenty of labelled data'] },
+      { key: 'data', label: '3 · What kind of data?', opts: ['Rows & columns (tabular)', 'Text', 'Images or audio', 'Time series'] },
+      { key: 'size', label: '4 · How much data?', opts: ['Small (hundreds of rows)', 'Medium (thousands)', 'Large (millions)'] },
+      { key: 'explain', label: '5 · Must humans understand the decisions?', opts: ['Doesn’t really matter', 'Nice to have', 'Must be explainable'] },
+      { key: 'latency', label: '6 · Where will it run?', opts: ['No hard limit (server / batch)', 'Strict: real-time or on-device'] },
+      { key: 'nonlinear', label: '7 · Is the pattern simple or complex?', opts: ['Mostly linear / simple', 'Complex or unknown'] },
+    ];
+    const SCENARIOS = [
+      { id: 'house', name: 'House prices', desc: 'Predict sale price from 60 tabular features. 8,000 labelled sales, must explain to buyers, mostly linear.', answers: [0, 2, 0, 1, 2, 0, 0], top: 0, topName: 'Linear Regression' },
+      { id: 'xray', name: 'X-ray triage', desc: 'Classify 200,000 labelled X-ray images into 5 findings. Black box is fine, complex visual patterns.', answers: [1, 2, 2, 2, 0, 0, 1], top: 15, topName: 'CNN' },
+      { id: 'segments', name: 'Customer segments', desc: 'Group 5,000 customers by behaviour with no labels, tabular data, round blobs expected.', answers: [2, 0, 0, 2, 0, 0, 0], top: 9, topName: 'k-Means' },
+    ];
+    const labelOf = (qi, val) => QS[qi].opts[val];
+    const CATS = ['All', 'Regression', 'Classification', 'Ensemble', 'Clustering', 'Dimensionality', 'Deep Learning', 'Reinforcement Learning', 'Recommender'];
+    const catOf = a => a.cat === 'Ensemble' || a.cat === 'Classification' ? 'Classification' : a.cat === 'Regression' ? 'Regression' : a.cat === 'Recommender' ? 'Recommender' : a.cat;
+
+    tab.build = function (panel) {
+      panel.innerHTML = `
+        <div class="ml-panel-head"><h3><span class="ml-level">All levels</span> Choose an Algorithm — engineer’s decision guide</h3>
+          <p>There is no single best algorithm. Answer seven questions about your problem and the Rust scoring engine ranks 21 algorithms the way an experienced ML engineer would.</p></div>
+        <div class="ml-layout">
+          <div class="ml-stack">
+            <div class="ml-card">
+              <h4>Problem profile</h4>
+              <div id="ml-ch-form" class="ml-grid2"></div>
+              <div class="ml-row" style="margin-top:10px">
+                <button class="ml-btn ml-primary" id="ml-ch-run">⚙ Rank algorithms</button>
+                <button class="ml-btn" id="ml-ch-reset">↺ Reset</button>
+              </div>
+              <div class="ml-row" style="margin-top:10px">
+                <span style="font:600 11px var(--rr-font-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--rr-muted)">Try a scenario:</span>
+                ${SCENARIOS.map(s => `<button class="ml-btn" data-scn="${s.id}">${s.name}</button>`).join('')}
+              </div>
+              <div id="ml-ch-scn-list" class="ml-stack" style="gap:8px;margin-top:10px"></div>
+            </div>
+            <div class="ml-card">
+              <div class="ml-row" style="justify-content:space-between;margin-bottom:8px">
+                <h4 style="margin:0">Why these questions matter</h4>
+              </div>
+              <ul class="ml-explain">
+                <li><b>Labels</b>No labels → unsupervised (clustering, PCA, autoencoder). A few labels → simple/regularised models (Naive Bayes, linear, kNN). Plenty → ensembles or deep nets.</li>
+                <li><b>Data type</b>Images/audio → CNN. Text/sequences → Transformer or Naive Bayes. Tabular → trees, linear models, boosting.</li>
+                <li><b>Size</b>Small data favours low-variance models; large data unlocks deep networks.</li>
+                <li><b>Explainability</b>Linear models, trees and kNN are easy to explain; deep nets usually are not.</li>
+                <li><b>Latency</b>Streaming/edge rules out heavy models; linear models, trees and Naive Bayes stay tiny and fast.</li>
+                <li><b>Linearity</b>If a straight line suffices, use it — simple models generalise well. Otherwise trees, kernels or neural nets.</li>
+              </ul>
+            </div>
+            <div class="ml-card">
+              <h4>Algorithm atlas <span class="ml-chip" id="ml-ch-atlas-count">21 algorithms</span></h4>
+              <p>Expand any card for what it does, when to pick it, and how to start. Open at least three to complete the atlas task.</p>
+              <div class="ml-seg" id="ml-ch-cats" role="group" aria-label="Filter algorithms by category" style="margin-bottom:10px"></div>
+              <div class="ml-atlas-grid" id="ml-ch-atlas"></div>
+            </div>
+          </div>
+          <div class="ml-stack">
+            <div class="ml-card">
+              <h4>Recommended algorithms</h4>
+              <div id="ml-ch-rank" class="ml-rank"><div class="ml-note">Answer the questions and press <b>Rank algorithms</b>. The scores come from the Rust heuristic model (weighted feature rules, not a trained network).</div></div>
+              <div class="ml-note" id="ml-ch-note" style="margin-top:10px">Click a scenario button to load its answers and see the ranking.</div>
+            </div>
+            <div class="ml-card">
+              <h4>Starting specification</h4>
+              <div id="ml-ch-spec" class="ml-spec"><div class="ml-note">Run the chooser to generate a starting specification for the top-ranked algorithm — data prep, baseline, training loop and how to know it works.</div></div>
+            </div>
+            <div class="ml-card"><h4>Tasks</h4><div id="ml-ch-tasks-host"></div></div>
+          </div>
+        </div>`;
+      $('#ml-ch-tasks-host', panel).innerHTML = taskListHTML('choose');
+      tab.ui = {
+        tasks: $('#ml-ch-tasks', panel), form: $('#ml-ch-form', panel), rank: $('#ml-ch-rank', panel), note: $('#ml-ch-note', panel),
+        spec: $('#ml-ch-spec', panel), atlas: $('#ml-ch-atlas', panel), cats: $('#ml-ch-cats', panel), scn: $('#ml-ch-scn-list', panel), count: $('#ml-ch-atlas-count', panel),
+      };
+      buildForm(); buildCats(); renderAtlas(); renderScenarios();
+    };
+    tab.init = function () { bind(); };
+    function buildForm() {
+      const host = tab.ui.form; host.innerHTML = '';
+      QS.forEach((q, qi) => {
+        const lab = document.createElement('label'); lab.className = 'ml-field';
+        const sp = document.createElement('span'); sp.textContent = q.label.replace(/^\d+ · /, '');
+        const sel = document.createElement('select'); sel.setAttribute('data-q', String(qi)); sel.setAttribute('aria-label', q.label);
+        q.opts.forEach((o, oi) => { const op = document.createElement('option'); op.value = String(oi); op.textContent = q.label.slice(0, 1) + ' ' + o; sel.appendChild(op); });
+        sel.value = String(S.answers[qi]);
+        sel.addEventListener('change', () => { S.answers[qi] = +sel.value; });
+        lab.append(sp, sel); host.appendChild(lab);
+      });
+    }
+    function syncForm() {
+      $$('select[data-q]', tab.ui.form).forEach(sel => { sel.value = String(S.answers[+sel.getAttribute('data-q')]); });
+    }
+    function buildCats() {
+      tab.ui.cats.innerHTML = CATS.map(c => `<button type="button" data-cat="${esc(c)}"${c === S.cat ? ' class="active"' : ''}>${esc(c)}</button>`).join('');
+    }
+    function renderAtlas() {
+      const host = tab.ui.atlas; host.innerHTML = '';
+      const list = ALGOS.filter(a => S.cat === 'All' || catOf(a) === S.cat);
+      tab.ui.count.textContent = list.length + ' shown · ' + ALGOS.length + ' total';
+      for (const a of list) {
+        const d = document.createElement('details'); d.className = 'ml-atlas'; d.setAttribute('data-algo-id', String(a.id));
+        const sm = document.createElement('summary');
+        const t = document.createElement('span'); t.textContent = (a.id + 1) + '. ' + a.name;
+        const c = document.createElement('span'); c.className = 'ml-cat'; c.textContent = a.cat;
+        sm.append(t, c);
+        const body = document.createElement('div'); body.className = 'ml-atlas-body';
+        body.innerHTML = `<div><b>What:</b> ${esc(a.what)}</div><div><b>Pick it when:</b> ${esc(a.good)}</div><div><b>Watch out:</b> ${esc(a.watch)}</div><div><b>First step:</b> ${esc(a.start)}</div>`;
+        d.append(sm, body);
+        d.addEventListener('toggle', () => {
+          if (d.open) { S.opened.add(a.id); checkTasks(tab); }
+        });
+        host.appendChild(d);
+      }
+    }
+    function renderScenarios() {
+      const host = tab.ui.scn;
+      host.innerHTML = SCENARIOS.map(s => {
+        const solved = S.scenarioSolved === s.id || (S.ran && profileMatches(s.answers) && topId() === s.top);
+        return `<div class="ml-note" style="${solved ? 'border-style:solid;border-color:rgba(22,163,74,.45);background:rgba(22,163,74,.08)' : ''}" data-scn-card="${s.id}">
+          <b>${solved ? '✓ ' : ''}${esc(s.name)}:</b> ${esc(s.desc)}
+          <span class="ml-chip" style="margin-left:4px">expected: ${esc(s.topName)}</span></div>`;
+      }).join('');
+    }
+    function profileMatches(arr) { return arr.every((v, i) => S.answers[i] === v); }
+    function topId() { return S.res && S.res.rank && S.res.rank.length ? S.res.rank[0].id : -1; }
+    function runChooser(scnId) {
+      if (!wasm) return;
+      const a = S.answers;
+      withWasm(e => {
+        e.ml_choose(a[0], a[1], a[2], a[3], a[4], a[5], a[6]);
+        S.res = out(e);
+      });
+      if (!S.res || !S.res.rank) { toast('Chooser failed — is the WASM engine loaded?'); return; }
+      S.ran = true; S.lastScenario = scnId || null;
+      if (scnId) {
+        const sc = SCENARIOS.find(x => x.id === scnId);
+        if (sc && topId() === sc.top) S.scenarioSolved = scnId;
+      }
+      renderResults(); renderScenarios(); checkTasks(tab);
+    }
+    function renderResults() {
+      const r = S.res; if (!r) return;
+      const top3 = r.rank.slice(0, 3), maxS = r.rank[0].s || 1;
+      const rankHost = tab.ui.rank; rankHost.innerHTML = '';
+      top3.forEach((item, i) => {
+        const a = ALGOS[item.id]; if (!a) return;
+        const card = document.createElement('div'); card.className = 'ml-rank-card' + (i === 0 ? ' top' : '');
+        card.innerHTML = `<span class="ml-rank-n">${i + 1}</span>
+          <div><b>${esc(a.name)}</b><small>${esc(a.cat)} — ${esc(a.good)}</small>
+            <div class="ml-rank-bar"><i style="width:${clamp(item.s / maxS * 100, 2, 100)}%"></i></div></div>
+          <span class="ml-rank-score">${fmt(item.s, 1)}</span>`;
+        rankHost.appendChild(card);
+      });
+      const prof = r.profile || S.answers;
+      const topA = ALGOS[r.rank[0].id], altA = ALGOS[r.rank[1].id];
+      tab.ui.note.innerHTML = '<b>Your profile:</b> ' + [labelOf(0, prof[0]), labelOf(1, prof[1]), labelOf(2, prof[2]), labelOf(3, prof[3]), labelOf(4, prof[4]), labelOf(5, prof[5]), labelOf(6, prof[6])].map(x => `<span class="ml-chip" style="margin:2px 2px 0 0">${esc(x)}</span>`).join(' ') +
+        '<br>Rule-based scores: the top algorithm gets +55 for matching your task, then bonuses/penalties for labels, data type, size, explainability, latency and non-linearity.';
+
+      // Starting specification
+      const spec = tab.ui.spec;
+      const rows = [
+        ['Model', topA.name + ' (' + topA.cat + ')'],
+        ['Why it fits', topA.what],
+        ['Inputs', labelOf(2, prof[2]) + ' · ' + labelOf(1, prof[1])],
+        ['Training budget', prof[3] === 0 ? 'Small — train in seconds, iterate quickly.' : prof[3] === 1 ? 'Moderate — minutes on a laptop or notebook.' : 'Large — plan for GPUs / distributed training and careful validation.'],
+        ['Explainability', topA.good.includes('explain') || [0, 1, 2, 3, 7, 8, 9, 12].includes(topA.id) ? 'Relatively high — you can inspect coefficients, splits or neighbours.' : 'Limited — treat as a black box and validate carefully.'],
+        ['Baseline to beat', altA ? altA.name + ' (score ' + fmt(r.rank[1].s, 1) + ')' : '—'],
+        ['Watch out', topA.watch],
+        ['First step', topA.start],
+        ['Evaluation', prof[0] === 0 ? 'RMSE / MAE on a held-out validation split, plus residual plots.' : prof[0] === 2 ? 'Inertia / silhouette on validation, plus inspect cluster profiles with domain experts.' : prof[0] === 3 ? 'Reconstruction error and how much downstream accuracy is kept after compression.' : prof[0] === 4 ? 'Perplexity or task-specific BLEU/ROUGE plus human review — never accuracy alone.' : prof[0] === 5 ? 'Precision@k / recall@k on held-out interactions, plus diversity checks.' : prof[0] === 6 ? 'Cumulative reward on unseen episodes, compared against a random and a scripted baseline.' : 'Accuracy, precision/recall or F1 on a held-out test split, plus a confusion matrix.'],
+      ];
+      if (prof[0] === 1 && prof[1] === 0) rows[1] = '⚠️ Classification without labels is not possible directly — consider clustering, or label a small subset first. Nearest fit below is still shown for guidance.';
+      spec.innerHTML = rows.map(([k, v]) => `<div class="ml-spec-row"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+    }
+    function bind() {
+      $('#ml-ch-run').addEventListener('click', () => runChooser(null));
+      $('#ml-ch-reset').addEventListener('click', () => {
+        S.answers = [1, 2, 0, 1, 1, 0, 0]; S.ran = false; S.res = null; S.lastScenario = null;
+        syncForm();
+        tab.ui.rank.innerHTML = '<div class="ml-note">Answers reset. Press <b>Rank algorithms</b> to run the chooser.</div>';
+        tab.ui.spec.innerHTML = '<div class="ml-note">Run the chooser to generate a starting specification.</div>';
+        tab.ui.note.textContent = 'Click a scenario button to load its answers and see the ranking.';
+        renderScenarios(); checkTasks(tab);
+      });
+      $('#ml-ch-form').closest('.ml-card').addEventListener('click', ev => {
+        const b = ev.target.closest('button[data-scn]'); if (!b) return;
+        const sc = SCENARIOS.find(x => x.id === b.getAttribute('data-scn')); if (!sc) return;
+        S.answers = sc.answers.slice(); syncForm(); runChooser(sc.id);
+      });
+      tab.ui.cats.addEventListener('click', ev => {
+        const b = ev.target.closest('button[data-cat]'); if (!b) return;
+        S.cat = b.getAttribute('data-cat');
+        $$('button', tab.ui.cats).forEach(x => x.classList.toggle('active', x === b));
+        renderAtlas();
+      });
+    }
+    tab.activate = function () { };
+    tab.snap = function () {
+      return {
+        ran: S.ran, profile: S.answers.slice(), topId: topId(),
+        opened: Array.from(S.opened), scenarioSolved: S.scenarioSolved,
+      };
+    };
+    tab.tasks = [
+      { id: 'choose-wizard', label: '<b>Use the wizard:</b> answer all seven questions and press “Rank algorithms”.', test: s => s.ran === true },
+      { id: 'choose-s1', label: '<b>Scenario — House prices:</b> load the scenario answers and confirm Linear Regression ranks first.', test: s => s.ran && s.profile.join() === '0,2,0,1,2,0,0' && s.topId === 0 },
+      { id: 'choose-s2', label: '<b>Scenario — X-ray triage:</b> load the scenario answers and confirm CNN ranks first.', test: s => s.ran && s.profile.join() === '1,2,2,2,0,0,1' && s.topId === 15 },
+      { id: 'choose-s3', label: '<b>Scenario — Customer segments:</b> load the scenario answers and confirm k-Means ranks first.', test: s => s.ran && s.profile.join() === '2,0,0,2,0,0,0' && s.topId === 9 },
+      { id: 'choose-atlas', label: '<b>Explore the atlas:</b> open at least three algorithm cards and read when to pick them.', test: s => s.opened.length >= 3 },
+    ];
+    return tab;
+  }
+
+  /* ======================================================================
+     SHELL — hero, tab bar, panels, rAF loop, boot, public API
+     ====================================================================== */
+  const TAB_BUILDERS = { fit: makeFit, classify: makeClassify, cluster: makeCluster, overfit: makeOverfit, neural: makeNeural, spam: makeSpam, anomaly: makeAnomaly, choose: makeChoose };
+  const TAB_ICONS = { fit: '📈', classify: '⚖️', cluster: '🎯', overfit: '📉', neural: '🧠', spam: '✉️', anomaly: '🚨', choose: '🧭' };
+
+  function buildShell() {
+    const root = document.getElementById('mlApp');
+    if (!root) return false;
+    const tabsHTML = ORDER.map(id => `<button type="button" class="ml-tab" id="ml-tab-${id}" role="tab" aria-selected="false" aria-controls="mlpanel-${id}" tabindex="-1" data-tab="${id}"><span class="ml-tab-dot" aria-hidden="true"></span><span>${TAB_ICONS[id]} ${TAB_META[id][0]}</span></button>`).join('');
+    const panelsHTML = ORDER.map(id => `<section class="ml-panel" id="mlpanel-${id}" role="tabpanel" aria-labelledby="ml-tab-${id}" hidden></section>`).join('');
+    root.innerHTML = `
+      <div class="ml-hero">
+        <p class="eyebrow">Machine Learning Lab · Rust → WebAssembly</p>
+        <h2>Machine Learning Lab</h2>
+        <p>Eight hands-on simulations that show how machines actually learn — from drawing a regression line by hand to training a neural network, filtering spam, triaging fraud alerts and choosing the right algorithm for a real problem. Every number, gradient, split, vote and prediction is computed by the bundled <b>Rust/WASM engine</b>.</p>
+        <div class="ml-hero-chips">
+          <span class="ml-chip">🧮 8 interactive simulations</span>
+          <span class="ml-chip">🦀 Rust engine in WASM</span>
+          <span class="ml-chip">✅ 30 practical tasks</span>
+          <span class="ml-chip">📱 mobile-first</span>
+        </div>
+        <div class="ml-progress">
+          <div class="ml-progress-bar" role="progressbar" aria-label="ML tasks complete" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0" id="ml-progress-bar"><div class="ml-progress-fill" id="ml-progress-fill"></div></div>
+          <span class="ml-progress-label" id="ml-progress-label">0 / 30 tasks complete</span>
+        </div>
+      </div>
+      <div class="ml-tabbar" role="tablist" aria-label="Machine Learning simulations">${tabsHTML}</div>
+      <div id="ml-boot-error" class="ml-note warn" style="display:none" role="alert"></div>
+      <div id="ml-boot" class="ml-loading"><span class="ml-spinner" aria-hidden="true"></span><span>Booting the Rust/WASM ML engine…</span> <span id="ml-boot-status"></span></div>
+      <div id="ml-panels">${panelsHTML}</div>
+      <div class="ml-toast" id="ml-toast" role="status" aria-live="polite"></div>`;
+    return true;
+  }
+
+  function tabsUI() {
+    return {
+      bar: document.querySelector('#mlApp .ml-tabbar'),
+      tabs: $$('#mlApp .ml-tab'),
+    };
+  }
+
+  function setTab(id) {
+    if (!tabs[id]) return false;
+    if (id !== activeTab) {
+      const prev = tabs[activeTab];
+      if (prev && prev.stop) { try { prev.stop(); } catch (_) {} }
+      activeTab = id;
+    }
+    $$('#mlApp .ml-tab').forEach(b => {
+      const on = b.getAttribute('data-tab') === id;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.setAttribute('tabindex', on ? '0' : '-1');
+      if (on) { try { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {} }
+    });
+    for (const tid of ORDER) {
+      const p = document.getElementById('mlpanel-' + tid);
+      if (!p) continue;
+      const on = tid === id;
+      p.classList.toggle('active', on);
+      p.hidden = !on;
+    }
+    if (mlActive) {
+      try { if (tabs[id].activate) tabs[id].activate(); } catch (err) { console.warn('[ML Lab]', err); }
+    }
+    lastT = performance.now();
+    syncLoop();
+    return true;
+  }
+
+  function redraw() {
+    const tab = tabs[activeTab];
+    if (!tab || !tab.activate) return;
+    try { tab.activate(); } catch (err) { console.warn('[ML Lab]', err); }
+  }
+
+  function syncLoop() {
+    if (rafId) return;
+    if (!mlActive || document.hidden) return;
+    const tab = tabs[activeTab];
+    if (!tab || !tab.looping || !tab.looping()) return;
+    lastT = performance.now();
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function frame(t) {
+    rafId = 0;
+    if (!mlActive || document.hidden) return;
+    const tab = tabs[activeTab];
+    if (!tab || !tab.looping || !tab.looping()) return;
+    const dt = clamp(t - lastT, 0, 100);
+    lastT = t;
+    try { if (tab.tick) tab.tick(dt); } catch (err) { console.warn('[ML Lab]', err); }
+    if (mlActive && !document.hidden && tab.looping && tab.looping()) {
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+
+  function stopActive() {
+    const tab = tabs[activeTab];
+    if (tab && tab.stop) { try { tab.stop(); } catch (_) {} }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
+
+  function bindShell() {
+    const bar = document.querySelector('#mlApp .ml-tabbar');
+    if (bar) {
+      bar.addEventListener('click', ev => {
+        const b = ev.target.closest('.ml-tab');
+        if (!b) return;
+        setTab(b.getAttribute('data-tab'));
+      });
+      bar.addEventListener('keydown', ev => {
+        const cur = ev.target.closest('.ml-tab');
+        if (!cur) return;
+        const i = ORDER.indexOf(cur.getAttribute('data-tab'));
+        let next = -1;
+        if (ev.key === 'ArrowRight') next = (i + 1) % ORDER.length;
+        else if (ev.key === 'ArrowLeft') next = (i - 1 + ORDER.length) % ORDER.length;
+        else if (ev.key === 'Home') next = 0;
+        else if (ev.key === 'End') next = ORDER.length - 1;
+        if (next < 0) return;
+        ev.preventDefault();
+        const nb = document.getElementById('ml-tab-' + ORDER[next]);
+        if (nb) { nb.focus(); setTab(ORDER[next]); }
+      });
+    }
+    let resizeRaf = 0;
+    window.addEventListener('resize', () => {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; if (mlActive) redraw(); });
+    });
+    window.addEventListener('rustrush:view', ev => {
+      const name = ev && ev.detail && ev.detail.name;
+      const on = name === 'ml' || isMLActive();
+      if (on) {
+        if (!mlActive) { mlActive = true; redraw(); }
+        syncLoop();
+      } else if (mlActive) {
+        mlActive = false;
+        stopActive();
+      }
+    });
+    window.addEventListener('rustrush:theme', () => { palette(true); if (mlActive) redraw(); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) { lastT = performance.now(); syncLoop(); }
+    });
+    if (window.matchMedia) {
+      try {
+        const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (mq.addEventListener) mq.addEventListener('change', () => { /* behaviour is read live in reducedMotion() */ });
+      } catch (_) {}
+    }
+  }
+
+  async function boot() {
+    if (!buildShell()) return;
+    const loading = document.getElementById('ml-boot');
+    const loader = window.RustWasm && window.RustWasm.load;
+    try {
+      if (typeof loader !== 'function') throw new Error('Shared WASM loader (window.RustWasm.load) not found — check that app.js loaded first.');
+      wasm = await loader();
+      if (!wasm || typeof wasm.ml_lin_init !== 'function' || typeof wasm.ml_choose !== 'function' || typeof wasm.ml_nn_init !== 'function') {
+        throw new Error('rust-snake.wasm does not export the ML engine functions (ml_*). Rebuild with ./scripts/build-wasm.sh.');
+      }
+      for (const id of ORDER) {
+        const t = TAB_BUILDERS[id]();
+        tabs[id] = t;
+        t.build(document.getElementById('mlpanel-' + id));
+      }
+      for (const id of ORDER) {
+        try { if (tabs[id].init) tabs[id].init(); } catch (err) { console.warn('[ML Lab] init ' + id, err); }
+      }
+      if (loading) loading.style.display = 'none';
+      const bar = document.getElementById('ml-progress-bar');
+      if (bar) bar.setAttribute('aria-valuemax', String(allTasks().length));
+      // initial tab from hash query (#/ml?tab=...) or fit
+      let initTab = 'fit';
+      try {
+        const m = /[?&]tab=([a-z]+)/.exec(location.hash || '');
+        if (m && tabs[m[1]]) initTab = m[1];
+      } catch (_) {}
+      booted = true;
+      setTab(initTab);
+      updateProgress();
+      mlActive = isMLActive();
+      if (mlActive) { redraw(); syncLoop(); }
+      readyResolve(true);
+    } catch (err) {
+      if (loading) loading.style.display = 'none';
+      bootError(err);
+      try { console.warn('[ML Lab] boot failed', err); } catch (_) {}
+      readyResolve(false);
+    }
+  }
+
+  window.MLLab = {
+    ready,
+    tabs: ORDER.slice(),
+    get activeTab() { return activeTab; },
+    isReady() { return booted; },
+    setTab,
+    getState() {
+      const st = {};
+      for (const id of ORDER) {
+        try { st[id] = tabs[id] && tabs[id].snap ? tabs[id].snap() : null; } catch (_) { st[id] = null; }
+      }
+      const all = allTasks();
+      return {
+        activeTab,
+        tasksDone: Object.assign({}, taskDone),
+        done: all.filter(t => taskDone[t.id]).length,
+        total: all.length,
+        tabStates: st,
+      };
+    },
+    taskResults() { return Object.assign({}, taskDone); },
+    resetTasks() {
+      taskDone = {}; saveTasks();
+      for (const id of ORDER) {
+        if (tabs[id] && tabs[id].ui && tabs[id].ui.tasks) renderTaskList(tabs[id]);
+      }
+      updateProgress();
+      if (booted) toast('Tasks reset');
+      return true;
+    },
+    getWasm() { return wasm; },
+  };
+
+  bindShell();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
+  }
+})();

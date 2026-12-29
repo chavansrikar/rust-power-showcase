@@ -17,22 +17,26 @@ The live site is served from `docs/` (Vercel outputs `docs/`; GitHub Pages can
 serve the same folder). The native Rust CLI and the WASM crate live alongside it:
 
 ```bash
-cargo test                     # native CLI tests
-(cd wasm-snake && cargo test)  # WASM crate tests on the host
-./scripts/verify.sh            # fmt + all cargo tests + Node WASM ABI tests
+cargo test                     # 42 native tests (33 unit + 9 CLI integration)
+(cd wasm-snake && cargo test)  # 69 WASM-crate tests on the host
+./scripts/verify.sh            # fmt + both cargo suites + all Node WASM ABI tests (ML + CN included)
 ```
 
 ## Project layout
 
 | Path | What lives there |
 | --- | --- |
-| `docs/index.html` | The single-page app shell (8 views, meta tags, campus section) |
-| `docs/assets/js/app.js` | Router, theme, lab tools, Legos, OSI/Stuffing/Maze glue, Lenis init |
+| `docs/index.html` | The single-page app shell (10 views, meta tags, campus section) |
+| `docs/assets/js/app.js` | Router, theme, lab tools, Legos, OSI/Stuffing/Maze glue, Lenis init, shared `RustWasm.load()` |
+| `docs/assets/js/ml-lab.js` | ML Lab UI — 8 tabs, 30 tasks, `window.MLLab` (calls `ml_*` WASM exports) |
+| `docs/assets/js/cn-lab.js` | CN Lab shell — dashboard, tabs, quiz, progress, step player, `window.CNLab` |
+| `docs/assets/js/cn-{basics,osi-link,errors,control,network,transport}.js` | CN Lab's 8 modules (real `cn_*` WASM calls) |
+| `docs/assets/css/ml.css`, `docs/assets/css/cn.css` | Scoped lab styles (light + night, mobile-first) |
 | `docs/assets/js/three-campus.js` | Lazy Three.js ACE Ghatkesar campus, GLSL sky/glass shaders, 12-stop guide |
 | `docs/assets/js/campus-plan.js` | Generated OSM-derived footprint plan (do not edit by hand) |
 | `docs/assets/js/vendor/` | Vendored Lenis + GSAP with licenses — see its README |
 | `scripts/campus_plan/` | OSM extract + Python generator for `campus-plan.js` |
-| `wasm-snake/` | Real Rust → WebAssembly demos and Node ABI tests |
+| `wasm-snake/` | Real Rust → WebAssembly demos, Node ABI tests; `src/ml.rs` + `src/cn/` are the ML/CN engines |
 | `src/` | Pure-std native Rust `rustrush` CLI/server |
 | `ARCHITECTURE.md`, `PROJECT.md` | Module map and full feature/QA reference |
 
@@ -63,6 +67,29 @@ cargo test                     # native CLI tests
   tokens, `.env*`, or personal data. Reference material from the campus tour
   and OpenStreetMap is credited (YouTube + OSM contributors, ODbL) in the
   sources panel and docs — don't commit copyrighted video frames or imagery.
+- **Labs stay offline and real.** ML Lab and CN Lab make zero runtime network
+  calls; every calculation/simulation runs in `docs/rust-snake.wasm`
+  (`wasm-snake/src/ml.rs`, `wasm-snake/src/cn/`). Don't replace engine calls
+  with JavaScript fakes or add CDN fetches to lab code. Add new Rust exports +
+  a Node ABI test (`wasm-snake/tests-node/test-*.mjs`) when adding engine
+  features.
+- **Keep lab progress + QA hooks stable.** ML Lab persists 30 tasks under
+  `rust-ml-tasks-v1` and exposes `window.MLLab`; CN Lab persists 44 tasks +
+  35 quiz answers under `rust-cn-progress-v1` and exposes `window.CNLab`.
+  Task IDs are referenced by the UI and QA — don't rename them silently. Tasks
+  must only complete from user actions (`fromUser`-gated initial builds must
+  never auto-tick), and quiz completion must not invent undeclared task keys.
+- **CN ABI + module rules.** CN exports share `cn_in_ptr` (16384 f32),
+  `cn_text_ptr` (128 KiB UTF-8), `cn_bytes_ptr` (4 KiB) and JSON output via
+  `cn_out_ptr`/`cn_out_len`; errors are `{"ok":false,"error":"…"}`. Each CN
+  module script calls `CN.register(id, …)` and registers exactly ONE
+  `ctx.onRedraw` callback; wrap `ctx.playerUI()` in a `div` before calling
+  `ctx.player(root, …)`.
+- **Lab fallbacks + mobile.** ML/CN canvases must render under
+  `prefers-reduced-motion: reduce` (static final frame; CN players jump to the
+  end), both labs must show a clear error banner (`#ml-boot-error`,
+  `#cn-boot-error`) when WASM fails without breaking the shell, and every lab
+  tab must have zero horizontal overflow at 320 px, 375 px and desktop.
 
 ## Campus data pipeline (optional)
 
@@ -82,11 +109,21 @@ hand-editing the generated JS. See `scripts/campus_plan/README.md` for details.
 Run the checks that apply to your change:
 
 ```bash
-./scripts/verify.sh                                   # Rust + WASM ABI tests
+./scripts/verify.sh                                   # fmt + 42 native + 69 WASM-crate tests + all Node ABI tests
 node --check docs/assets/js/app.js                    # syntax check each JS file you touch
 node --check docs/assets/js/three-campus.js
+node --check docs/assets/js/ml-lab.js                 # ML Lab
+node --check docs/assets/js/cn-lab.js                 # CN Lab shell + cn-*.js modules
 node wasm-snake/tests-node/test-stuffing.mjs          # only if touching Stuffing Lab
+node wasm-snake/tests-node/test-ml.mjs                # only if touching ML engine
+node wasm-snake/tests-node/test-cn-basics.mjs         # only if touching CN engines (one per cn-* group)
 ```
+
+For ML Lab / CN Lab changes, smoke-test in a browser at desktop + 320/375 px:
+complete the affected task/quiz through real clicks, reload to confirm
+localStorage persistence, check a canvas is non-blank, enable reduced motion
+(static canvas / player jumps to end), and block `rust-snake.wasm` to confirm
+the boot error banner appears with no uncaught page errors.
 
 For visual campus changes, include a screenshot or short description and check
 desktop + mobile widths (320 px and 375 px) with 0 console errors. Confirm:
