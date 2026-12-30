@@ -235,6 +235,141 @@
     </button>`;
   }
 
+  /* ---------- simulated real-world use cases (one per topic) ---------- */
+  const RW_EXAMPLES = {
+    start: {
+      icon: '🥐', title: 'A neighbourhood bakery plans tomorrow’s bake',
+      scenario: 'Every evening the baker checks tomorrow’s forecast temperature and decides how many cupcakes to bake. Bake too few and the shelf is empty by noon; bake too many and unsold cakes go stale. The baker has a year of past days and wants a rule of thumb from them.',
+      chips: ['22 °C → 40 sold', '26 °C → 55 sold', '30 °C → 70 sold', '34 °C → 85 sold', 'forecast tomorrow: 28 °C'],
+      steps: [
+        ['Collect past days', 'Each past day becomes one dot: temperature on the bottom axis, cupcakes sold on the side. The four summer days above already show the pattern — warmer days sell more.'],
+        ['Let the model find the trend', 'The learner starts with a rough line and nudges it until its misses are small. On this pattern it settles near sold = 3.75 × °C − 42.5.'],
+        ['Ask for tomorrow', 'Tomorrow’s forecast is 28 °C, so the line predicts 3.75 × 28 − 42.5 ≈ 62.5 — the baker prepares about 62 cupcakes.'],
+        ['Check against what really sold', 'Actual sales were 58, so the prediction missed by about 4–5 cupcakes. That gap is a residual, and next week’s sales feed back into the line.']
+      ],
+      result: 'The baker bakes about 62 cupcakes instead of guessing 40 or 90 — and only a handful go unsold. That is a fitted line doing real work: turning a temperature forecast into a sensible stock decision.'
+    },
+    fit: {
+      icon: '🏠', title: 'An estate agent prices a flat from its size',
+      scenario: 'A seller asks what a 1,000 sq ft flat is worth. Rather than guess, the agent looks up six recent sales in the same area: floor area against final price. The job is to fit a line through those sales and read off a price for a flat the agent has never sold.',
+      chips: ['520 sq ft → ₹24 L', '700 sq ft → ₹37 L', '860 sq ft → ₹42 L', '1,040 sq ft → ₹56 L', '1,220 sq ft → ₹58 L', '1,380 sq ft → ₹70 L'],
+      steps: [
+        ['Gather past sales', 'Plot each sale as a dot: floor area across, price up. The cloud climbs from bottom-left to top-right — bigger flats sell for more.'],
+        ['Fit the line', 'Gradient descent adjusts slope and starting height to shrink the vertical misses. Here the line lands near price ≈ 0.052 lakh × size − ₹3 lakh.'],
+        ['Predict an unseen flat', 'For 1,000 sq ft the line gives 0.052 × 1,000 − 3 ≈ ₹49 lakh. The model never saw that flat, yet the estimate is grounded in six real sales.'],
+        ['Add one strange sale', 'A tiny 400 sq ft flat sold for ₹95 lakh. Because misses are squared, that one outlier drags the line upward and inflates the 1,000 sq ft estimate — switch the lab above to “Noisy + outliers” to see it happen.']
+      ],
+      result: 'The agent lists the flat at about ₹49 lakh backed by comparable sales, not a gut feeling. When an unusual sale shows up, the agent checks whether it belongs in the data before trusting the line.'
+    },
+    classify: {
+      icon: '⚖️', title: 'A loan officer approves or declines a micro-loan',
+      scenario: 'A small lender receives hundreds of applications a day. Each has two numbers: monthly income and the EMI already being paid (both in ₹ lakh). Past applications are already marked approved or declined. The officer needs a fast first opinion with a reason a customer can understand.',
+      chips: ['income 3.0 L, EMI 1.0 L → approved', 'income 1.5 L, EMI 1.0 L → declined', 'new applicant A: 2.8 L, 1.0 L', 'new applicant B: 2.2 L, 1.6 L'],
+      steps: [
+        ['Show labelled decisions', 'Each past application is a dot on a two-number chart — income across, EMI up — coloured by what the officer decided. The two groups overlap slightly, so no rule is perfect.'],
+        ['Learn a dividing line', 'Logistic regression combines the two numbers: z = 1.6 × income − 2.0 × EMI − 1.8, then turns z into a probability with the sigmoid curve. More income pushes z up; heavier EMI pushes it down.'],
+        ['Score the two new applicants', 'Applicant A (2.8, 1.0): z = +0.68 → p ≈ 0.66, so approve. Applicant B (2.2, 1.6): z = −1.48 → p ≈ 0.19, so decline — the existing EMI eats too much income.'],
+        ['Compare other methods', 'k-Nearest Neighbours asks what the 5 most similar past applicants got; a decision tree asks a few sharp questions such as “income under ₹2 lakh?”. The lab above runs all three so you can see where each draws the line.']
+      ],
+      result: 'The officer gets an explainable decision in milliseconds and can tell applicant B exactly why: income minus existing EMI is too tight. For tangled cases like circles or moons, the lab shows why a straight line stops being enough.'
+    },
+    cluster: {
+      icon: '🎯', title: 'A supermarket sorts loyalty-card shoppers',
+      scenario: 'A supermarket has till data for 5,000 loyalty-card holders but no labels saying what “type” of shopper anyone is. Marketing wants to send fewer, more relevant offers. Six cardholders — A to F — stand in for the whole base, described by monthly shopping trips and average basket value.',
+      chips: ['A: 2 trips, ₹60', 'B: 3 trips, ₹70', 'C: 8 trips, ₹280', 'D: 9 trips, ₹320', 'E: 2 trips, ₹480', 'F: 3 trips, ₹520'],
+      steps: [
+        ['Plot the habits', 'Each shopper is a dot: trips across, average basket value up. No labels exist, yet the dots are not scattered evenly — some sit low and steady, some visit often, some spend big on rare trips.'],
+        ['Let k-means find groups', 'Pick k starting centres, assign every shopper to its nearest centre, move each centre to the average of its members, and repeat. With k = 3 the groups become tight; the elbow chart shows the bend at 3 before extra groups stop helping much.'],
+        ['Read the three groups', 'A and B are occasional budget shoppers (centred near 2.5 trips, ₹65). C and D are frequent family shoppers (8.5 trips, ₹300). E and F are occasional premium shoppers (2.5 trips, ₹500).'],
+        ['Use the groups', 'Send A/B a small-basket coupon, C/D weekly family offers, and E/F an invitation to a gourmet tasting. Three targeted campaigns replace one blanket email — with no labels needed.']
+      ],
+      result: 'Marketing reaches each habit with a message that fits it, because k-means found the three groups hiding in the tills. Re-run with a new random seed in the lab above and the same clusters settle in the same places.'
+    },
+    spam: {
+      icon: '✉️', title: 'An email provider blocks a bank-phishing wave',
+      scenario: 'A phishing gang floods an email provider with fake bank alerts. Hand-written rules cannot keep up because the wording changes daily. The provider already has thousands of emails labelled spam or normal and trains a small word-weight model to decide which folder each new message belongs in.',
+      chips: ['“Team meeting moved to 10 am” → normal', '“Claim your prize now — urgent cash winner!” → spam', '“Invoice attached” (new sender) → borderline'],
+      steps: [
+        ['Learn from labelled mailboxes', 'The filter counts which words show up in spam versus normal mail. “Winner”, “prize”, “claim” and “urgent” lean spam; “meeting”, “slides” and “deadline” lean normal. Each word gets a weight.'],
+        ['Turn a new message into votes', 'Naive Bayes adds up the weights of all words in the message to a running logit, then converts it into a probability. “Claim your prize now — urgent cash winner!” piles up positive votes → p(spam) ≈ 0.99.'],
+        ['Handle a brand-new word', 'Tomorrow the gang writes “crypto”. The filter has never seen it, so smoothing stops it from breaking the calculation and the known words still carry the verdict. Add “crypto” to the spam corpus in the lab above and retrain to teach it.'],
+        ['Tune the cut-off', 'A borderline “Invoice attached” from a new sender might be quarantined for review instead of silently deleted. Moving the threshold trades missed spam against wrongly blocked receipts.']
+      ],
+      result: 'The phishing mail is filed as spam before the inbox is opened, while team mail stays put. Retraining when new words appear is what keeps the filter ahead of the next wave.'
+    },
+    overfit: {
+      icon: '🚚', title: 'A courier estimates delivery times from past trips',
+      scenario: 'A courier wants to tell customers how long a delivery will take. It has 14 past trips — distance from the depot against minutes taken — and must predict new trips it has never run. A model that only looks good on those 14 trips will let customers down.',
+      chips: ['14 training trips (distance → time)', 'degree 1 line: too rigid, misses bends', 'degree 9, λ = 0: train 0.0083, test 0.0207', 'degree 9 + λ = 0.01: test 0.0177'],
+      steps: [
+        ['Try a simple line', 'A degree-1 line on the 14 trips cannot follow the curve’s bends: training error is about 0.039 and it misses the dips and peaks real routes have — a model too rigid is underfitting.'],
+        ['Let it memorise instead', 'A degree-9 polynomial with no penalty (λ = 0) bends through nearly every training dot: training error drops to about 0.0083. But on trips held back for testing, error jumps to about 0.0207 — it learned the noise.'],
+        ['Add a penalty', 'Ridge regularisation with λ = 0.01 shrinks the wild coefficients and smooths the curve: held-out error falls to about 0.0177 while training error stays near 0.009. Push λ too far (0.2 or 1) and both errors climb again — over-smoothing underfits.'],
+        ['Test on trips it has never seen', 'Keep the test trips locked away until the end and judge the model only there. Then pick the degree and λ at the bottom of the U, not the lowest training error.']
+      ],
+      result: 'The courier quotes a dependable window for a new route instead of a wiggly curve that promises near-perfect times only on routes it saw during training. The held-out test is what stops a model from fooling itself.'
+    },
+    neural: {
+      icon: '🧠', title: 'A sorting office reads handwritten postcodes',
+      scenario: 'A postal sorting office receives thousands of envelopes an hour, each with a handwritten postcode. A tiny network cannot read whole digits, so the lab builds the same idea in miniature: two input features, a few hidden neurons and one yes/no output. Randomly shaped digits that no single straight line can separate still need sorting.',
+      chips: ['input: 2 features (x, y)', 'hidden layer: 4 neurons (up to 8)', 'output: 1 probability', 'trains in 200–400 epochs'],
+      steps: [
+        ['Turn the decision into numbers', 'A scanned digit patch becomes pixel values. In the lab above each point is just (x, y) plus a hidden true class — the simplest version of the same input-to-number setup.'],
+        ['Hidden neurons bend the boundary', 'Each hidden neuron multiplies the inputs by weights, adds a bias and applies tanh or ReLU. Combined, a handful of them can wrap around XOR corners, circles and moons — patterns a single straight line can never split.'],
+        ['Learn by guessing and correcting', 'Forward pass makes a guess → cross-entropy loss measures how wrong it was → backpropagation works out each weight’s share of the blame → Adam nudges every weight. Accuracy rises from about 50% (coin flip) to 95%+ after a couple of hundred epochs.'],
+        ['Scale it to real postcodes', 'A production sorter feeds 28×28 pixel images (784 inputs) into many layers of these same neurons, trained on millions of labelled digits. The lab’s network diagram and loss curve are the same loop in miniature.']
+      ],
+      result: 'A handwritten digit that used to go to a human reviewer gets sorted automatically, and the network diagram shows exactly how: hidden neurons bend the boundary, then each training cycle nudges the weights toward fewer mistakes.'
+    },
+    anomaly: {
+      icon: '🚨', title: 'A bank fraud desk watches live card payments',
+      scenario: 'A bank sees 160 card payments in a demo batch, 26 of which are really fraud. Checking every payment by hand would annoy thousands of honest customers. Instead a detector scores each transaction for oddness — unusual hour, unusual amount, round-number clues — and only sends the most suspicious to investigators.',
+      chips: ['160 payments · 26 real frauds', 'threshold τ = 1.70', '32 flagged → 26 true, 6 false', 'recall 1.00 · precision 0.81'],
+      steps: [
+        ['Learn what normal looks like', 'Most payments happen in daytime at ordinary amounts. Each new payment gets an anomaly score; the further it sits from normal spending, the higher the score.'],
+        ['Pick a threshold', 'At τ = 1.70 the bank flags 32 of the 160 payments. That catches all 26 real frauds (recall 1.00), while 6 flagged payments turn out to be innocent customers (precision = 26/32 = 0.8125).'],
+        ['See the trade-off', 'Lower τ and alerts swell with false alarms; raise τ and the queue shrinks but some fraud slips through unseen. The precision and recall meters in the lab move in opposite directions as you drag the slider.'],
+        ['Work the queue', 'The 32 flagged payments are streamed to analysts to confirm or clear, while the other 128 pass through quietly. Real teams tune τ to fit their investigator capacity and how much friction customers will accept.']
+      ],
+      result: 'All 26 frauds in the demo batch are stopped, and only 6 honest customers are asked to confirm a payment — instead of holding up all 160. Choosing τ is the whole job: the same detector can be cautious or aggressive, and the lab lets you find the balance.'
+    },
+    choose: {
+      icon: '🧭', title: 'A clinic picks a model to triage X-ray requests',
+      scenario: 'A clinic wants to sort incoming chest X-rays into “looks urgent” and “routine” before a radiologist reads them. Nobody on the team knows which algorithm to use. They answer seven plain questions in the chooser instead of following fashion.',
+      chips: ['clinic X-ray triage → CNN', 'house-price site → Linear Regression', '5,000 unlabelled shoppers → k-Means', '7 questions · 21 algorithms'],
+      steps: [
+        ['Answer the seven questions', 'Do you have labelled answers? (yes — thousands of past X-rays marked urgent or routine.) What kind of data? (images.) How much data? (plenty.) Must a human understand it? (partly.) How fast must predictions be? (seconds.) Is the pattern simple or complex? (complex visual patterns.)'],
+        ['Let the chooser rank the field', 'The lab scores all 21 algorithms in its atlas against those answers and draws a match bar for each. For complex image patterns a convolutional neural network (CNN) comes out on top.'],
+        ['Read the starting plan', 'The winner card gives the first week’s plan: split train/validation/test, start simple, measure both accuracy and missed urgent cases, and only scale up if it genuinely helps.'],
+        ['Compare two other jobs', 'A housing website with a numeric price target ranks Linear Regression first; a marketing team with 5,000 unlabelled customers and no target ranks k-Means first. Same seven questions, different answers — different winner.']
+      ],
+      result: 'The clinic leaves with a ranked shortlist and a concrete plan instead of a buzzword. Changing one answer — say, having no labelled X-rays — reshuffles the ranking, which is exactly why the questions come before the algorithm.'
+    }
+  };
+  function rwCard(id) {
+    const rw = RW_EXAMPLES[id];
+    if (!rw) return '';
+    return `<div class="ml-card ml-rw" data-rw="${id}">
+      <div class="ml-rw-head">
+        <span class="ml-rw-ico" aria-hidden="true">${rw.icon}</span>
+        <div class="ml-rw-title">
+          <span class="ml-rw-kicker">Real-world example (simulated)</span>
+          <h4>${esc(rw.title)}</h4>
+        </div>
+      </div>
+      <p class="ml-rw-scenario">${esc(rw.scenario)}</p>
+      <div class="ml-rw-chips" aria-label="Simulated data">${rw.chips.map(c => `<span class="ml-rw-chip">${esc(c)}</span>`).join('')}</div>
+      <ol class="ml-rw-steps">
+        ${rw.steps.map((s, i) => `<li class="ml-rw-step"><span class="ml-rw-n" aria-hidden="true">${i + 1}</span><div><b>${esc(s[0])}</b><p>${esc(s[1])}</p></div></li>`).join('')}
+      </ol>
+      <div class="ml-rw-result"><b>What happens in the end</b><p>${esc(rw.result)}</p></div>
+      <div class="ml-rw-actions">
+        <button type="button" class="ml-btn ml-primary ml-rw-run" data-rw-run>▶ Simulate this example</button>
+        <span class="ml-rw-hint">Watch the four steps light up in order. All the data above is a made-up example, not a live feed.</span>
+      </div>
+    </div>`;
+  }
+
   function setStats(tabId, values) {
     const root = document.getElementById('mlpanel-' + tabId);
     if (!root) return;
@@ -324,6 +459,7 @@
             </div>
           </div>
         </div>
+        ${rwCard('start')}
         <div class="ml-start-grid">
           <div class="ml-card">
             <h4>Mini glossary — 8 words you will keep seeing</h4>
@@ -441,6 +577,7 @@
               </div>
               <div class="ml-note" id="ml-fit-status" style="margin-top:10px">Loading…</div>
             </div>
+            ${rwCard('fit')}
             <div class="ml-card"><h4>The idea in plain words</h4>
               <ul class="ml-explain">
                 <li><b>Why it matters</b>Predicting a number from another number — house price from floor area, temperature from altitude, sales from ad spend — is one of the most common jobs in machine learning. A fitted line is also the final step inside much bigger models.</li>
@@ -710,6 +847,7 @@
               </table>
               <div class="ml-note" id="ml-cls-note" style="margin-top:10px">Loading…</div>
             </div>
+            ${rwCard('classify')}
             <div class="ml-card"><h4>The idea in plain words</h4>
               <ul class="ml-explain">
                 <li><b>Why it exists</b>Many questions have a yes/no answer: is this email spam, is this customer about to leave, does this X-ray show a problem? Instead of writing rules by hand, we show labelled examples and let the model work out where the boundary sits.</li>
@@ -932,6 +1070,7 @@
                 <div><h4 style="font-size:12px;color:var(--rr-muted)">Elbow chart (k = 1…8)</h4><canvas id="ml-clu-elbow" class="ml-mini" role="img" aria-label="Elbow chart of inertia against k" style="width:100%;height:88px;display:block;border-radius:10px;background:var(--rr-panel-2);border:1px solid var(--rr-line)"></canvas></div>
               </div>
             </div>
+            ${rwCard('cluster')}
             <div class="ml-card"><h4>The idea in plain words</h4>
               <ul class="ml-explain">
                 <li><b>Why it exists</b>Sometimes you have data but no answers to learn from — customer behaviour, sensor logs, photo libraries. Clustering looks for structure anyway: which items are alike?</li>
@@ -1183,6 +1322,7 @@
                 <span class="ml-chip" style="color:var(--rr-sky)">— train MSE</span><span class="ml-chip" style="color:var(--rr-orange)">— test MSE</span>
               </div>
             </div>
+            ${rwCard('overfit')}
             <div class="ml-card"><h4>The idea in plain words</h4>
               <ul class="ml-explain">
                 <li><b>Why it exists</b>The goal is not to do well on the examples you already have — it is to do well on examples you have never seen. The tug-of-war between a model that is too simple and one that memorises is the most useful idea in practical machine learning.</li>
@@ -1414,6 +1554,7 @@
                 <div><h4 style="font-size:12px;color:var(--rr-muted)">Loss curve</h4><canvas id="ml-nn-loss" role="img" aria-label="Training loss over epochs" style="width:100%;height:132px;display:block;border-radius:10px;background:var(--rr-panel-2);border:1px solid var(--rr-line)"></canvas></div>
               </div>
             </div>
+            ${rwCard('neural')}
             <div class="ml-card"><h4>The idea in plain words</h4>
               <ul class="ml-explain">
                 <li><b>Why it exists</b>Some patterns simply cannot be separated by a straight line — XOR (diagonal corners belong together) is the classic example. A hidden layer learns new features that make the problem separable for the output layer.</li>
@@ -1657,6 +1798,7 @@
               <div class="ml-contr" id="ml-spam-tokens"><span class="ml-chip">No tokens yet</span></div>
               <div class="ml-note" id="ml-spam-note" style="margin-top:10px">Loading…</div>
             </div>
+            ${rwCard('spam')}
             <div class="ml-card"><h4>The idea in plain words</h4>
               <ul class="ml-explain">
                 <li><b>Why it exists</b>Spam changes every day, so hand-written rules (“block anyone saying lottery”) quickly break. A model that learns word weights from labelled examples adapts with you — and the same trick sorts sentiment, language and topics.</li>
@@ -1834,6 +1976,7 @@
               </table>
               <div class="ml-note" id="ml-an-note" style="margin-top:10px">Loading…</div>
             </div>
+            ${rwCard('anomaly')}
             <div class="ml-card"><h4>The idea in plain words</h4>
               <ul class="ml-explain">
                 <li><b>Why it exists</b>There are very few confirmed frauds to learn from, and criminals adapt as soon as a rule is published. Flagging unusual behaviour for human review works even when examples of fraud are scarce.</li>
@@ -2047,6 +2190,7 @@
               </div>
               <div id="ml-ch-scn-list" class="ml-stack" style="gap:8px;margin-top:10px"></div>
             </div>
+            ${rwCard('choose')}
             <div class="ml-card">
               <div class="ml-row" style="justify-content:space-between;margin-bottom:8px">
                 <h4 style="margin:0">Why these questions matter</h4>
@@ -2333,8 +2477,37 @@
   function bindShell() {
     const root = document.getElementById('mlApp');
     if (root) {
+      // Simulated real-world example cards: step through the four stages in order.
+      const rwTimers = new WeakMap();
+      const runRw = box => {
+        if (!box) return;
+        const old = rwTimers.get(box);
+        if (old) { old.forEach(clearTimeout); rwTimers.delete(box); }
+        const steps = $$('.ml-rw-step', box);
+        const btn = $('[data-rw-run]', box);
+        const finish = () => {
+          box.classList.remove('running');
+          box.classList.add('done');
+          steps.forEach(st => st.classList.add('on'));
+          if (btn) btn.textContent = '↻ Replay simulation';
+          rwTimers.delete(box);
+        };
+        steps.forEach(st => st.classList.remove('on'));
+        if (reducedMotion()) { finish(); return; }
+        box.classList.remove('done');
+        box.classList.add('running');
+        if (btn) btn.textContent = 'Simulating…';
+        const timers = [];
+        steps.forEach((st, i) => {
+          timers.push(setTimeout(() => st.classList.add('on'), 140 + i * 450));
+        });
+        timers.push(setTimeout(finish, 140 + steps.length * 450 + 420));
+        rwTimers.set(box, timers);
+      };
       // Roadmap cards, prev/next buttons and Start Here links all carry data-goto.
       root.addEventListener('click', ev => {
+        const rwBtn = ev.target.closest('[data-rw-run]');
+        if (rwBtn && root.contains(rwBtn)) { runRw(rwBtn.closest('.ml-rw')); return; }
         const b = ev.target.closest('[data-goto]');
         if (!b || !root.contains(b)) return;
         const id = b.getAttribute('data-goto');

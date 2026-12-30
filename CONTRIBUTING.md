@@ -85,8 +85,12 @@ cargo test                     # 42 native tests (33 unit + 9 CLI integration)
   `choose`), each with a level badge, the 3-row `.ml-simple` box, an “The idea
   in plain words” card and prev/next topic navigation. Put accessible wording
   in the simple boxes and task labels; keep maths/engine detail in the
-  explanation cards. Roadmap cards and nav buttons use `data-goto` so the
-  delegated handler in `ml-lab.js` switches tabs and scrolls.
+  explanation cards. Every tab (all 9, including Start Here) must also keep a
+  `.ml-rw` “Real-world example (simulated)” card from `RW_EXAMPLES`/`rwCard()`
+  with a concrete scenario, simulated data chips, four numbered steps and an
+  outcome; the `[data-rw-run]` button steps through them in order and finishes
+  instantly under reduced motion. Roadmap cards and nav buttons use
+  `data-goto` so the delegated handler in `ml-lab.js` switches tabs and scrolls.
 - **CN ABI + module rules.** CN exports share `cn_in_ptr` (16384 f32),
   `cn_text_ptr` (128 KiB UTF-8), `cn_bytes_ptr` (4 KiB) and JSON output via
   `cn_out_ptr`/`cn_out_len`; errors are `{"ok":false,"error":"…"}`. Each CN

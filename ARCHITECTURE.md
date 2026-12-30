@@ -91,8 +91,11 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
   intro, learning loop, level key, 4-stage roadmap with clickable topic cards,
   8-term glossary, tips) followed by eight simulations (fit, classify,
   cluster, spam, overfit, neural, anomaly, choose; each with a level badge,
-  three-row plain-English box, explanation card and previous/next topic
-  navigation) calling the `ml_*` WASM exports through `window.RustWasm.load()`.
+  three-row plain-English box, a “Real-world example (simulated)” card from
+  `RW_EXAMPLES`/`rwCard()` with simulated data chips, four worked steps, a
+  result and a `[data-rw-run]` stepper handled by the delegated `#mlApp`
+  listener, explanation card and previous/next topic navigation) calling the
+  `ml_*` WASM exports through `window.RustWasm.load()`.
   30 tasks persist under localStorage `rust-ml-tasks-v1`; exposes
   `window.MLLab` (`ready`, `tabs`, `activeTab`, `isReady`, `setTab`,
   `getState`, `taskResults`, `resetTasks`, `getWasm`). Canvas charts and

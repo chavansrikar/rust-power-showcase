@@ -176,6 +176,35 @@
 #mlApp .ml-task.done .ml-check { background: var(--rr-green); border-color: var(--rr-green); color: #fff; }
 #mlApp .ml-task b { color: var(--rr-ink); font-weight: 650; }
 
+/* Simulated real-world use-case card (one per topic) */
+#mlApp .ml-rw { border-color: rgba(13, 148, 136, .32); background: linear-gradient(160deg, rgba(13, 148, 136, .06), transparent 55%), var(--rr-panel); }
+#mlApp .ml-rw-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+#mlApp .ml-rw-ico { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; background: var(--rr-panel-solid); border: 1px solid var(--rr-line); }
+#mlApp .ml-rw-title { min-width: 0; }
+#mlApp .ml-rw-kicker { display: block; font: 700 10.5px/1.5 var(--rr-font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--rr-teal); margin-bottom: 1px; }
+#mlApp .ml-rw-title h4 { margin: 0; font: 700 15px/1.35 var(--rr-font-display); overflow-wrap: anywhere; }
+#mlApp .ml-rw-scenario { margin: 0 0 10px; font-size: 13.5px; line-height: 1.58; color: var(--rr-ink); overflow-wrap: anywhere; }
+#mlApp .ml-rw-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+#mlApp .ml-rw-chip { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 99px; border: 1px solid rgba(13, 148, 136, .3); background: rgba(13, 148, 136, .08); font: 600 11.5px/1.5 var(--rr-font-mono); color: var(--rr-ink); max-width: 100%; overflow-wrap: anywhere; }
+#mlApp .ml-rw-steps { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 7px; }
+#mlApp .ml-rw-step { display: flex; align-items: flex-start; gap: 9px; padding: 9px 11px; border-radius: 11px; border: 1px solid var(--rr-line); background: var(--rr-panel-2); transition: opacity .25s ease, border-color .25s ease, background .25s ease; }
+#mlApp .ml-rw-step .ml-rw-n { flex: 0 0 auto; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--rr-panel-solid); border: 1px solid var(--rr-line-strong); font: 700 11.5px/1 var(--rr-font-mono); color: var(--rr-muted); transition: background .25s ease, color .25s ease, border-color .25s ease; }
+#mlApp .ml-rw-step > div { min-width: 0; }
+#mlApp .ml-rw-step b { display: block; font-size: 13px; line-height: 1.4; color: var(--rr-ink); }
+#mlApp .ml-rw-step p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--rr-muted); overflow-wrap: anywhere; }
+#mlApp .ml-rw.running .ml-rw-step { opacity: .32; }
+#mlApp .ml-rw.running .ml-rw-step.on,
+#mlApp .ml-rw.done .ml-rw-step.on { opacity: 1; }
+#mlApp .ml-rw-step.on { border-color: rgba(13, 148, 136, .42); background: var(--rr-panel-solid); }
+#mlApp .ml-rw-step.on .ml-rw-n { background: var(--rr-teal); border-color: var(--rr-teal); color: #fff; }
+#mlApp .ml-rw.done .ml-rw-step.on .ml-rw-n { background: var(--rr-green); border-color: var(--rr-green); }
+#mlApp .ml-rw-result { padding: 10px 12px; border-radius: 11px; border-left: 3px solid var(--rr-teal); background: var(--rr-panel-2); transition: background .3s ease, border-color .3s ease; }
+#mlApp .ml-rw.done .ml-rw-result { border-left-color: var(--rr-green); background: rgba(22, 163, 74, .08); }
+#mlApp .ml-rw-result b { display: block; font: 700 10.5px/1.5 var(--rr-font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--rr-teal); margin-bottom: 2px; }
+#mlApp .ml-rw-result p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--rr-ink); overflow-wrap: anywhere; }
+#mlApp .ml-rw-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 11px; }
+#mlApp .ml-rw-hint { flex: 1 1 180px; min-width: 0; font-size: 11.5px; line-height: 1.45; color: var(--rr-muted); }
+
 #mlApp .ml-explain { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 #mlApp .ml-explain li { padding: 9px 11px; border-left: 3px solid var(--ml-b); background: var(--rr-panel-2); border-radius: 0 10px 10px 0; font-size: 13px; line-height: 1.55; color: var(--rr-muted); }
 #mlApp .ml-explain li b { color: var(--rr-ink); display: block; font: 700 11px/1.6 var(--rr-font-mono); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 1px; }
@@ -259,10 +288,14 @@
   #mlApp .ml-stage { padding: 10px; border-radius: 15px; }
   #mlApp button.ml-path-card { padding: 11px; }
   #mlApp .ml-topic-nav .ml-btn { flex: 1 1 100%; }
+  #mlApp .ml-rw-ico { width: 34px; height: 34px; font-size: 18px; }
+  #mlApp .ml-rw-step { padding: 8px 10px; }
+  #mlApp .ml-rw-actions .ml-btn { flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   #mlApp .ml-panel.active { animation: none; }
   #mlApp .ml-progress-fill, #mlApp .ml-meter > i, #mlApp .ml-toast { transition: none; }
   #mlApp .ml-spinner { animation-duration: 2.4s; }
   #mlApp button.ml-path-card:hover { transform: none; }
+  #mlApp .ml-rw-step, #mlApp .ml-rw-step .ml-rw-n, #mlApp .ml-rw-result { transition: none; }
 }
