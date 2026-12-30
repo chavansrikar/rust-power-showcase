@@ -36,7 +36,7 @@ docs/                       deployed static site (Vercel root + GitHub Pages)
   assets/css/cn.css         CN Lab scoped styles (light + night, mobile-first)
   assets/js/app.js          router (10 views), theme toggle, lab tabs, legacy demos, studio, shared RustWasm loader
   assets/js/learn.js        Rust course, ownership state machine, quiz
-  assets/js/ml-lab.js       ML Lab UI (8 tabs, 30 tasks, window.MLLab)
+  assets/js/ml-lab.js       ML Lab UI (9 tabs: Start Here + 8 simulations, 30 tasks, window.MLLab)
   assets/js/cn-lab.js       CN Lab shell (dashboard, module tabs, quiz, progress, player helper, window.CNLab)
   assets/js/cn-basics.js    CN modules 1–2 (fundamentals, data transmission)
   assets/js/cn-osi-link.js  CN modules 3–4 (OSI/encapsulation, framing/data link)
@@ -86,11 +86,16 @@ Frontend modules are plain ES modules / IIFEs loaded from `docs/index.html`:
   described below.
 - `learn.js` — 6-chapter course, ownership state machine, quiz. Emits
   `rustrush:ownership`; exposes `window.RustLearn.ownershipState()`.
-- `ml-lab.js` — ML Lab inside `#view-ml` / `#mlApp`. Eight tabs (fit, classify,
-  cluster, overfit, neural, spam, anomaly, choose) call the `ml_*` WASM
-  exports through `window.RustWasm.load()`; 30 tasks persist under
-  localStorage `rust-ml-tasks-v1`; exposes `window.MLLab` (`isReady`,
-  `setTab`, `getState`, `taskResults`, `resetProgress`). Canvas charts and
+- `ml-lab.js` — ML Lab inside `#view-ml` / `#mlApp`. Nine tabs in
+  basics-to-advanced order: **Start Here** (default guide: plain-English
+  intro, learning loop, level key, 4-stage roadmap with clickable topic cards,
+  8-term glossary, tips) followed by eight simulations (fit, classify,
+  cluster, spam, overfit, neural, anomaly, choose; each with a level badge,
+  three-row plain-English box, explanation card and previous/next topic
+  navigation) calling the `ml_*` WASM exports through `window.RustWasm.load()`.
+  30 tasks persist under localStorage `rust-ml-tasks-v1`; exposes
+  `window.MLLab` (`ready`, `tabs`, `activeTab`, `isReady`, `setTab`,
+  `getState`, `taskResults`, `resetTasks`, `getWasm`). Canvas charts and
   decision boundaries redraw on tab/view/theme changes, render their final
   state under `prefers-reduced-motion`, and stop rAF off-view; WASM failure
   shows `#ml-boot-error` without breaking the shell.

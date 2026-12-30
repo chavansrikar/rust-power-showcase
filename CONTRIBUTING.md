@@ -28,7 +28,7 @@ cargo test                     # 42 native tests (33 unit + 9 CLI integration)
 | --- | --- |
 | `docs/index.html` | The single-page app shell (10 views, meta tags, campus section) |
 | `docs/assets/js/app.js` | Router, theme, lab tools, Legos, OSI/Stuffing/Maze glue, Lenis init, shared `RustWasm.load()` |
-| `docs/assets/js/ml-lab.js` | ML Lab UI — 8 tabs, 30 tasks, `window.MLLab` (calls `ml_*` WASM exports) |
+| `docs/assets/js/ml-lab.js` | ML Lab UI — 9 tabs (Start Here guide + 8 simulations in basics→advanced order), 30 tasks, `window.MLLab` (calls `ml_*` WASM exports) |
 | `docs/assets/js/cn-lab.js` | CN Lab shell — dashboard, tabs, quiz, progress, step player, `window.CNLab` |
 | `docs/assets/js/cn-{basics,osi-link,errors,control,network,transport}.js` | CN Lab's 8 modules (real `cn_*` WASM calls) |
 | `docs/assets/css/ml.css`, `docs/assets/css/cn.css` | Scoped lab styles (light + night, mobile-first) |
@@ -79,6 +79,14 @@ cargo test                     # 42 native tests (33 unit + 9 CLI integration)
   Task IDs are referenced by the UI and QA — don't rename them silently. Tasks
   must only complete from user actions (`fromUser`-gated initial builds must
   never auto-tick), and quiz completion must not invent undeclared task keys.
+- **Keep the ML Lab a plain-English path.** Tab order is `start` (Start Here
+  guide, default, 0 tasks) then the 8 simulations from basics to advanced
+  (`fit`, `classify`, `cluster`, `spam`, `overfit`, `neural`, `anomaly`,
+  `choose`), each with a level badge, the 3-row `.ml-simple` box, an “The idea
+  in plain words” card and prev/next topic navigation. Put accessible wording
+  in the simple boxes and task labels; keep maths/engine detail in the
+  explanation cards. Roadmap cards and nav buttons use `data-goto` so the
+  delegated handler in `ml-lab.js` switches tabs and scrolls.
 - **CN ABI + module rules.** CN exports share `cn_in_ptr` (16384 f32),
   `cn_text_ptr` (128 KiB UTF-8), `cn_bytes_ptr` (4 KiB) and JSON output via
   `cn_out_ptr`/`cn_out_len`; errors are `{"ok":false,"error":"…"}`. Each CN

@@ -8,21 +8,30 @@
   'use strict';
 
   const KEY = 'rust-ml-tasks-v1';
-  const ORDER = ['fit', 'classify', 'cluster', 'overfit', 'neural', 'spam', 'anomaly', 'choose'];
+  /* Ordered from simplest to most advanced: Start Here guide, then the 8 topics. */
+  const ORDER = ['start', 'fit', 'classify', 'cluster', 'spam', 'overfit', 'neural', 'anomaly', 'choose'];
   const TAB_META = {
+    start: ['Start Here', 'start'],
     fit: ['Fit a Line', 'beginner'],
     classify: ['Classify', 'beginner'],
     cluster: ['Cluster', 'intermediate'],
+    spam: ['Spam Filter', 'intermediate'],
     overfit: ['Overfit Lab', 'intermediate'],
     neural: ['Neural Net', 'advanced'],
-    spam: ['Spam Filter', 'intermediate'],
     anomaly: ['Fraud / Anomaly', 'advanced'],
-    choose: ['Choose an Algorithm', 'all levels'],
+    choose: ['Choose an Algorithm', 'all'],
+  };
+  const LEVEL_LABEL = {
+    start: 'Start Here',
+    beginner: 'Level 1 · Beginner',
+    intermediate: 'Level 2 · Intermediate',
+    advanced: 'Level 3 · Advanced',
+    all: 'Capstone · All levels',
   };
   let wasm = null;
   let booted = false;
   let mlActive = false;
-  let activeTab = 'fit';
+  let activeTab = 'start';
   let rafId = 0;
   let lastT = 0;
   let palCache = null;
@@ -192,9 +201,40 @@
   }
   function taskListHTML(tabId) {
     return '<ul class="ml-tasks" id="ml-' + tabId + '-tasks" aria-label="Practical tasks">' +
-      tabs[tabId].tasks.map(t => '<li class="ml-task" data-task="' + t.id + '"><span class="ml-check" aria-hidden="true"></span><span>' + t.label + '</span></li>').join('') +
+      tabs[tabId].tasks.map(t => {
+        const done = !!taskDone[t.id];
+        return '<li class="ml-task' + (done ? ' done' : '') + '" data-task="' + t.id + '"><span class="ml-check" aria-hidden="true">' + (done ? '✓' : '') + '</span><span>' + t.label + '</span></li>';
+      }).join('') +
       '</ul>';
   }
+  /* ---------- plain-English layout helpers ---------- */
+  function levelBadge(id) {
+    const lvl = TAB_META[id] ? TAB_META[id][1] : 'beginner';
+    return `<span class="ml-level" data-level="${lvl}">${LEVEL_LABEL[lvl] || lvl}</span>`;
+  }
+  function simpleBox(rows) {
+    return '<div class="ml-simple">' + rows.map(([label, text]) =>
+      `<div class="ml-simple-row"><b>${label}</b><p>${text}</p></div>`).join('') + '</div>';
+  }
+  function topicNavHTML(id) {
+    const i = ORDER.indexOf(id);
+    const prev = i > 0 ? ORDER[i - 1] : null;
+    const next = i >= 0 && i < ORDER.length - 1 ? ORDER[i + 1] : null;
+    const btn = (tid, dir) => {
+      const label = tid === 'start' ? 'Start Here' : (TAB_ICONS[tid] + ' ' + TAB_META[tid][0]);
+      return `<button type="button" class="ml-btn ml-topic-btn" data-goto="${tid}">${dir === 'prev' ? '← Previous: ' + label : 'Next: ' + label + ' →'}</button>`;
+    };
+    return `<nav class="ml-topic-nav" aria-label="Topic navigation">${prev ? btn(prev, 'prev') : '<span class="ml-topic-spacer" aria-hidden="true"></span>'}${next ? btn(next, 'next') : ''}</nav>`;
+  }
+  function pathCard(id, desc, taskCount) {
+    return `<button type="button" class="ml-path-card" data-goto="${id}">
+      <span class="ml-path-top"><span class="ml-path-ico" aria-hidden="true">${TAB_ICONS[id]}</span><span class="ml-level" data-level="${TAB_META[id][1]}">${LEVEL_LABEL[TAB_META[id][1]]}</span></span>
+      <b>${ORDER.indexOf(id) + 1} · ${TAB_META[id][0]}</b>
+      <span class="ml-path-desc">${desc}</span>
+      <span class="ml-path-meta">${taskCount} practical task${taskCount === 1 ? '' : 's'} →</span>
+    </button>`;
+  }
+
   function setStats(tabId, values) {
     const root = document.getElementById('mlpanel-' + tabId);
     if (!root) return;
@@ -221,7 +261,105 @@
   function withWasm(fn) { if (!wasm) return; try { return fn(wasm); } catch (err) { console.warn('[ML Lab]', err); } }
 
   /* ======================================================================
-     TAB 1 — FIT A LINE
+     START HERE — plain-English guide, roadmap, glossary
+     ====================================================================== */
+  function makeStart() {
+    const tab = { id: 'start', tasks: [], ui: { tasks: null } };
+    tab.build = function (panel) {
+      panel.innerHTML = `
+        <div class="ml-panel-head"><h3>Start Here — how machines learn, in plain English</h3>
+          <p>New to machine learning? You do not need maths to begin. This page explains the big idea in everyday words and gives you a suggested route from the simplest topic to the advanced ones. Every simulation runs for real in your browser — nothing is pre-recorded.</p></div>
+        ${simpleBox([
+          ['In simple words', 'Machine learning means teaching a computer with <b>examples</b> instead of writing every rule by hand. Show it hundreds of house sales and it learns what makes prices go up. Show it spam and normal emails and it learns to spot spam. The computer finds the pattern — you check whether the pattern is any good.'],
+          ['How this lab works', 'Each of the 8 topics below has an interactive picture (drawn live by a real Rust program compiled to WebAssembly), friendly explanations, and a short list of practical tasks. When you do the right thing with the sliders or buttons, the task ticks itself and the progress bar at the top fills up.'],
+          ['Try this first', 'Read the four-step loop, look at the roadmap, then press <b>Start with Fit a Line</b>. You cannot break anything: every simulation can be reset, nothing is graded, and your progress is saved only in this browser.'],
+        ])}
+        <div class="ml-start-grid">
+          <div class="ml-card">
+            <h4>The learning loop — how to use every topic</h4>
+            <ol class="ml-steps">
+              <li><span class="ml-step-n" aria-hidden="true">1</span><div><b>Look</b><p>Start with the picture and the “In simple words” box. Make a guess about what will happen.</p></div></li>
+              <li><span class="ml-step-n" aria-hidden="true">2</span><div><b>Play</b><p>Move a slider, change a setting, click the picture. Watch the numbers and colours respond.</p></div></li>
+              <li><span class="ml-step-n" aria-hidden="true">3</span><div><b>Explain</b><p>Read the short explanation card to put a name to what you just saw.</p></div></li>
+              <li><span class="ml-step-n" aria-hidden="true">4</span><div><b>Check</b><p>Complete the tasks at the bottom of the topic. Each one asks you to make a specific thing happen.</p></div></li>
+            </ol>
+          </div>
+          <div class="ml-card">
+            <h4>How to read the level badges</h4>
+            <ul class="ml-explain ml-level-key">
+              <li><b>Level 1 · Beginner</b>No prior knowledge needed. Everyday examples and a single idea per page.</li>
+              <li><b>Level 2 · Intermediate</b>Builds on Level 1. A little comfort with percentages, charts and averages helps.</li>
+              <li><b>Level 3 · Advanced</b>Bigger ideas such as neural networks and fraud detection. Plain-English explanations stay, with the real technical words included.</li>
+              <li><b>Capstone · All levels</b>Put everything together: choose the right tool for a real problem.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="ml-roadmap" aria-label="Suggested learning path from basics to advanced">
+          <div class="ml-stage">
+            <div class="ml-stage-head"><span class="ml-stage-tag">Stage 1</span><h4>The basics</h4><span class="ml-stage-sub">Start here — no maths required</span></div>
+            <div class="ml-path-grid">
+              ${pathCard('fit', 'Predict a number, like a house price from its size. Drag the line and watch a learning algorithm find the best fit.', 4)}
+              ${pathCard('classify', 'Sort things into two groups, like spam or not spam. Compare three ways a computer can draw the dividing line.', 4)}
+            </div>
+          </div>
+          <div class="ml-stage">
+            <div class="ml-stage-head"><span class="ml-stage-tag">Stage 2</span><h4>Getting comfortable</h4><span class="ml-stage-sub">Build on the basics with real-world jobs</span></div>
+            <div class="ml-path-grid">
+              ${pathCard('cluster', 'Find hidden groups when nobody has labelled the data — like grouping shoppers by habits.', 3)}
+              ${pathCard('spam', 'Look inside a real spam detector. Teach it a brand-new spam word and watch the verdict change.', 4)}
+              ${pathCard('overfit', 'See a model memorise noise, then fix it with a simple penalty. The most useful idea in machine learning.', 4)}
+            </div>
+          </div>
+          <div class="ml-stage">
+            <div class="ml-stage-head"><span class="ml-stage-tag">Stage 3</span><h4>Advanced topics</h4><span class="ml-stage-sub">The ideas behind modern AI, explained without the hype</span></div>
+            <div class="ml-path-grid">
+              ${pathCard('neural', 'Train a tiny neural network that learns shapes no straight line can — the building block behind modern AI.', 3)}
+              ${pathCard('anomaly', 'Catch suspicious transactions while protecting innocent customers from false alarms.', 3)}
+            </div>
+          </div>
+          <div class="ml-stage">
+            <div class="ml-stage-head"><span class="ml-stage-tag">Stage 4</span><h4>Capstone</h4><span class="ml-stage-sub">Put it all together</span></div>
+            <div class="ml-path-grid">
+              ${pathCard('choose', 'Answer 7 plain questions and get a ranked shortlist of 21 algorithms, plus a starting plan for the winner.', 5)}
+            </div>
+          </div>
+        </div>
+        <div class="ml-start-grid">
+          <div class="ml-card">
+            <h4>Mini glossary — 8 words you will keep seeing</h4>
+            <dl class="ml-glossary">
+              <div class="ml-term"><dt>Model</dt><dd>The recipe the computer learns from examples. A fitted line is a very simple model; a neural network is a big one.</dd></div>
+              <div class="ml-term"><dt>Feature</dt><dd>One piece of information about an example, such as a house’s size or a transaction’s amount.</dd></div>
+              <div class="ml-term"><dt>Label</dt><dd>The answer we already know for a training example, such as “spam” or “not spam”, or a house’s sale price.</dd></div>
+              <div class="ml-term"><dt>Training</dt><dd>Showing examples to the model and letting it adjust itself to make fewer mistakes.</dd></div>
+              <div class="ml-term"><dt>Prediction</dt><dd>What the model says for a new example it has never seen before.</dd></div>
+              <div class="ml-term"><dt>Error / loss</dt><dd>A number that measures how wrong the model is. Smaller is better; learning means pushing it down.</dd></div>
+              <div class="ml-term"><dt>Overfitting</dt><dd>Memorising the practice questions instead of learning the subject, so the model fails on new data.</dd></div>
+              <div class="ml-term"><dt>Algorithm</dt><dd>A step-by-step method for learning from data. Different algorithms suit different problems.</dd></div>
+            </dl>
+          </div>
+          <div class="ml-card">
+            <h4>Good to know before you start</h4>
+            <ul class="ml-explain">
+              <li><b>Suggested order</b>Follow the roadmap from Stage 1 to Stage 4 — each topic assumes only the ones before it. You can jump freely: the tab bar at the top lists every topic in order.</li>
+              <li><b>Tasks &amp; progress</b>There are 30 practical tasks across the 8 topics. They tick automatically when you make the described thing happen. Progress is stored in this browser only, so no account or network is needed.</li>
+              <li><b>Nothing is hidden</b>Every prediction, split, gradient and score on these pages is calculated live by the bundled Rust engine (WebAssembly) — the same maths a real library would run, just small enough to see.</li>
+              <li><b>Keyboard &amp; motion</b>When focused on the topic bar, the left and right arrow keys switch topics. Animations respect your reduced-motion setting and every topic still works without them.</li>
+            </ul>
+            <div class="ml-row" style="margin-top:12px">
+              <button type="button" class="ml-btn ml-primary" data-goto="fit">Start with Fit a Line →</button>
+              <button type="button" class="ml-btn" data-goto="choose">I know the basics — jump to the chooser →</button>
+            </div>
+          </div>
+        </div>
+        ${topicNavHTML('start')}`;
+    };
+    tab.activate = function () {};
+    return tab;
+  }
+
+  /* ======================================================================
+     TAB 2 — FIT A LINE
      ====================================================================== */
   function makeFit() {
     const S = { ds: 'noisy', pts: [], res: null, lr: 0.1, running: false, manual: false, outlierRun: false };
@@ -246,16 +384,21 @@
     const T = col => `#ml-${col}`;
     tab.build = function (panel) {
       panel.innerHTML = `
-        <div class="ml-panel-head"><h3><span class="ml-level">Beginner</span> Fit a Line — linear regression</h3>
-          <p>Drag points around, then let gradient descent pull the line toward the best fit. The <b>teal dashed line</b> is the closed-form optimum computed in Rust — watch the orange learner find it (or blow up).</p></div>
+        <div class="ml-panel-head"><h3>${levelBadge('fit')} Fit a Line — predicting a number from another number</h3>
+          <p>A straight line is the simplest way to predict a number from another number — say, estimating a house price from its size. Drag the points, move the sliders and watch a learning algorithm nudge the line toward the best fit. Everything is computed live by Rust compiled to WebAssembly.</p></div>
+        ${simpleBox([
+          ['In simple words', 'Imagine plotting 30 students’ hours studied against their marks. A straight line through the cloud captures the trend: more hours, higher marks. “Fitting” the line means finding the slope and starting point that miss the points by as little as possible overall. The vertical red bars are those misses, and the learner’s job is to shrink them.'],
+          ['How to read the picture', 'Purple dots are the data. The <b>solid orange line</b> is what the learner has found so far; the <b>dashed teal line</b> is the mathematically perfect answer computed directly in Rust. When orange sits on teal, learning has converged. The red vertical bars show how far off each point is.'],
+          ['Try this first', 'Press <b>Run gradient descent</b> and watch the orange line slide onto the dashed one. Then pick learning rate <b>10.0</b> and run again to see what happens when the learner takes steps that are far too big.'],
+        ])}
         <div class="ml-layout">
           <div class="ml-stack">
             <div class="ml-card ml-flush">
               <div class="ml-canvas-wrap"><canvas id="ml-fit-canvas" role="img" aria-label="Scatter plot with data points, the fitted regression line and residuals"></canvas></div>
-              <p class="ml-canvas-hint" style="padding:0 4px">Click anywhere on the plot to add a point and refit. Vertical bars are residuals (errors) — least squares minimises their squared lengths.</p>
+              <p class="ml-canvas-hint" style="padding:0 4px">Click anywhere on the plot to add your own point and refit. The vertical bars are the errors (residuals) — the line tries to make them small.</p>
             </div>
             <div class="ml-card">
-              <h4>Controls</h4>
+              <h4>Play with the controls</h4>
               <div class="ml-row" style="margin-bottom:10px">
                 <label class="ml-field" style="flex:1 1 160px"><span>Dataset</span>
                   <select id="ml-fit-dataset">
@@ -264,7 +407,7 @@
                     <option value="outlier">Noisy + outliers</option>
                     <option value="scatter">Random scatter</option>
                   </select></label>
-                <label class="ml-field" style="flex:1 1 130px"><span>Learning rate <b id="ml-fit-lrv">0.10</b></span>
+                <label class="ml-field" style="flex:1 1 130px"><span>Step size (learning rate) <b id="ml-fit-lrv">0.10</b></span>
                   <select id="ml-fit-lr">
                     <option value="0.01">0.01 — tiny</option>
                     <option value="0.05">0.05 — safe</option>
@@ -275,8 +418,8 @@
                   </select></label>
               </div>
               <div class="ml-grid2" style="margin-bottom:10px">
-                <label class="ml-field"><span>Manual w <b id="ml-fit-wv">0.00</b></span><input type="range" id="ml-fit-w" min="-1" max="2" step="0.01" value="0" aria-label="Manual slope w"></label>
-                <label class="ml-field"><span>Manual b <b id="ml-fit-bv">0.00</b></span><input type="range" id="ml-fit-b" min="-1" max="1" step="0.01" value="0" aria-label="Manual intercept b"></label>
+                <label class="ml-field"><span>Slope w by hand <b id="ml-fit-wv">0.00</b></span><input type="range" id="ml-fit-w" min="-1" max="2" step="0.01" value="0" aria-label="Manual slope w"></label>
+                <label class="ml-field"><span>Starting height b by hand <b id="ml-fit-bv">0.00</b></span><input type="range" id="ml-fit-b" min="-1" max="1" step="0.01" value="0" aria-label="Manual intercept b"></label>
               </div>
               <div class="ml-row">
                 <button class="ml-btn ml-primary" id="ml-fit-run">▶ Run gradient descent</button>
@@ -287,28 +430,29 @@
             </div>
           </div>
           <div class="ml-stack">
-            <div class="ml-card"><h4>Live state</h4>
+            <div class="ml-card"><h4>What the model is doing</h4>
               <div class="ml-stats" id="ml-fit-stats">
-                <div class="ml-stat"><small>slope w</small><b data-stat="w">0</b></div>
-                <div class="ml-stat"><small>intercept b</small><b data-stat="b">0</b></div>
-                <div class="ml-stat"><small>MSE</small><b data-stat="mse">0</b></div>
-                <div class="ml-stat"><small>R²</small><b data-stat="r2">0</b></div>
-                <div class="ml-stat"><small>steps</small><b data-stat="steps">0</b></div>
-                <div class="ml-stat"><small>opt MSE</small><b data-stat="optmse">0</b></div>
+                <div class="ml-stat"><small>slope (w)</small><b data-stat="w">0</b></div>
+                <div class="ml-stat"><small>start height (b)</small><b data-stat="b">0</b></div>
+                <div class="ml-stat"><small>error (MSE)</small><b data-stat="mse">0</b></div>
+                <div class="ml-stat"><small>fit quality (R²)</small><b data-stat="r2">0</b></div>
+                <div class="ml-stat"><small>training steps</small><b data-stat="steps">0</b></div>
+                <div class="ml-stat"><small>best possible error</small><b data-stat="optmse">0</b></div>
               </div>
               <div class="ml-note" id="ml-fit-status" style="margin-top:10px">Loading…</div>
             </div>
-            <div class="ml-card"><h4>Why it exists · how it works · where it is used</h4>
+            <div class="ml-card"><h4>The idea in plain words</h4>
               <ul class="ml-explain">
-                <li><b>Why</b>Predict a number (price, temperature, marks) from an input. Without a learning rule you would guess coefficients by hand.</li>
-                <li><b>How</b>Model ŷ = w·x + b. Loss = mean squared error. Gradient descent nudges w and b opposite the gradient: w ← w − η·∂L/∂w. Too large η overshoots and diverges.</li>
-                <li><b>Where</b>Sales forecasting, exam-score prediction, sensor calibration — and as the final layer inside far bigger models.</li>
-                <li><b>Failure modes</b>Outliers drag the line (squared error punishes big misses), non-linear data underfits, and a large learning rate explodes.</li>
+                <li><b>Why it matters</b>Predicting a number from another number — house price from floor area, temperature from altitude, sales from ad spend — is one of the most common jobs in machine learning. A fitted line is also the final step inside much bigger models.</li>
+                <li><b>The maths, in plain words</b>The model is ŷ = w·x + b: w is the slope, b the starting height, ŷ the prediction. The error (loss) is the average squared gap between prediction and truth. Gradient descent lowers the loss by nudging w and b a small step in the direction that reduces it; the step size is the learning rate η.</li>
+                <li><b>Why it goes wrong</b>Outliers drag the line because squaring a big miss makes it count enormously. If the real pattern curves, a straight line underfits. If η is too large, each step overshoots and the weights explode — the error grows instead of shrinking.</li>
+                <li><b>Where it is used</b>Sales forecasts, exam-score prediction, sensor calibration, trend lines on dashboards, and as the output layer of larger neural networks.</li>
               </ul>
             </div>
-            <div class="ml-card"><h4>Tasks</h4><div id="ml-fit-tasks-host"></div></div>
+            <div class="ml-card"><h4>Your tasks</h4><div id="ml-fit-tasks-host"></div></div>
           </div>
-        </div>`;
+        </div>
+        ${topicNavHTML('fit')}`;
       $('#ml-fit-tasks-host', panel).innerHTML = taskListHTML('fit');
       tab.ui = {
         tasks: $('#ml-fit-tasks', panel), stats: $('#ml-fit-stats', panel),
@@ -440,10 +584,10 @@
       return { w: r.w, b: r.b, mse: r.mse, r2: r.r2, steps: r.steps, diverged: !!r.diverged, manual: S.manual, outlierRun: S.outlierRun };
     };
     tab.tasks = [
-      { id: 'fit-gd', label: '<b>Run gradient descent</b> until MSE drops below 0.05 on the Noisy line.', test: s => s.steps > 0 && !s.diverged && s.mse < 0.05 },
-      { id: 'fit-diverge', label: '<b>Break it:</b> pick a learning rate that makes training diverge (try 10.0).', test: s => s.diverged === true },
-      { id: 'fit-manual', label: '<b>Manual fit:</b> with the sliders, place a line with R² above 0.85 before running GD.', test: s => s.manual && !s.diverged && s.r2 > 0.85 },
-      { id: 'fit-outlier', label: '<b>Outliers:</b> load the Noisy + outliers dataset and run at least 50 GD steps. Watch the line get dragged.', test: s => s.outlierRun && s.steps >= 50 && !s.diverged },
+      { id: 'fit-gd', label: '<b>Train the learner:</b> press “Run gradient descent” on the Noisy line until the error (MSE) drops below 0.05.', test: s => s.steps > 0 && !s.diverged && s.mse < 0.05 },
+      { id: 'fit-diverge', label: '<b>Make it explode:</b> choose a learning rate that is too large (try 10.0) and run — watch training diverge.', test: s => s.diverged === true },
+      { id: 'fit-manual', label: '<b>Beat the learner by hand:</b> drag the sliders to place a line with R² above 0.85 before training.', test: s => s.manual && !s.diverged && s.r2 > 0.85 },
+      { id: 'fit-outlier', label: '<b>See outliers:</b> switch to “Noisy + outliers” and run at least 50 training steps. Watch the line get dragged toward the stray points.', test: s => s.outlierRun && s.steps >= 50 && !s.diverged },
     ];
     // track outlier dataset runs for the task
     const _step = step;
@@ -496,13 +640,18 @@
     }
     tab.build = function (panel) {
       panel.innerHTML = `
-        <div class="ml-panel-head"><h3><span class="ml-level">Beginner</span> Classify — logistic regression, kNN &amp; decision tree</h3>
-          <p>Same dataset, three different learning algorithms. The background shading is the model's predicted probability of class 1, computed by Rust on a 120 × 90 grid. Click the plot to add points of the selected class.</p></div>
+        <div class="ml-panel-head"><h3>${levelBadge('classify')} Classify — sorting things into two groups</h3>
+          <p>Classification is about sorting: spam or not spam, pass or fail, sick or healthy. Here the same labelled points are tackled by three different teaching methods, and the shaded background shows what each one would predict for every spot on the page.</p></div>
+        ${simpleBox([
+          ['In simple words', 'You are teaching a computer to separate blue dots from orange dots. Each blue dot is an example of class 0 and each orange dot is class 1. The model draws a boundary between them: anything on the blue side is guessed class 0, the orange side class 1. The pale shading shows how confident it is — stronger colour means more certain.'],
+          ['How to read the picture', 'Dots are examples. The shaded colour at any spot is the model’s guess for a new point landing there. A red ring around a dot means the current model gets that example wrong. <b>Accuracy</b> is the share of examples it gets right; the 2×2 table separates the two kinds of mistake — false alarms (predicted 1, actually 0) and missed cases (predicted 0, actually 1).'],
+          ['Try this first', 'Keep “Linearly separable” selected and press <b>Train logistic</b> to watch the boundary settle. Then switch the dataset to <b>Circles</b> and compare: the straight-line model cannot wrap around the ring, while k-Nearest Neighbours and the decision tree can.'],
+        ])}
         <div class="ml-layout">
           <div class="ml-stack">
             <div class="ml-card ml-flush">
               <div class="ml-canvas-wrap"><canvas id="ml-cls-canvas" role="img" aria-label="Classification scatter plot with shaded decision regions"></canvas></div>
-              <p class="ml-canvas-hint" style="padding:0 4px">Click to add a point of the selected class. Rings mark points the current model gets wrong.</p>
+              <p class="ml-canvas-hint" style="padding:0 4px">Click the picture to add an example of whichever class is selected above. Red rings mark examples the current model gets wrong.</p>
             </div>
             <div class="ml-card">
               <h4>Dataset &amp; algorithm</h4>
@@ -545,12 +694,12 @@
             </div>
           </div>
           <div class="ml-stack">
-            <div class="ml-card"><h4>Live metrics</h4>
+            <div class="ml-card"><h4>How well it is doing</h4>
               <div class="ml-stats" id="ml-cls-stats">
-                <div class="ml-stat"><small>accuracy</small><b data-stat="acc">—</b></div>
-                <div class="ml-stat"><small>loss</small><b data-stat="loss">—</b></div>
-                <div class="ml-stat"><small>points</small><b data-stat="n">0</b></div>
-                <div class="ml-stat"><small>model</small><b data-stat="algo">—</b></div>
+                <div class="ml-stat"><small>accuracy (correct)</small><b data-stat="acc">—</b></div>
+                <div class="ml-stat"><small>error (loss)</small><b data-stat="loss">—</b></div>
+                <div class="ml-stat"><small>examples</small><b data-stat="n">0</b></div>
+                <div class="ml-stat"><small>method</small><b data-stat="algo">—</b></div>
               </div>
               <table class="ml-conf" style="margin-top:10px" aria-label="Confusion matrix">
                 <thead><tr><th></th><th>predicted 0</th><th>predicted 1</th></tr></thead>
@@ -561,21 +710,22 @@
               </table>
               <div class="ml-note" id="ml-cls-note" style="margin-top:10px">Loading…</div>
             </div>
-            <div class="ml-card"><h4>Why it exists · how it works · where it is used</h4>
+            <div class="ml-card"><h4>The idea in plain words</h4>
               <ul class="ml-explain">
-                <li><b>Why</b>Predict a category (spam / not spam, tumour / benign) from labelled examples instead of hand-written rules.</li>
-                <li><b>Logistic regression</b>Fits a linear boundary by minimising log-loss; the probability is σ(w₁x + w₂y + b). Fast and interpretable, but a straight line cannot wrap around circles.</li>
-                <li><b>kNN</b>Keeps the training data and votes among the k nearest labelled points. No training, but slow at prediction and sensitive to k. The accuracy shown is <b>leave-one-out</b> — each point is tested against the others.</li>
-                <li><b>Decision tree</b>Greedily splits on one feature at a time (axis-aligned cuts) to make leaves purer. Interpretable, non-linear, but deep trees memorise noise.</li>
-                <li><b>Where</b>Credit scoring, medical triage, churn prediction, content moderation — almost always as a baseline before deep learning.</li>
+                <li><b>Why it exists</b>Many questions have a yes/no answer: is this email spam, is this customer about to leave, does this X-ray show a problem? Instead of writing rules by hand, we show labelled examples and let the model work out where the boundary sits.</li>
+                <li><b>Logistic regression</b>Draws the best straight dividing line and turns distance from it into a probability with the S-shaped sigmoid curve: p = 1 / (1 + e⁻ᶻ). It is fast, honest about confidence and easy to explain. On data that is not linearly separable (circles, moons) a straight line can only do so much.</li>
+                <li><b>k-Nearest Neighbours</b>Keeps every example and, for a new point, looks at the k closest ones and lets them vote. No training phase at all. The accuracy shown is <b>leave-one-out</b> — each example is tested against the others. Small k is wiggly; large k is too smooth.</li>
+                <li><b>Decision tree</b>Plays twenty questions: repeatedly cuts the page with a horizontal or vertical line, choosing the cut that makes the groups purest. Easy to read as rules and able to make boxy non-linear boundaries, but a very deep tree memorises noise.</li>
+                <li><b>Where it is used</b>Credit scoring, medical triage, churn prediction, content moderation — and almost always as the baseline before trying anything fancier.</li>
               </ul>
             </div>
-            <div class="ml-card"><h4>Tasks</h4><div id="ml-cls-tasks-host"></div></div>
+            <div class="ml-card"><h4>Your tasks</h4><div id="ml-cls-tasks-host"></div></div>
           </div>
-        </div>`;
+        </div>
+        ${topicNavHTML('classify')}`;
       $('#ml-cls-tasks-host', panel).innerHTML = taskListHTML('classify');
       tab.ui = {
-        tasks: $('#ml-cls-tasks', panel), ds: $('#ml-cls-dataset', panel), classSeg: $('#ml-cls-class', panel), algoSeg: $('#ml-cls-algo', panel),
+        tasks: $('#ml-classify-tasks', panel), ds: $('#ml-cls-dataset', panel), classSeg: $('#ml-cls-class', panel), algoSeg: $('#ml-cls-algo', panel),
         lr: $('#ml-cls-lr', panel), l2: $('#ml-cls-l2', panel), k: $('#ml-cls-k', panel), depth: $('#ml-cls-depth', panel), minLeaf: $('#ml-cls-minleaf', panel),
         ctlLog: $('#ml-cls-ctl-logistic', panel), ctlKnn: $('#ml-cls-ctl-knn', panel), ctlTree: $('#ml-cls-ctl-tree', panel), note: $('#ml-cls-note', panel),
       };
@@ -704,10 +854,10 @@
       return { ds: S.ds, algo: S.algo, acc: r.acc, k: S.k, depth: S.depth, minLeaf: S.minLeaf, algosRun: Array.from(S.algosRun), ran: S.ran, n: (r.n || 0) };
     };
     tab.tasks = [
-      { id: 'cls-logistic', label: '<b>Logistic regression:</b> reach accuracy ≥ 90% (try the Linearly separable dataset, lr 4).', test: s => s.algo === 'logistic' && s.ran && s.acc >= 0.90 },
-      { id: 'cls-knn', label: '<b>kNN:</b> reach leave-one-out accuracy ≥ 90% with k ≥ 3.', test: s => s.algo === 'knn' && s.ran && s.acc >= 0.90 && s.k >= 3 },
-      { id: 'cls-tree', label: '<b>Decision tree:</b> reach accuracy ≥ 90% with max depth ≤ 3 (try the Vertical strip dataset, depth 3).', test: s => s.algo === 'tree' && s.ran && s.acc >= 0.90 && s.depth <= 3 },
-      { id: 'cls-all', label: '<b>Compare:</b> run all three algorithms on the same dataset — then note how logistic fails on Circles while kNN and the tree succeed.', test: s => s.algosRun.length >= 3 },
+      { id: 'cls-logistic', label: '<b>Logistic regression:</b> get accuracy to 90% or more (the Linearly separable data works straight away).', test: s => s.algo === 'logistic' && s.ran && s.acc >= 0.90 },
+      { id: 'cls-knn', label: '<b>kNN:</b> get leave-one-out accuracy to 90% or more with k at least 3.', test: s => s.algo === 'knn' && s.ran && s.acc >= 0.90 && s.k >= 3 },
+      { id: 'cls-tree', label: '<b>Decision tree:</b> get accuracy to 90% or more with max depth 3 (try the Vertical strip data).', test: s => s.algo === 'tree' && s.ran && s.acc >= 0.90 && s.depth <= 3 },
+      { id: 'cls-all', label: '<b>Compare:</b> run all three methods on the same data, then notice how the straight-line model fails on Circles while kNN and the tree succeed.', test: s => s.algosRun.length >= 3 },
     ];
     return tab;
   }
@@ -739,21 +889,26 @@
     }
     tab.build = function (panel) {
       panel.innerHTML = `
-        <div class="ml-panel-head"><h3><span class="ml-level">Intermediate</span> Cluster — k-means++ and the elbow method</h3>
-          <p>No labels here: the algorithm only sees points. k-means alternates between assigning each point to its nearest centroid (the coloured regions) and moving each centroid to the mean of its cluster. k is <b>your</b> choice — the elbow chart helps.</p></div>
+        <div class="ml-panel-head"><h3>${levelBadge('cluster')} Cluster — finding natural groups without labels</h3>
+          <p>Clustering is what you do when nobody has labelled the data: sort these customers, photos or readings into natural groups. k-means does it by placing k group centres, repeatedly moving each point to its nearest centre and each centre to the middle of its points.</p></div>
+        ${simpleBox([
+          ['In simple words', 'Imagine a table covered in stickers with no names on them, and you want to gather stickers that sit close together into piles. You decide how many piles (k), drop k markers on the table, then repeat: every sticker joins its nearest marker, and each marker moves to the middle of its new pile. When nothing moves any more, the piles are done.'],
+          ['How to read the picture', 'Each colour is a group (“cluster”) and the ✕ marks its centre. The shaded background shows which centre is nearest at every spot. The two small charts track the <b>inertia</b> — how spread out the groups are; lower is tighter. The elbow chart shows that spread for k = 1 to 8, and the bend is a hint for choosing k.'],
+          ['Try this first', 'Keep <b>3 blobs</b> and <b>k = 3</b>, press <b>Run</b> and watch the colours settle. Then switch to <b>4 blobs</b>, read the elbow chart to decide what k should be, and run again.'],
+        ])}
         <div class="ml-layout">
           <div class="ml-stack">
             <div class="ml-card ml-flush">
               <div class="ml-canvas-wrap"><canvas id="ml-clu-canvas" role="img" aria-label="Cluster scatter plot with coloured assignments and centroids"></canvas></div>
-              <p class="ml-canvas-hint" style="padding:0 4px">Click to add a point and re-cluster. ✕ marks a centroid.</p>
+              <p class="ml-canvas-hint" style="padding:0 4px">Click the picture to add your own point and re-cluster. ✕ marks a group centre (centroid).</p>
             </div>
             <div class="ml-card">
-              <h4>Controls</h4>
+              <h4>Play with the controls</h4>
               <div class="ml-row" style="margin-bottom:10px">
                 <label class="ml-field" style="flex:1 1 150px"><span>Dataset</span>
                   <select id="ml-clu-preset"><option value="blobs3" selected>3 blobs</option><option value="blobs4">4 blobs</option><option value="uneven">Elongated + small</option></select></label>
-                <label class="ml-field" style="flex:0 0 auto"><span>k <b id="ml-clu-kv">3</b></span><input type="range" id="ml-clu-k" min="1" max="8" step="1" value="3"></label>
-                <label class="ml-field" style="flex:0 0 auto"><span>seed <b id="ml-clu-seedv">42</b></span><input type="number" id="ml-clu-seed" min="1" max="99999" value="42" style="width:96px"></label>
+                <label class="ml-field" style="flex:0 0 auto"><span>Number of groups (k) <b id="ml-clu-kv">3</b></span><input type="range" id="ml-clu-k" min="1" max="8" step="1" value="3"></label>
+                <label class="ml-field" style="flex:0 0 auto"><span>Random seed <b id="ml-clu-seedv">42</b></span><input type="number" id="ml-clu-seed" min="1" max="99999" value="42" style="width:96px"></label>
               </div>
               <div class="ml-row">
                 <button class="ml-btn ml-primary" id="ml-clu-run">▶ Run</button>
@@ -764,33 +919,34 @@
             </div>
           </div>
           <div class="ml-stack">
-            <div class="ml-card"><h4>Live state</h4>
+            <div class="ml-card"><h4>What is happening</h4>
               <div class="ml-stats">
-                <div class="ml-stat"><small>iteration</small><b data-stat="iter">0</b></div>
-                <div class="ml-stat"><small>inertia</small><b data-stat="inertia">0</b></div>
-                <div class="ml-stat"><small>k</small><b data-stat="k">3</b></div>
-                <div class="ml-stat"><small>status</small><b data-stat="status" style="font-size:13px">—</b></div>
+                <div class="ml-stat"><small>round</small><b data-stat="iter">0</b></div>
+                <div class="ml-stat"><small>spread (inertia)</small><b data-stat="inertia">0</b></div>
+                <div class="ml-stat"><small>groups (k)</small><b data-stat="k">3</b></div>
+                <div class="ml-stat"><small>state</small><b data-stat="status" style="font-size:13px">—</b></div>
               </div>
               <div class="ml-note" id="ml-clu-note" style="margin-top:10px">Loading…</div>
               <div class="ml-grid2" style="margin-top:10px">
-                <div><h4 style="font-size:12px;color:var(--rr-muted)">Inertia per iteration</h4><canvas id="ml-clu-hist" class="ml-mini" role="img" aria-label="Inertia history chart" style="width:100%;height:88px;display:block;border-radius:10px;background:var(--rr-panel-2);border:1px solid var(--rr-line)"></canvas></div>
+                <div><h4 style="font-size:12px;color:var(--rr-muted)">Spread after each round</h4><canvas id="ml-clu-hist" class="ml-mini" role="img" aria-label="Inertia history chart" style="width:100%;height:88px;display:block;border-radius:10px;background:var(--rr-panel-2);border:1px solid var(--rr-line)"></canvas></div>
                 <div><h4 style="font-size:12px;color:var(--rr-muted)">Elbow chart (k = 1…8)</h4><canvas id="ml-clu-elbow" class="ml-mini" role="img" aria-label="Elbow chart of inertia against k" style="width:100%;height:88px;display:block;border-radius:10px;background:var(--rr-panel-2);border:1px solid var(--rr-line)"></canvas></div>
               </div>
             </div>
-            <div class="ml-card"><h4>Why it exists · how it works · where it is used</h4>
+            <div class="ml-card"><h4>The idea in plain words</h4>
               <ul class="ml-explain">
-                <li><b>Why</b>Find natural groups in unlabelled data — customers, images, sensor readings — without anyone telling the machine the answers.</li>
-                <li><b>How</b>1) Pick k initial centroids with k-means++ (spread-out seeding, computed in Rust). 2) Assign every point to its nearest centroid. 3) Move each centroid to the mean of its points. Repeat until assignments stop changing.</li>
-                <li><b>Inertia</b>The sum of squared distances from points to their centroid — always goes down. Lower is tighter, but inertia keeps falling as k grows, so never pick k by inertia alone.</li>
-                <li><b>Elbow method</b>Plot inertia against k; the “elbow” where the drop flattens is a good candidate. Here the suggested k is the point furthest from the chord joining k = 1 and k = 8.</li>
-                <li><b>Failure modes</b>Different seeds give different local optima; elongated or uneven clusters get split wrongly; k-means assumes round, similarly-sized clusters and is sensitive to feature scaling.</li>
+                <li><b>Why it exists</b>Sometimes you have data but no answers to learn from — customer behaviour, sensor logs, photo libraries. Clustering looks for structure anyway: which items are alike?</li>
+                <li><b>How k-means works</b>1) Pick k starting centres with k-means++ (each new centre is chosen far from the existing ones, so the start is sensible). 2) Give every point to its nearest centre. 3) Move each centre to the average of its points. Repeat until no point changes group.</li>
+                <li><b>Inertia and the elbow</b>Inertia adds up the squared distances from points to their centre, so lower means tighter groups. But adding more groups always lowers it — 8 groups will always beat 3 on inertia. The elbow method plots inertia against k and looks for the bend where extra groups stop buying much; that bend suggests the natural number of groups.</li>
+                <li><b>Weak spots</b>A different random seed can end in a different answer. Elongated or differently sized groups get split the wrong way, because k-means assumes round, similar-sized blobs. Always scale your numbers first so one large unit does not dominate.</li>
+                <li><b>Where it is used</b>Customer segmentation, image compression, grouping similar documents or products, and spotting unusual patterns in sensor data.</li>
               </ul>
             </div>
-            <div class="ml-card"><h4>Tasks</h4><div id="ml-clu-tasks-host"></div></div>
+            <div class="ml-card"><h4>Your tasks</h4><div id="ml-clu-tasks-host"></div></div>
           </div>
-        </div>`;
+        </div>
+        ${topicNavHTML('cluster')}`;
       $('#ml-clu-tasks-host', panel).innerHTML = taskListHTML('cluster');
-      tab.ui = { tasks: $('#ml-clu-tasks', panel), preset: $('#ml-clu-preset', panel), k: $('#ml-clu-k', panel), seed: $('#ml-clu-seed', panel), run: $('#ml-clu-run', panel), note: $('#ml-clu-note', panel) };
+      tab.ui = { tasks: $('#ml-cluster-tasks', panel), preset: $('#ml-clu-preset', panel), k: $('#ml-clu-k', panel), seed: $('#ml-clu-seed', panel), run: $('#ml-clu-run', panel), note: $('#ml-clu-note', panel) };
       c = $('#ml-clu-canvas', panel);
       tab.histC = $('#ml-clu-hist', panel); tab.elbowC = $('#ml-clu-elbow', panel);
     };
@@ -948,9 +1104,9 @@
       return { preset: S.preset, k: S.k, iter: r.iter || 0, inertia: r.inertia, changed: r.changed, converged: S.everConverged, added: S.added, elbowLen: S.elbow ? S.elbow.inertias.length : 0 };
     };
     tab.tasks = [
-      { id: 'clu-3blobs', label: '<b>Converge:</b> run k = 3 on the 3 blobs dataset until it converges with inertia below 0.25.', test: s => s.preset === 'blobs3' && s.k === 3 && s.changed === false && s.iter > 0 && s.inertia < 0.25 },
-      { id: 'clu-elbow', label: '<b>Elbow:</b> on the 4 blobs dataset, check the elbow chart, choose k = 4 and converge.', test: s => s.preset === 'blobs4' && s.k === 4 && s.changed === false && s.iter > 0 && s.elbowLen === 8 },
-      { id: 'clu-add', label: '<b>Experiment:</b> add at least 5 points by clicking the plot, then run the algorithm.', test: s => s.added >= 5 && s.iter >= 1 },
+      { id: 'clu-3blobs', label: '<b>Get a clean result:</b> with 3 blobs and k = 3, press Run until the groups stop changing and spread (inertia) is below 0.25.', test: s => s.preset === 'blobs3' && s.k === 3 && s.changed === false && s.iter > 0 && s.inertia < 0.25 },
+      { id: 'clu-elbow', label: '<b>Use the elbow chart:</b> switch to 4 blobs, read the elbow chart, choose k = 4 and run until the groups stop changing.', test: s => s.preset === 'blobs4' && s.k === 4 && s.changed === false && s.iter > 0 && s.elbowLen === 8 },
+      { id: 'clu-add', label: '<b>Experiment:</b> click the picture to add at least 5 points of your own, then run clustering again.', test: s => s.added >= 5 && s.iter >= 1 },
     ];
     return tab;
   }
@@ -981,61 +1137,67 @@
     }
     tab.build = function (panel) {
       panel.innerHTML = `
-        <div class="ml-panel-head"><h3><span class="ml-level">Intermediate</span> Overfit Lab — bias, variance and regularisation</h3>
-          <p>Fit a polynomial to noisy training points and watch the classic U-curve: as degree rises, training error keeps falling while test error bottoms out and then climbs. Ridge (λ) shrinks the coefficients and pulls the curve back to sanity.</p></div>
+        <div class="ml-panel-head"><h3>${levelBadge('overfit')} Overfit Lab — why memorising is not learning</h3>
+          <p>A flexible model can memorise the noise in its training examples and then fail on new ones. Change the model’s complexity (curve degree) and a simple penalty (ridge λ) to watch training error and test error pull apart — then bring them back together.</p></div>
+        ${simpleBox([
+          ['In simple words', 'Imagine revising for a test by memorising the exact answers to the practice sheet. You would score 100% on practice and freeze on the real exam. A model that wiggles through every noisy training point does exactly that — that is <b>overfitting</b>. The fix is to keep it simpler or add a penalty for being too wiggly.'],
+          ['How to read the picture', 'The dash-dot teal curve is the true pattern. Dots are noisy examples the model learns from; faint dots are the clean test set it is judged on. The thick orange curve is what the model learned. The chart on the right plots error against complexity: blue is training error, orange is test error. The bottom of the orange curve is the sweet spot.'],
+          ['Try this first', 'On “Noisy sine — 14 examples”, drag the curve degree to 9: training error drops to nearly zero while test error climbs. Now choose λ = 0.2 or 1 — the frantic wiggle smooths out and test error falls.'],
+        ])}
         <div class="ml-layout">
           <div class="ml-stack">
             <div class="ml-card ml-flush">
               <div class="ml-canvas-wrap ml-wide"><canvas id="ml-ov-canvas" role="img" aria-label="Polynomial fit drawn over training points, the true function and test points"></canvas></div>
-              <p class="ml-canvas-hint" style="padding:0 4px">Dash-dot teal = true function; dots = training data (with noise); faint dots = noise-free test points; thick orange = fitted model. Chebyshev basis fitted in Rust by ridge regression.</p>
+              <p class="ml-canvas-hint" style="padding:0 4px">Dash-dot teal = true pattern; dots = noisy examples the model learns from; faint dots = clean test examples it is judged on; thick orange = the fitted model.</p>
             </div>
             <div class="ml-card">
-              <h4>Model complexity &amp; regularisation</h4>
+              <h4>How wiggly should the model be?</h4>
               <div class="ml-grid2" style="margin-bottom:10px">
                 <label class="ml-field"><span>Dataset</span>
-                  <select id="ml-ov-ds"><option value="noisy14" selected>Noisy sine — 14 train points</option><option value="noisy40">Noisy sine — 40 train points</option><option value="sparse">Sparse — 10 train points</option></select></label>
-                <label class="ml-field"><span>Polynomial degree: <b id="ml-ov-degv">3</b></span>
+                  <select id="ml-ov-ds"><option value="noisy14" selected>Noisy sine — 14 examples</option><option value="noisy40">Noisy sine — 40 examples</option><option value="sparse">Sparse — 10 examples</option></select></label>
+                <label class="ml-field"><span>Curve complexity (degree): <b id="ml-ov-degv">3</b></span>
                   <input type="range" id="ml-ov-degree" min="1" max="9" step="1" value="3"></label>
               </div>
-              <div class="ml-field" style="margin-bottom:6px"><span>Ridge penalty λ (0 = plain least squares) — <b id="ml-ov-lamv">0.01</b></span>
+              <div class="ml-field" style="margin-bottom:6px"><span>Penalty for wiggles, λ (0 = no penalty) — <b id="ml-ov-lamv">0.01</b></span>
                 <div class="ml-seg" id="ml-ov-lambda" role="group" aria-label="Ridge lambda">
                   <button type="button" data-lam="0">0</button><button type="button" data-lam="0.001">0.001</button><button type="button" data-lam="0.01" class="active">0.01</button><button type="button" data-lam="0.05">0.05</button><button type="button" data-lam="0.2">0.2</button><button type="button" data-lam="1">1</button>
                 </div></div>
               <div class="ml-row" style="margin-top:10px">
                 <button class="ml-btn ml-primary" id="ml-ov-fit">Fit model</button>
-                <span class="ml-chip" id="ml-ov-hint">λ penalises Σ cₖ² (k ≥ 1) — test MSE is computed on 80 noise-free points.</span>
+                <span class="ml-chip" id="ml-ov-hint">λ shrinks big coefficients; test error is measured on 80 clean examples.</span>
               </div>
             </div>
           </div>
           <div class="ml-stack">
-            <div class="ml-card"><h4>Train vs test</h4>
+            <div class="ml-card"><h4>Practice vs real exam (train vs test)</h4>
               <div class="ml-stats">
-                <div class="ml-stat"><small>train MSE</small><b data-stat="trainMse">—</b></div>
-                <div class="ml-stat"><small>test MSE</small><b data-stat="testMse">—</b></div>
-                <div class="ml-stat"><small>train R²</small><b data-stat="trainR2">—</b></div>
-                <div class="ml-stat"><small>test R²</small><b data-stat="testR2">—</b></div>
+                <div class="ml-stat"><small>training error</small><b data-stat="trainMse">—</b></div>
+                <div class="ml-stat"><small>new-data error</small><b data-stat="testMse">—</b></div>
+                <div class="ml-stat"><small>training R²</small><b data-stat="trainR2">—</b></div>
+                <div class="ml-stat"><small>new-data R²</small><b data-stat="testR2">—</b></div>
               </div>
               <div class="ml-note" id="ml-ov-note" style="margin-top:10px">Loading…</div>
-              <h4 style="margin-top:12px;font-size:12px;color:var(--rr-muted)">Error vs degree at current λ — the U-curve</h4>
+              <h4 style="margin-top:12px;font-size:12px;color:var(--rr-muted)">Error vs complexity at current λ — the U-curve</h4>
               <canvas id="ml-ov-sweep" role="img" aria-label="Train and test mean squared error across polynomial degrees 1 to 9" style="width:100%;height:150px;display:block;border-radius:10px;background:var(--rr-panel-2);border:1px solid var(--rr-line)"></canvas>
               <div class="ml-row" style="margin-top:8px;font:600 11px var(--rr-font-mono);color:var(--rr-muted)">
                 <span class="ml-chip" style="color:var(--rr-sky)">— train MSE</span><span class="ml-chip" style="color:var(--rr-orange)">— test MSE</span>
               </div>
             </div>
-            <div class="ml-card"><h4>Why it exists · how it works · where it is used</h4>
+            <div class="ml-card"><h4>The idea in plain words</h4>
               <ul class="ml-explain">
-                <li><b>Why</b>A flexible model can memorise noise in the training set (“overfitting”). It then looks perfect on data it has seen and fails on new data — the central problem of applied ML.</li>
-                <li><b>How</b>Rust fits ŷ = Σ cₖ·Tₖ(x) using Chebyshev polynomials Tₖ (T₀=1, T₁=x, Tₖ=2x·Tₖ₋₁ − Tₖ₋₂). Plain least squares picks c to minimise train MSE. Ridge adds a penalty λ·Σ cₖ² for k ≥ 1, shrinking wiggly high-order terms.</li>
-                <li><b>Reading the chart</b>Left side (low degree or huge λ): both errors high — <b>underfitting</b> (bias). Right side (degree 9, λ = 0): train MSE tiny, test MSE high — <b>overfitting</b> (variance). The sweet spot is the bottom of the U.</li>
-                <li><b>Where</b>Every model-selection decision: polynomial regression, deep networks, trees, feature engineering. Regularisation is why big models can still generalise.</li>
-                <li><b>Limitation</b>This 1-D demo uses a fixed noise-free test set; real projects need cross-validation and a held-out test set that is never tuned against.</li>
+                <li><b>Why it exists</b>The goal is not to do well on the examples you already have — it is to do well on examples you have never seen. The tug-of-war between a model that is too simple and one that memorises is the most useful idea in practical machine learning.</li>
+                <li><b>How the model works</b>Rust fits ŷ = Σ cₖ·Tₖ(x) using Chebyshev polynomials Tₖ (T₀ = 1, T₁ = x, Tₖ = 2x·Tₖ₋₁ − Tₖ₋₂) — a well-behaved way to build curvy polynomials. Plain least squares picks the coefficients to minimise training error. Ridge adds a penalty λ·Σ cₖ² that discourages large coefficients and smooths the curve.</li>
+                <li><b>Underfit vs overfit</b>Left of the U (low degree or huge λ): both errors are high because the model is too simple — <b>underfitting</b> (bias). Right side (degree 9, λ = 0): training error is tiny but test error is high because the model memorised the noise — <b>overfitting</b> (variance). The sweet spot is the bottom of the U.</li>
+                <li><b>Where it is used</b>Every model choice you make: polynomial regression, deep networks, decision trees, feature engineering. Regularisation is why huge modern models can still generalise.</li>
+                <li><b>Limitation</b>This one-dimensional demo uses a fixed clean test set. Real projects use cross-validation and keep a held-out test set that is never tuned against.</li>
               </ul>
             </div>
-            <div class="ml-card"><h4>Tasks</h4><div id="ml-ov-tasks-host"></div></div>
+            <div class="ml-card"><h4>Your tasks</h4><div id="ml-ov-tasks-host"></div></div>
           </div>
-        </div>`;
+        </div>
+        ${topicNavHTML('overfit')}`;
       $('#ml-ov-tasks-host', panel).innerHTML = taskListHTML('overfit');
-      tab.ui = { tasks: $('#ml-ov-tasks', panel), ds: $('#ml-ov-ds', panel), degree: $('#ml-ov-degree', panel), lamSeg: $('#ml-ov-lambda', panel), note: $('#ml-ov-note', panel) };
+      tab.ui = { tasks: $('#ml-overfit-tasks', panel), ds: $('#ml-ov-ds', panel), degree: $('#ml-ov-degree', panel), lamSeg: $('#ml-ov-lambda', panel), note: $('#ml-ov-note', panel) };
       c = $('#ml-ov-canvas', panel); sweepC = $('#ml-ov-sweep', panel);
     };
     tab.init = function () { loadData(); bind(); };
@@ -1157,10 +1319,10 @@
       return { ds: S.ds, degree: S.degree, lambda: S.lambda, trainMse: r.trainMse, testMse: r.testMse, baselineTest: S.baselineTest, tried: Array.from(S.tried), sweepLen: S.sweep.length };
     };
     tab.tasks = [
-      { id: 'ov-overfit', label: '<b>See overfitting:</b> on Noisy sine — 14 points, set degree 9 and λ = 0. Train MSE &lt; 0.02 while test MSE &gt; 0.02.', test: s => s.ds === 'noisy14' && s.degree === 9 && s.lambda === 0 && s.trainMse < 0.02 && s.testMse > 0.02 },
-      { id: 'ov-ridge', label: '<b>Fix it:</b> keep degree 9 on Noisy sine — 14 points, then add ridge (λ ≥ 0.001) so test MSE drops clearly below the λ = 0 baseline.', test: s => s.ds === 'noisy14' && s.degree === 9 && s.lambda > 0 && s.baselineTest != null && s.testMse < s.baselineTest - 0.0015 },
-      { id: 'ov-underfit', label: '<b>Underfitting:</b> make a model where both train MSE and test MSE are above 0.05 (degree 1 or λ = 1).', test: s => s.trainMse > 0.05 && s.testMse > 0.05 },
-      { id: 'ov-sweep', label: '<b>Sweep complexity:</b> try both degree 1 and degree 9 with the sweep chart visible, and find where the test-error curve bottoms out.', test: s => s.tried.includes(1) && s.tried.includes(9) && s.sweepLen === 9 },
+      { id: 'ov-overfit', label: '<b>See memorising in action:</b> on “Noisy sine — 14 examples”, set degree 9 and λ = 0. Training error goes below 0.02 while test error rises above 0.02.', test: s => s.ds === 'noisy14' && s.degree === 9 && s.lambda === 0 && s.trainMse < 0.02 && s.testMse > 0.02 },
+      { id: 'ov-ridge', label: '<b>Fix it with a penalty:</b> stay at degree 9, then choose λ of 0.001 or more so test error drops clearly below the λ = 0 result.', test: s => s.ds === 'noisy14' && s.degree === 9 && s.lambda > 0 && s.baselineTest != null && s.testMse < s.baselineTest - 0.0015 },
+      { id: 'ov-underfit', label: '<b>See a model that is too simple:</b> find a setting where both training and test error are above 0.05 (degree 1 or λ = 1 does it).', test: s => s.trainMse > 0.05 && s.testMse > 0.05 },
+      { id: 'ov-sweep', label: '<b>Sweep the complexity:</b> visit both degree 1 and degree 9 and look at the error chart to find where test error bottoms out.', test: s => s.tried.includes(1) && s.tried.includes(9) && s.sweepLen === 9 },
     ];
     return tab;
   }
@@ -1197,16 +1359,21 @@
     }
     tab.build = function (panel) {
       panel.innerHTML = `
-        <div class="ml-panel-head"><h3><span class="ml-level">Advanced</span> Neural Net — a 2 → H → 1 MLP learning XOR</h3>
-          <p>A tiny multilayer perceptron trained with <b>Adam</b> inside Rust. The background is the network's probability of class 1 on a 120 × 90 grid after every update — watch it bend from a straight line into a shape that solves XOR, Circles or Moons.</p></div>
+        <div class="ml-panel-head"><h3>${levelBadge('neural')} Neural Net — a tiny brain that learns shapes</h3>
+          <p>A neural network stacks simple units that each take a weighted vote and pass the result on. This one has two inputs, a few hidden neurons and one output, trained in Rust with Adam. Watch its boundary bend from a straight line into a shape that can solve XOR, two circles or two moons.</p></div>
+        ${simpleBox([
+          ['In simple words', 'Imagine a committee of a few people looking at the same two facts (x and y). Each member draws their own straight line and votes; a final member combines the votes into one decision. Because the members’ lines are combined, the group can agree on shapes no single straight line could separate — like the diagonal corners of XOR or a ring around a dot.'],
+          ['How to read the picture', 'Each dot is an example of class 0 or class 1. The shaded background is the network’s current guess at every spot: one colour means class 0 is likely, the other class 1. At the start the boundary is a straight blur; as training runs it bends to wrap around the data. The small diagram shows the connections (thicker lines = stronger weights) and the loss curve shows the error falling. One full pass through the examples is called an <b>epoch</b>.'],
+          ['Try this first', 'Keep <b>tanh</b>, <b>4 hidden neurons</b> and learning rate <b>0.08</b>. Press <b>+100 epochs</b> twice on XOR quadrants and watch the shaded regions rearrange. Then switch to <b>Circles</b> and train longer — the network has to close a ring.'],
+        ])}
         <div class="ml-layout">
           <div class="ml-stack">
             <div class="ml-card ml-flush">
               <div class="ml-canvas-wrap"><canvas id="ml-nn-canvas" role="img" aria-label="Neural network decision regions with data points"></canvas></div>
-              <p class="ml-canvas-hint" style="padding:0 4px">Click to add a point of the selected class. Recommended: tanh, 4 hidden units, lr 0.08 — 200–400 epochs solves all three datasets.</p>
+              <p class="ml-canvas-hint" style="padding:0 4px">Click the picture to add an example of the selected class. Recommended starting point: tanh, 4 hidden neurons, learning rate 0.08 — 200–400 epochs solves all three datasets.</p>
             </div>
             <div class="ml-card">
-              <h4>Architecture &amp; training</h4>
+              <h4>Network settings</h4>
               <div class="ml-grid2" style="margin-bottom:10px">
                 <label class="ml-field"><span>Dataset</span>
                   <select id="ml-nn-ds"><option value="xor" selected>XOR quadrants</option><option value="circles">Circles</option><option value="moons">Two moons</option></select></label>
@@ -1216,8 +1383,8 @@
                   </div></label>
               </div>
               <div class="ml-grid2" style="margin-bottom:10px">
-                <label class="ml-field"><span>Hidden units: <b id="ml-nn-hv">4</b></span><input type="range" id="ml-nn-hidden" min="1" max="8" step="1" value="4"></label>
-                <label class="ml-field"><span>Learning rate</span>
+                <label class="ml-field"><span>Hidden neurons: <b id="ml-nn-hv">4</b></span><input type="range" id="ml-nn-hidden" min="1" max="8" step="1" value="4"></label>
+                <label class="ml-field"><span>Learning rate (step size)</span>
                   <select id="ml-nn-lr"><option value="0.005">0.005</option><option value="0.01">0.01</option><option value="0.03">0.03</option><option value="0.08" selected>0.08</option><option value="0.15">0.15</option><option value="0.3">0.30</option></select></label>
               </div>
               <div class="ml-row" style="margin-bottom:10px">
@@ -1234,12 +1401,12 @@
             </div>
           </div>
           <div class="ml-stack">
-            <div class="ml-card"><h4>Live state</h4>
+            <div class="ml-card"><h4>What the network is doing</h4>
               <div class="ml-stats">
-                <div class="ml-stat"><small>epoch</small><b data-stat="epoch">0</b></div>
-                <div class="ml-stat"><small>loss (BCE)</small><b data-stat="loss">0</b></div>
-                <div class="ml-stat"><small>accuracy</small><b data-stat="acc">0%</b></div>
-                <div class="ml-stat"><small>params</small><b data-stat="params">—</b></div>
+                <div class="ml-stat"><small>learning rounds (epochs)</small><b data-stat="epoch">0</b></div>
+                <div class="ml-stat"><small>error (BCE)</small><b data-stat="loss">0</b></div>
+                <div class="ml-stat"><small>accuracy (correct)</small><b data-stat="acc">0%</b></div>
+                <div class="ml-stat"><small>learnable weights</small><b data-stat="params">—</b></div>
               </div>
               <div class="ml-note" id="ml-nn-note" style="margin-top:10px">Loading…</div>
               <div class="ml-grid2" style="margin-top:10px">
@@ -1247,20 +1414,21 @@
                 <div><h4 style="font-size:12px;color:var(--rr-muted)">Loss curve</h4><canvas id="ml-nn-loss" role="img" aria-label="Training loss over epochs" style="width:100%;height:132px;display:block;border-radius:10px;background:var(--rr-panel-2);border:1px solid var(--rr-line)"></canvas></div>
               </div>
             </div>
-            <div class="ml-card"><h4>Why it exists · how it works · where it is used</h4>
+            <div class="ml-card"><h4>The idea in plain words</h4>
               <ul class="ml-explain">
-                <li><b>Why</b>Some patterns cannot be separated by a straight line — XOR is the classic proof. A hidden layer learns new features so the output layer can combine them.</li>
-                <li><b>How</b>Inputs (x, y) feed H hidden neurons: hⱼ = activation(bⱼ + w₁ⱼ·x + w₂ⱼ·y). One output neuron squashes Σ vⱼhⱼ + c into a probability with the sigmoid. Backpropagation computes every gradient; <b>Adam</b> adapts a per-parameter step size. Loss is binary cross-entropy.</li>
-                <li><b>Activation</b>tanh bends smoothly (great for XOR); ReLU is cheap and common in deep nets but can leave dead neurons, especially with a high learning rate.</li>
-                <li><b>Where</b>The same building block scales up into image classifiers, speech models and language models — only the size and data change.</li>
-                <li><b>Limitation</b>Tiny nets can get stuck in local plateaus (“dead” XOR with all points predicted 0.5). Try another seed, wider layer or lower learning rate.</li>
+                <li><b>Why it exists</b>Some patterns simply cannot be separated by a straight line — XOR (diagonal corners belong together) is the classic example. A hidden layer learns new features that make the problem separable for the output layer.</li>
+                <li><b>How it works</b>Inputs (x, y) feed H hidden neurons: hⱼ = activation(bⱼ + w₁ⱼ·x + w₂ⱼ·y). One output neuron combines those hidden signals and squashes the result into a probability with the sigmoid. Backpropagation works out how each weight contributed to the error, and the <b>Adam</b> optimiser takes an adaptive step for every weight. The loss is binary cross-entropy — small when the predicted probability matches the true class.</li>
+                <li><b>Tanh or ReLU</b>tanh bends smoothly and suits small problems like XOR. ReLU is cheap and standard in deep networks, but a neuron can get stuck outputting zero (“dead”), especially with a high learning rate.</li>
+                <li><b>Where it is used</b>The same building block, repeated and scaled up, powers image recognition, speech models and large language models. Only the size and the amount of data change.</li>
+                <li><b>Limitations</b>Small networks can get stuck — for example every point predicted 0.5 while the boundary never moves. Try a new seed, more hidden neurons or a lower learning rate. Deep learning also needs far more data and compute than the models on earlier pages.</li>
               </ul>
             </div>
-            <div class="ml-card"><h4>Tasks</h4><div id="ml-nn-tasks-host"></div></div>
+            <div class="ml-card"><h4>Your tasks</h4><div id="ml-nn-tasks-host"></div></div>
           </div>
-        </div>`;
+        </div>
+        ${topicNavHTML('neural')}`;
       $('#ml-nn-tasks-host', panel).innerHTML = taskListHTML('neural');
-      tab.ui = { tasks: $('#ml-nn-tasks', panel), ds: $('#ml-nn-ds', panel), act: $('#ml-nn-act', panel), hidden: $('#ml-nn-hidden', panel), lr: $('#ml-nn-lr', panel), cls: $('#ml-nn-class', panel), run: $('#ml-nn-run', panel), note: $('#ml-nn-note', panel) };
+      tab.ui = { tasks: $('#ml-neural-tasks', panel), ds: $('#ml-nn-ds', panel), act: $('#ml-nn-act', panel), hidden: $('#ml-nn-hidden', panel), lr: $('#ml-nn-lr', panel), cls: $('#ml-nn-class', panel), run: $('#ml-nn-run', panel), note: $('#ml-nn-note', panel) };
       c = $('#ml-nn-canvas', panel); netC = $('#ml-nn-net', panel); lossC = $('#ml-nn-loss', panel);
     };
     tab.init = function () { reset(); bind(); };
@@ -1405,9 +1573,9 @@
     tab.stop = stop;
     tab.snap = function () { const r = S.res || {}; return { ds: S.ds, epoch: r.epoch || 0, loss: r.loss, acc: r.acc || 0, hidden: S.hidden, act: S.act, seed: S.seed }; };
     tab.tasks = [
-      { id: 'nn-xor', label: '<b>XOR:</b> reach ≥ 95% accuracy on the XOR quadrants dataset (tanh, 4 hidden, lr 0.08 works in ~200 epochs).', test: s => s.ds === 'xor' && s.acc >= 0.95 },
-      { id: 'nn-circles', label: '<b>Circles:</b> reach ≥ 90% accuracy on the Circles dataset.', test: s => s.ds === 'circles' && s.acc >= 0.90 },
-      { id: 'nn-moons', label: '<b>Moons:</b> reach ≥ 90% accuracy on the Two moons dataset.', test: s => s.ds === 'moons' && s.acc >= 0.90 },
+      { id: 'nn-xor', label: '<b>XOR:</b> reach 95% accuracy or better on the XOR quadrants data (tanh, 4 hidden neurons and learning rate 0.08 gets there in about 200 epochs).', test: s => s.ds === 'xor' && s.acc >= 0.95 },
+      { id: 'nn-circles', label: '<b>Circles:</b> reach 90% accuracy or better on the Circles data.', test: s => s.ds === 'circles' && s.acc >= 0.90 },
+      { id: 'nn-moons', label: '<b>Moons:</b> reach 90% accuracy or better on the Two moons data.', test: s => s.ds === 'moons' && s.acc >= 0.90 },
     ];
     return tab;
   }
@@ -1442,24 +1610,29 @@
 
     tab.build = function (panel) {
       panel.innerHTML = `
-        <div class="ml-panel-head"><h3><span class="ml-level">Intermediate</span> Spam Filter — Naive Bayes text classification</h3>
-          <p>Train a real multinomial Naive Bayes classifier on labelled messages, then inspect exactly which words push a new message toward spam or ham. Token counts, log-probabilities and predictions are all computed in Rust.</p></div>
+        <div class="ml-panel-head"><h3>${levelBadge('spam')} Spam Filter — how a computer reads your email</h3>
+          <p>Train a real spam detector on a small set of labelled messages, then look inside its head: every word gets a score for or against spam. Add your own message — or even invent a brand-new spam word — and watch the verdict change.</p></div>
+        ${simpleBox([
+          ['In simple words', 'The computer reads examples marked “spam” and “not spam” and keeps a score for every word. Words seen mostly in spam (“prize”, “cash”) get a spam score; words seen mostly in normal messages (“meeting”, “slides”) get the opposite. To judge a new message it adds up the scores of its words: positive total means spam, negative means normal.'],
+          ['How to read the picture', 'Each bar in the middle is one word’s vote. Bars pointing right push the message toward spam; bars pointing left pull it toward normal. The meter and p(spam) show the final confidence. The clearest lesson: the model only knows words you taught it — add a new word and it has no opinion until you retrain.'],
+          ['Try this first', 'Press <b>Retrain model</b>, then click <b>Spam: lottery</b> and <b>Ham: meeting</b> to watch the verdict flip. When you feel brave, add the line <code>1&lt;TAB&gt;crypto giveaway claim now</code> to the training box, retrain, and try <b>New word: crypto</b>.'],
+        ])}
         <div class="ml-layout">
           <div class="ml-stack">
             <div class="ml-card">
-              <h4>1 · Training corpus <span class="ml-badge info" id="ml-spam-model-info" style="margin-left:6px">not trained</span></h4>
-              <p>One message per line: <code>0&lt;TAB&gt;message</code> = ham (not spam), <code>1&lt;TAB&gt;message</code> = spam. Edit the corpus, add your own lines (try a brand-new spam word like <b>crypto</b> or <b>giveaway</b>) and press Retrain.</p>
+              <h4>1 · Show it examples <span class="ml-badge info" id="ml-spam-model-info" style="margin-left:6px">not trained</span></h4>
+              <p>One message per line: <code>0&lt;TAB&gt;message</code> = normal mail (ham), <code>1&lt;TAB&gt;message</code> = spam. Edit the examples, add your own lines (try a brand-new spam word like <b>crypto</b> or <b>giveaway</b>) and press Retrain.</p>
               <label class="ml-field" style="margin-bottom:8px"><span>Labelled training data</span>
                 <textarea id="ml-spam-corpus" rows="9" spellcheck="false" aria-label="Training corpus, label tab text per line"></textarea></label>
               <div class="ml-row">
                 <button class="ml-btn ml-primary" id="ml-spam-train">⚙ Retrain model</button>
                 <button class="ml-btn" id="ml-spam-reset">↺ Reset default corpus</button>
               </div>
-              <h4 style="margin-top:12px;font-size:12px;color:var(--rr-muted)">What the model learned (log-odds weight per word)</h4>
+              <h4 style="margin-top:12px;font-size:12px;color:var(--rr-muted)">What the model learned (each word’s vote)</h4>
               <div class="ml-chips" id="ml-spam-weights"><span class="ml-chip">Train to see weights</span></div>
             </div>
             <div class="ml-card">
-              <h4>2 · Classify a message</h4>
+              <h4>2 · Try a message</h4>
               <div class="ml-row" id="ml-spam-presets" style="margin-bottom:8px">
                 <button class="ml-btn" data-msg="Win a free lottery prize now!">Spam: lottery</button>
                 <button class="ml-btn" data-msg="Project meeting tomorrow at ten in the lab">Ham: meeting</button>
@@ -1471,31 +1644,32 @@
             </div>
           </div>
           <div class="ml-stack">
-            <div class="ml-card"><h4>Prediction</h4>
+            <div class="ml-card"><h4>The verdict</h4>
               <div class="ml-row" style="margin-bottom:8px"><span class="ml-badge info" id="ml-spam-badge">—</span><b id="ml-spam-pspam" style="font:700 15px var(--rr-font-mono)">p(spam) = —</b></div>
               <div class="ml-meter" aria-hidden="true"><i id="ml-spam-meter"></i></div>
               <div class="ml-stats" style="margin-top:10px">
-                <div class="ml-stat"><small>logit</small><b data-stat="logit">—</b></div>
-                <div class="ml-stat"><small>tokens</small><b data-stat="tok">—</b></div>
-                <div class="ml-stat"><small>known</small><b data-stat="known">—</b></div>
-                <div class="ml-stat"><small>unknown</small><b data-stat="unknown">—</b></div>
+                <div class="ml-stat"><small>total score (logit)</small><b data-stat="logit">—</b></div>
+                <div class="ml-stat"><small>words</small><b data-stat="tok">—</b></div>
+                <div class="ml-stat"><small>recognised</small><b data-stat="known">—</b></div>
+                <div class="ml-stat"><small>never seen</small><b data-stat="unknown">—</b></div>
               </div>
-              <h4 style="margin-top:12px;font-size:12px;color:var(--rr-muted)">Token contributions to the logit (spam ← → ham)</h4>
+              <h4 style="margin-top:12px;font-size:12px;color:var(--rr-muted)">How each word voted (spam ← → normal)</h4>
               <div class="ml-contr" id="ml-spam-tokens"><span class="ml-chip">No tokens yet</span></div>
               <div class="ml-note" id="ml-spam-note" style="margin-top:10px">Loading…</div>
             </div>
-            <div class="ml-card"><h4>Why it exists · how it works · where it is used</h4>
+            <div class="ml-card"><h4>The idea in plain words</h4>
               <ul class="ml-explain">
-                <li><b>Why</b>Decide whether a message is spam without hand-coding rules. Word probabilities are learned directly from labelled examples.</li>
-                <li><b>How</b>Bayes’ rule: P(spam | words) ∝ P(spam) · Π P(word | spam). Each word’s log-probability ratio log[P(w|spam)/P(w|ham)] becomes its weight; the logit sums weights (+ a prior term). Positive → spam. “Naive” = it pretends words occur independently. Smoothing (add-α) keeps unseen words from zeroing a class.</li>
-                <li><b>Why logs</b>Multiplying hundreds of small probabilities underflows to 0; adding log-probabilities is exact and fast.</li>
-                <li><b>Where</b>Spam filters, sentiment analysis, language detection, document routing, news categorisation — and as a strong fast baseline for any text task.</li>
-                <li><b>Limitation</b>It ignores word order and negation (“not bad” ≈ “bad”), and extremely confident probabilities are poorly calibrated. The logit shown here is the raw linear score; real systems tune a threshold.</li>
+                <li><b>Why it exists</b>Spam changes every day, so hand-written rules (“block anyone saying lottery”) quickly break. A model that learns word weights from labelled examples adapts with you — and the same trick sorts sentiment, language and topics.</li>
+                <li><b>Bayes’ rule in plain words</b>P(spam | words) ∝ P(spam) × P(word 1 | spam) × P(word 2 | spam) × … . Each word contributes the log of how much more likely it is in spam than in normal mail. The logit is the running total of those contributions: positive leans spam, negative leans normal. “Naive” means it simply pretends words appear independently of each other.</li>
+                <li><b>Why logs and smoothing</b>Multiplying hundreds of small probabilities underflows to zero, so we add log-probabilities instead — exact and fast. A small smoothing count (add-α) stops a word that never appeared in training from wiping out a whole class.</li>
+                <li><b>Where it is used</b>Email and SMS spam filters, sentiment analysis, language detection, routing support tickets — and as a quick, hard-to-beat baseline for any text problem.</li>
+                <li><b>Limits</b>It ignores word order and negation (“not bad” counts like “bad”), and its probabilities are over-confident. The raw score shown is not a perfectly calibrated chance; real systems tune a cut-off.</li>
               </ul>
             </div>
-            <div class="ml-card"><h4>Tasks</h4><div id="ml-spam-tasks-host"></div></div>
+            <div class="ml-card"><h4>Your tasks</h4><div id="ml-spam-tasks-host"></div></div>
           </div>
-        </div>`;
+        </div>
+        ${topicNavHTML('spam')}`;
       $('#ml-spam-tasks-host', panel).innerHTML = taskListHTML('spam');
       tab.ui = {
         tasks: $('#ml-spam-tasks', panel), corpus: $('#ml-spam-corpus', panel), msg: $('#ml-spam-msg', panel),
@@ -1591,10 +1765,10 @@
       return { trainedOnce: S.trainedOnce, label: r.label, pSpam: r.pSpam, everSpam: S.everSpam, everHam: S.everHam, learnedWord: S.learnedWord, flaggedCustom: S.flaggedCustom };
     };
     tab.tasks = [
-      { id: 'spam-retrain', label: '<b>Train:</b> press “Retrain model” to build the Naive Bayes model from the corpus.', test: s => s.trainedOnce === true },
-      { id: 'spam-spam', label: '<b>Detect spam:</b> classify a message as spam with p(spam) &gt; 0.90.', test: s => s.label === 1 && s.pSpam > 0.90 },
-      { id: 'spam-ham', label: '<b>Detect ham:</b> classify a message as not-spam with p(spam) &lt; 0.10.', test: s => s.label === 0 && s.pSpam < 0.10 },
-      { id: 'spam-word', label: '<b>Teach a new word:</b> add a spam training line containing a brand-new word (e.g. <code>1&lt;TAB&gt;crypto giveaway claim now</code>), retrain, then classify a message containing that word as spam.', test: s => !!s.learnedWord && s.flaggedCustom === true },
+      { id: 'spam-retrain', label: '<b>Train it:</b> press “Retrain model” to rebuild the detector from the labelled messages.', test: s => s.trainedOnce === true },
+      { id: 'spam-spam', label: '<b>Catch spam:</b> get a message classified as spam with p(spam) above 0.90.', test: s => s.label === 1 && s.pSpam > 0.90 },
+      { id: 'spam-ham', label: '<b>Let a normal message through:</b> get a message classified as not spam with p(spam) below 0.10.', test: s => s.label === 0 && s.pSpam < 0.10 },
+      { id: 'spam-word', label: '<b>Teach a new word:</b> add a spam training line containing a brand-new word (for example <code>1&lt;TAB&gt;crypto giveaway claim now</code>), retrain, then classify a message containing that word as spam.', test: s => !!s.learnedWord && s.flaggedCustom === true },
     ];
     return tab;
   }
@@ -1610,18 +1784,23 @@
 
     tab.build = function (panel) {
       panel.innerHTML = `
-        <div class="ml-panel-head"><h3><span class="ml-level">Advanced</span> Fraud / Anomaly — threshold trade-offs and alert triage</h3>
-          <p>A Rust anomaly scorer assigns every transaction a score from its amount and hour. You choose the alert threshold. Lower it and you catch every fraud — along with innocent customers. Raise it and alerts become precise but fraud slips through. Precision and recall are in constant tension.</p></div>
+        <div class="ml-panel-head"><h3>${levelBadge('anomaly')} Fraud / Anomaly — catching unusual transactions</h3>
+          <p>Fraud is rare and always changing, so instead of learning what fraud looks like, a detector learns what normal looks like and flags whatever stands out. You choose how suspicious a transaction must be to trigger an alert — and live with the trade-off.</p></div>
+        ${simpleBox([
+          ['In simple words', 'A bank cannot check every purchase, so it builds a shortlist of odd-looking ones for a human to inspect. Lower the bar for “odd” and you catch nearly every fraud — but you also stop a lot of innocent customers. Raise the bar and investigations are more efficient, but some fraud slips through. There is no perfect setting; you pick the balance.'],
+          ['How to read the picture', 'Every dot is a transaction: further right means a later hour of the day, higher up means a larger amount. Yellow diamonds are real fraud (when labels are shown); red rings are whatever your current threshold would flag. The meters show <b>precision</b> (alerts that were real fraud), <b>recall</b> (share of all fraud caught) and <b>F1</b> (their balance).'],
+          ['Try this first', 'Start at threshold 0.80, then drag it left and right and watch precision and recall move in opposite directions. Try to find a threshold where recall is at least 0.80 and precision at least 0.60 at the same time — then press <b>Stream alerts</b> to see the queue arrive.'],
+        ])}
         <div class="ml-layout">
           <div class="ml-stack">
             <div class="ml-card ml-flush">
               <div class="ml-canvas-wrap ml-wide"><canvas id="ml-an-canvas" role="img" aria-label="Scatter plot of transactions by hour and log amount, with flagged anomalies ringed"></canvas></div>
-              <p class="ml-canvas-hint" style="padding:0 4px">x = hour of day (0–24), y = log₁₀(amount + 1). ◆ = true fraud (when labels are revealed), red ring = flagged by the current threshold.</p>
+              <p class="ml-canvas-hint" style="padding:0 4px">Left to right = hour of day (0–24); bottom to top = transaction amount on a log scale. ◆ = real fraud (when labels are shown), red ring = flagged by the current threshold.</p>
             </div>
             <div class="ml-card">
-              <h4>Alert threshold</h4>
+              <h4>How suspicious must a transaction be?</h4>
               <div class="ml-row" style="margin-bottom:6px">
-                <label class="ml-field" style="flex:1 1 200px"><span>Flag transactions scoring ≥ <b id="ml-an-tv">0.80</b></span>
+                <label class="ml-field" style="flex:1 1 200px"><span>Flag transactions scoring at least <b id="ml-an-tv">0.80</b></span>
                   <input type="range" id="ml-an-thresh" min="0" max="4" step="0.05" value="0.8"></label>
               </div>
               <div class="ml-row">
@@ -1636,12 +1815,12 @@
             </div>
           </div>
           <div class="ml-stack">
-            <div class="ml-card"><h4>Evaluation vs ground truth</h4>
+            <div class="ml-card"><h4>How the alerts score against the truth</h4>
               <div class="ml-stats">
-                <div class="ml-stat"><small>precision</small><b data-stat="precision">—</b></div>
-                <div class="ml-stat"><small>recall</small><b data-stat="recall">—</b></div>
-                <div class="ml-stat"><small>F1</small><b data-stat="f1">—</b></div>
-                <div class="ml-stat"><small>flagged</small><b data-stat="flagged">—</b></div>
+                <div class="ml-stat"><small>precision (alerts right)</small><b data-stat="precision">—</b></div>
+                <div class="ml-stat"><small>recall (fraud caught)</small><b data-stat="recall">—</b></div>
+                <div class="ml-stat"><small>F1 (balance)</small><b data-stat="f1">—</b></div>
+                <div class="ml-stat"><small>flagged alerts</small><b data-stat="flagged">—</b></div>
               </div>
               <div style="margin-top:10px;display:grid;gap:6px;font:600 11px var(--rr-font-mono);color:var(--rr-muted)">
                 <div>precision <div class="ml-meter"><i id="ml-an-pbar"></i></div></div>
@@ -1655,21 +1834,22 @@
               </table>
               <div class="ml-note" id="ml-an-note" style="margin-top:10px">Loading…</div>
             </div>
-            <div class="ml-card"><h4>Why it exists · how it works · where it is used</h4>
+            <div class="ml-card"><h4>The idea in plain words</h4>
               <ul class="ml-explain">
-                <li><b>Why</b>Fraud is rare and always changing — there are few labelled frauds and rules go stale. Anomaly detection flags transactions that look unusual so humans can investigate.</li>
-                <li><b>How</b>Each transaction gets an anomaly score from a robust model of normal spending (here: in Rust, combining how far the log-amount sits from the typical customer distribution, unusual hours, and round-amount cues). You pick a threshold τ; score ≥ τ triggers an alert.</li>
-                <li><b>Precision vs recall</b>Recall = fraud caught ÷ all fraud. Precision = alerts that were real fraud. Lower τ ⇒ recall ↑, precision ↓. The F1 score balances the two.</li>
-                <li><b>Where</b>Credit-card fraud, account takeover, manufacturing sensor faults, network intrusion detection.</li>
-                <li><b>Limitation</b>Labels are usually delayed or incomplete, and fraudsters adapt to the detector. Real systems combine rules, models and human review, and monitor the alert queue for fatigue.</li>
+                <li><b>Why it exists</b>There are very few confirmed frauds to learn from, and criminals adapt as soon as a rule is published. Flagging unusual behaviour for human review works even when examples of fraud are scarce.</li>
+                <li><b>How the score is made</b>Rust gives each transaction an anomaly score by comparing it with a model of normal spending: how far its log-amount sits from typical values, whether the hour is unusual, and round-amount clues. You choose a threshold τ; any transaction scoring at or above τ raises an alert.</li>
+                <li><b>Precision vs recall</b>Recall = fraud caught ÷ all fraud — did we miss anything? Precision = alerts that were real fraud ÷ all alerts — how much of the queue is worth investigating? Lowering the threshold raises recall and lowers precision; raising it does the reverse. F1 combines the two into one number.</li>
+                <li><b>Where it is used</b>Credit-card fraud, account takeover, faulty manufacturing sensors, network intrusion detection, and quality checks in hospitals and factories.</li>
+                <li><b>Limitations</b>Labels arrive late or not at all, and fraudsters adapt to whatever the detector looks for. Real teams combine rules, models and human reviewers — and watch the alert queue so investigators do not burn out on false alarms.</li>
               </ul>
             </div>
-            <div class="ml-card"><h4>Tasks</h4><div id="ml-an-tasks-host"></div></div>
+            <div class="ml-card"><h4>Your tasks</h4><div id="ml-an-tasks-host"></div></div>
           </div>
-        </div>`;
+        </div>
+        ${topicNavHTML('anomaly')}`;
       $('#ml-an-tasks-host', panel).innerHTML = taskListHTML('anomaly');
       tab.ui = {
-        tasks: $('#ml-an-tasks', panel), thresh: $('#ml-an-thresh', panel), reveal: $('#ml-an-reveal', panel), stream: $('#ml-an-stream', panel),
+        tasks: $('#ml-anomaly-tasks', panel), thresh: $('#ml-an-thresh', panel), reveal: $('#ml-an-reveal', panel), stream: $('#ml-an-stream', panel),
         feed: $('#ml-an-feed', panel), streamcount: $('#ml-an-streamcount', panel), note: $('#ml-an-note', panel),
       };
       c = $('#ml-an-canvas', panel);
@@ -1788,9 +1968,9 @@
       return { threshold: S.thresh, precision: e.precision, recall: e.recall, f1: e.f1, fp: e.fp, flagged: e.flagged, everAlerts: S.everAlerts, streamed: S.streamed.length };
     };
     tab.tasks = [
-      { id: 'anom-pr', label: '<b>Balance:</b> set a threshold where recall ≥ 0.80 <i>and</i> precision ≥ 0.60 at the same time.', test: s => s.recall >= 0.80 && s.precision >= 0.60 },
-      { id: 'anom-fp', label: '<b>Protect customers:</b> get false positives down to ≤ 8 while still catching at least half the fraud (recall ≥ 0.50).', test: s => s.fp <= 8 && s.recall >= 0.50 },
-      { id: 'anom-alerts', label: '<b>Stream alerts:</b> press “Stream alerts” and watch at least one flagged transaction arrive in the feed.', test: s => s.everAlerts === true },
+      { id: 'anom-pr', label: '<b>Find a balance:</b> choose a threshold where recall is at least 0.80 and precision is at least 0.60 at the same time.', test: s => s.recall >= 0.80 && s.precision >= 0.60 },
+      { id: 'anom-fp', label: '<b>Protect innocent customers:</b> get false alarms down to 8 or fewer while still catching at least half the fraud (recall ≥ 0.50).', test: s => s.fp <= 8 && s.recall >= 0.50 },
+      { id: 'anom-alerts', label: '<b>Work the queue:</b> press “Stream alerts” and watch at least one flagged transaction arrive in the feed.', test: s => s.everAlerts === true },
     ];
     return tab;
   }
@@ -1845,12 +2025,17 @@
 
     tab.build = function (panel) {
       panel.innerHTML = `
-        <div class="ml-panel-head"><h3><span class="ml-level">All levels</span> Choose an Algorithm — engineer’s decision guide</h3>
-          <p>There is no single best algorithm. Answer seven questions about your problem and the Rust scoring engine ranks 21 algorithms the way an experienced ML engineer would.</p></div>
+        <div class="ml-panel-head"><h3>${levelBadge('choose')} Choose an Algorithm — putting it all together</h3>
+          <p>There is no single best algorithm — only the best fit for your problem, data and constraints. Answer seven plain questions and the Rust scoring engine ranks 21 candidates the way an experienced ML engineer would, then drafts a starting plan.</p></div>
+        ${simpleBox([
+          ['In simple words', 'Choosing a model is like choosing a vehicle: a bicycle for a short city commute, a van for moving furniture, a train for a long journey. The right choice depends on what you are carrying (the data), how much there is, how fast you need it and whether you must explain your decisions. Start simple; add complexity only when the data demands it.'],
+          ['How to read the picture', 'The ranked list on the right is the “picture” here: it scores each algorithm against your answers — the top card is the recommended starting point, not a guarantee. The “Starting specification” underneath turns the top pick into a first plan: data preparation, baseline, training loop and how to tell whether it works. The atlas below lists all 21 algorithms with when to pick each one.'],
+          ['Try this first', 'Click the <b>House prices</b>, <b>X-ray triage</b> and <b>Customer segments</b> scenario buttons to see how three very different problems look. Then open at least three cards in the Algorithm atlas to learn what each one is for.'],
+        ])}
         <div class="ml-layout">
           <div class="ml-stack">
             <div class="ml-card">
-              <h4>Problem profile</h4>
+              <h4>Tell me about your problem</h4>
               <div id="ml-ch-form" class="ml-grid2"></div>
               <div class="ml-row" style="margin-top:10px">
                 <button class="ml-btn ml-primary" id="ml-ch-run">⚙ Rank algorithms</button>
@@ -1867,12 +2052,12 @@
                 <h4 style="margin:0">Why these questions matter</h4>
               </div>
               <ul class="ml-explain">
-                <li><b>Labels</b>No labels → unsupervised (clustering, PCA, autoencoder). A few labels → simple/regularised models (Naive Bayes, linear, kNN). Plenty → ensembles or deep nets.</li>
-                <li><b>Data type</b>Images/audio → CNN. Text/sequences → Transformer or Naive Bayes. Tabular → trees, linear models, boosting.</li>
-                <li><b>Size</b>Small data favours low-variance models; large data unlocks deep networks.</li>
-                <li><b>Explainability</b>Linear models, trees and kNN are easy to explain; deep nets usually are not.</li>
-                <li><b>Latency</b>Streaming/edge rules out heavy models; linear models, trees and Naive Bayes stay tiny and fast.</li>
-                <li><b>Linearity</b>If a straight line suffices, use it — simple models generalise well. Otherwise trees, kernels or neural nets.</li>
+                <li><b>Do you have answers to learn from?</b>Without labels you cannot teach “spam vs not spam”, but you can still look for natural groups (clustering) or compress features. A handful of labels favours simple, regularised models such as Naive Bayes, linear models or kNN. Lots of labels unlocks ensembles and deep networks.</li>
+                <li><b>What kind of data is it?</b>Tables of numbers suit trees, linear models and boosting. Images and audio suit CNNs. Text and sequences suit transformers — or Naive Bayes when data is small.</li>
+                <li><b>How much data is there?</b>Small datasets reward simple models that do not overfit. Very large datasets are what make deep networks worth their cost.</li>
+                <li><b>Must a human understand the decisions?</b>Linear models, single trees and kNN are easy to explain to a customer or a regulator. Deep networks usually are not — a regulated decision may demand an interpretable model.</li>
+                <li><b>How fast must predictions be?</b>If predictions must happen live or on a phone, heavy models are out. Linear models, small trees and Naive Bayes stay tiny and fast.</li>
+                <li><b>Is the pattern simple or complex?</b>If a straight line fits, use it — simple models generalise well. If the pattern bends or winds, reach for trees, kernels or neural networks.</li>
               </ul>
             </div>
             <div class="ml-card">
@@ -1884,20 +2069,21 @@
           </div>
           <div class="ml-stack">
             <div class="ml-card">
-              <h4>Recommended algorithms</h4>
+              <h4>Best matches for your problem</h4>
               <div id="ml-ch-rank" class="ml-rank"><div class="ml-note">Answer the questions and press <b>Rank algorithms</b>. The scores come from the Rust heuristic model (weighted feature rules, not a trained network).</div></div>
               <div class="ml-note" id="ml-ch-note" style="margin-top:10px">Click a scenario button to load its answers and see the ranking.</div>
             </div>
             <div class="ml-card">
-              <h4>Starting specification</h4>
+              <h4>Your starting plan</h4>
               <div id="ml-ch-spec" class="ml-spec"><div class="ml-note">Run the chooser to generate a starting specification for the top-ranked algorithm — data prep, baseline, training loop and how to know it works.</div></div>
             </div>
-            <div class="ml-card"><h4>Tasks</h4><div id="ml-ch-tasks-host"></div></div>
+            <div class="ml-card"><h4>Your tasks</h4><div id="ml-ch-tasks-host"></div></div>
           </div>
-        </div>`;
+        </div>
+        ${topicNavHTML('choose')}`;
       $('#ml-ch-tasks-host', panel).innerHTML = taskListHTML('choose');
       tab.ui = {
-        tasks: $('#ml-ch-tasks', panel), form: $('#ml-ch-form', panel), rank: $('#ml-ch-rank', panel), note: $('#ml-ch-note', panel),
+        tasks: $('#ml-choose-tasks', panel), form: $('#ml-ch-form', panel), rank: $('#ml-ch-rank', panel), note: $('#ml-ch-note', panel),
         spec: $('#ml-ch-spec', panel), atlas: $('#ml-ch-atlas', panel), cats: $('#ml-ch-cats', panel), scn: $('#ml-ch-scn-list', panel), count: $('#ml-ch-atlas-count', panel),
       };
       buildForm(); buildCats(); renderAtlas(); renderScenarios();
@@ -2031,10 +2217,10 @@
     };
     tab.tasks = [
       { id: 'choose-wizard', label: '<b>Use the wizard:</b> answer all seven questions and press “Rank algorithms”.', test: s => s.ran === true },
-      { id: 'choose-s1', label: '<b>Scenario — House prices:</b> load the scenario answers and confirm Linear Regression ranks first.', test: s => s.ran && s.profile.join() === '0,2,0,1,2,0,0' && s.topId === 0 },
-      { id: 'choose-s2', label: '<b>Scenario — X-ray triage:</b> load the scenario answers and confirm CNN ranks first.', test: s => s.ran && s.profile.join() === '1,2,2,2,0,0,1' && s.topId === 15 },
-      { id: 'choose-s3', label: '<b>Scenario — Customer segments:</b> load the scenario answers and confirm k-Means ranks first.', test: s => s.ran && s.profile.join() === '2,0,0,2,0,0,0' && s.topId === 9 },
-      { id: 'choose-atlas', label: '<b>Explore the atlas:</b> open at least three algorithm cards and read when to pick them.', test: s => s.opened.length >= 3 },
+      { id: 'choose-s1', label: '<b>Scenario — House prices:</b> load the scenario and confirm Linear Regression comes out on top.', test: s => s.ran && s.profile.join() === '0,2,0,1,2,0,0' && s.topId === 0 },
+      { id: 'choose-s2', label: '<b>Scenario — X-ray triage:</b> load the scenario and confirm CNN comes out on top.', test: s => s.ran && s.profile.join() === '1,2,2,2,0,0,1' && s.topId === 15 },
+      { id: 'choose-s3', label: '<b>Scenario — Customer segments:</b> load the scenario and confirm k-Means comes out on top.', test: s => s.ran && s.profile.join() === '2,0,0,2,0,0,0' && s.topId === 9 },
+      { id: 'choose-atlas', label: '<b>Explore the atlas:</b> open at least three algorithm cards and read when to pick each one.', test: s => s.opened.length >= 3 },
     ];
     return tab;
   }
@@ -2042,20 +2228,21 @@
   /* ======================================================================
      SHELL — hero, tab bar, panels, rAF loop, boot, public API
      ====================================================================== */
-  const TAB_BUILDERS = { fit: makeFit, classify: makeClassify, cluster: makeCluster, overfit: makeOverfit, neural: makeNeural, spam: makeSpam, anomaly: makeAnomaly, choose: makeChoose };
-  const TAB_ICONS = { fit: '📈', classify: '⚖️', cluster: '🎯', overfit: '📉', neural: '🧠', spam: '✉️', anomaly: '🚨', choose: '🧭' };
+  const TAB_BUILDERS = { start: makeStart, fit: makeFit, classify: makeClassify, cluster: makeCluster, spam: makeSpam, overfit: makeOverfit, neural: makeNeural, anomaly: makeAnomaly, choose: makeChoose };
+  const TAB_ICONS = { start: '🏁', fit: '📈', classify: '⚖️', cluster: '🎯', spam: '✉️', overfit: '📉', neural: '🧠', anomaly: '🚨', choose: '🧭' };
 
   function buildShell() {
     const root = document.getElementById('mlApp');
     if (!root) return false;
-    const tabsHTML = ORDER.map(id => `<button type="button" class="ml-tab" id="ml-tab-${id}" role="tab" aria-selected="false" aria-controls="mlpanel-${id}" tabindex="-1" data-tab="${id}"><span class="ml-tab-dot" aria-hidden="true"></span><span>${TAB_ICONS[id]} ${TAB_META[id][0]}</span></button>`).join('');
+    const tabsHTML = ORDER.map((id, i) => `<button type="button" class="ml-tab" id="ml-tab-${id}" role="tab" aria-selected="false" aria-controls="mlpanel-${id}" tabindex="-1" data-tab="${id}"><span class="ml-tab-dot" aria-hidden="true"></span><span class="ml-tab-n" aria-hidden="true">${i + 1}</span><span>${TAB_ICONS[id]} ${TAB_META[id][0]}</span></button>`).join('');
     const panelsHTML = ORDER.map(id => `<section class="ml-panel" id="mlpanel-${id}" role="tabpanel" aria-labelledby="ml-tab-${id}" hidden></section>`).join('');
     root.innerHTML = `
       <div class="ml-hero">
         <p class="eyebrow">Machine Learning Lab · Rust → WebAssembly</p>
         <h2>Machine Learning Lab</h2>
-        <p>Eight hands-on simulations that show how machines actually learn — from drawing a regression line by hand to training a neural network, filtering spam, triaging fraud alerts and choosing the right algorithm for a real problem. Every number, gradient, split, vote and prediction is computed by the bundled <b>Rust/WASM engine</b>.</p>
+        <p>A friendly path from the very basics to advanced topics. Begin with the plain-English <b>Start Here</b> guide, then work through eight hands-on simulations — from drawing a line by hand and sorting spam to training a tiny neural network, triaging fraud alerts and choosing the right algorithm for a real problem. No maths background needed, and every number, gradient, split, vote and prediction is computed live by the bundled <b>Rust/WASM engine</b>.</p>
         <div class="ml-hero-chips">
+          <span class="ml-chip">🧭 Start Here guide</span>
           <span class="ml-chip">🧮 8 interactive simulations</span>
           <span class="ml-chip">🦀 Rust engine in WASM</span>
           <span class="ml-chip">✅ 30 practical tasks</span>
@@ -2066,7 +2253,7 @@
           <span class="ml-progress-label" id="ml-progress-label">0 / 30 tasks complete</span>
         </div>
       </div>
-      <div class="ml-tabbar" role="tablist" aria-label="Machine Learning simulations">${tabsHTML}</div>
+      <div class="ml-tabbar" role="tablist" aria-label="Machine Learning topics, basics to advanced">${tabsHTML}</div>
       <div id="ml-boot-error" class="ml-note warn" style="display:none" role="alert"></div>
       <div id="ml-boot" class="ml-loading"><span class="ml-spinner" aria-hidden="true"></span><span>Booting the Rust/WASM ML engine…</span> <span id="ml-boot-status"></span></div>
       <div id="ml-panels">${panelsHTML}</div>
@@ -2144,6 +2331,21 @@
   }
 
   function bindShell() {
+    const root = document.getElementById('mlApp');
+    if (root) {
+      // Roadmap cards, prev/next buttons and Start Here links all carry data-goto.
+      root.addEventListener('click', ev => {
+        const b = ev.target.closest('[data-goto]');
+        if (!b || !root.contains(b)) return;
+        const id = b.getAttribute('data-goto');
+        if (!tabs[id]) return;
+        setTab(id);
+        const p = document.getElementById('mlpanel-' + id);
+        if (p && p.scrollIntoView) {
+          try { p.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }); } catch (_) {}
+        }
+      });
+    }
     const bar = document.querySelector('#mlApp .ml-tabbar');
     if (bar) {
       bar.addEventListener('click', ev => {
@@ -2215,8 +2417,8 @@
       if (loading) loading.style.display = 'none';
       const bar = document.getElementById('ml-progress-bar');
       if (bar) bar.setAttribute('aria-valuemax', String(allTasks().length));
-      // initial tab from hash query (#/ml?tab=...) or fit
-      let initTab = 'fit';
+      // initial tab from hash query (#/ml?tab=...) or the Start Here guide
+      let initTab = 'start';
       try {
         const m = /[?&]tab=([a-z]+)/.exec(location.hash || '');
         if (m && tabs[m[1]]) initTab = m[1];
